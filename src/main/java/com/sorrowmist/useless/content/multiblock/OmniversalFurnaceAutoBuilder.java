@@ -36,7 +36,7 @@ public final class OmniversalFurnaceAutoBuilder {
     }
 
     public static Result build(ServerPlayer player, ItemStack tool, BlockPos corePos) {
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.level();
         BlockState coreState = level.getBlockState(corePos);
         if (!coreState.is(ModBlocks.MULTIBLOCK_ALLOY_FURNACE_CORE.get())) {
             return failure("gui.useless_mod.multiblock_builder.invalid_core");

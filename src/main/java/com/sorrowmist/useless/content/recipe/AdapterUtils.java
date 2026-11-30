@@ -6,12 +6,15 @@ import com.sorrowmist.useless.core.component.RitualBlueprintPentacles;
 import com.sorrowmist.useless.core.component.UComponents;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.alchemy.PotionBrewing;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.common.crafting.DataComponentIngredient;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -30,6 +33,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import com.sorrowmist.useless.content.recipe.AdapterUtils;
+
 
 /**
  * 配方适配器工具类
@@ -132,22 +137,32 @@ public class AdapterUtils {
      * @param originalId 原始配方 ID
      * @return 转换后的配方 ID
      */
-    public static ResourceLocation convertedId(ResourceLocation originalId) {
-        return ResourceLocation.fromNamespaceAndPath(
+    public static Identifier convertedId(Identifier originalId) {
+        return Identifier.fromNamespaceAndPath(
                 originalId.getNamespace(),
                 originalId.getPath() + "_converted"
         );
+    }
+
+    /** 配方键版本的 {@link #convertedId(Identifier)}。 */
+    public static Identifier convertedId(ResourceKey<Recipe<?>> originalId) {
+        return convertedId(originalId.identifier());
+    }
+
+    /** 把配方 id 包装成 {@code RecipeHolder} 需要的注册表键。 */
+    public static ResourceKey<Recipe<?>> recipeKey(Identifier id) {
+        return ResourceKey.create(Registries.RECIPE, id);
     }
 
     /**
      * 将 ItemStack 转换为 Ingredient 模具
      *
      * @param moldItem 模具物品
-     * @return 可用于配方模具字段的 Ingredient，空输入返回 Ingredient.EMPTY
+     * @return 可用于配方模具字段的 Ingredient，空输入返回 Ingredient.of()
      */
     public static Ingredient toMoldIngredient(@Nullable ItemStack moldItem) {
-        if (moldItem == null || moldItem.isEmpty()) return Ingredient.EMPTY;
-        return Ingredient.of(moldItem);
+        if (moldItem == null || moldItem.isEmpty()) return Ingredient.of();
+        return Ingredient.of(moldItem.getItem());
     }
 
     /**
@@ -156,13 +171,24 @@ public class AdapterUtils {
      * <p>The returned stack is a temporary encoding representative. The original ingredient must
      * remain the recipe value so direct item tags keep their matching semantics.</p>
      */
+    /**
+     * 26.1.2 起 {@code Ingredient} 只暴露 {@code Stream<Holder<Item>>}，
+     * 这里还原成配方层惯用的 {@code ItemStack[]}。
+     */
+    public static ItemStack[] itemStacks(@Nullable Ingredient ingredient) {
+        if (ingredient == null) return new ItemStack[0];
+        return ingredient.items()
+                .map(holder -> new ItemStack(holder.value()))
+                .toArray(ItemStack[]::new);
+    }
+
     @Nullable
     public static ItemStack itemRepresentative(@Nullable Ingredient ingredient) {
         if (ingredient == null) return null;
 
         ItemStack[] displayed;
         try {
-            displayed = ingredient.getItems();
+            displayed = AdapterUtils.itemStacks(ingredient);
         } catch (RuntimeException exception) {
             displayed = new ItemStack[0];
         }
@@ -202,11 +228,13 @@ public class AdapterUtils {
     @Nullable
     public static FluidStack fluidRepresentative(
             @Nullable FluidIngredient ingredient, int amount) {
-        if (ingredient == null || ingredient.isEmpty() || amount <= 0) return null;
+        if (ingredient == null || ingredient.fluids().isEmpty() || amount <= 0) return null;
 
         FluidStack[] displayed;
         try {
-            displayed = ingredient.getStacks();
+            displayed = ingredient.fluids().stream()
+                    .map(holder -> new FluidStack(holder.value(), amount))
+                    .toArray(FluidStack[]::new);
         } catch (RuntimeException exception) {
             displayed = new FluidStack[0];
         }
@@ -229,11 +257,7 @@ public class AdapterUtils {
 
     private static Optional<TagKey<Item>> directItemTag(Ingredient ingredient) {
         if (ingredient.isCustom()) return Optional.empty();
-        Ingredient.Value[] values = ingredient.getValues();
-        if (values.length != 1 || !(values[0] instanceof Ingredient.TagValue tagValue)) {
-            return Optional.empty();
-        }
-        return Optional.of(tagValue.tag());
+        return ingredient.getValues().unwrapKey();
     }
 
     /** Matches normal molds exactly and ritual blueprints by required pentacle inclusion. */
@@ -244,7 +268,7 @@ public class AdapterUtils {
 
         RitualBlueprintPentacles actualPentacles = actualMold.get(UComponents.RITUAL_BLUEPRINT_PENTACLE.get());
         if (actualPentacles == null || actualPentacles.isEmpty()) return false;
-        for (ItemStack representative : requiredMold.getItems()) {
+        for (ItemStack representative : AdapterUtils.itemStacks(requiredMold)) {
             RitualBlueprintPentacles requiredPentacles = representative.get(
                     UComponents.RITUAL_BLUEPRINT_PENTACLE.get());
             if (requiredPentacles != null && !requiredPentacles.isEmpty()
@@ -327,7 +351,7 @@ public class AdapterUtils {
             if (stack == null || stack.isEmpty()) continue;
             boolean found = false;
             for (Map.Entry<Ingredient, Long> entry : merged.entrySet()) {
-                ItemStack[] representatives = entry.getKey().getItems();
+                ItemStack[] representatives = AdapterUtils.itemStacks(entry.getKey());
                 if (representatives.length == 1
                         && ItemStack.isSameItemSameComponents(representatives[0], stack)) {
                     merged.put(entry.getKey(), entry.getValue() + stack.getCount());
@@ -376,7 +400,7 @@ public class AdapterUtils {
     public static SizedFluidIngredient toSizedFluidIngredient(@Nullable FluidStack stack) {
         if (stack == null || stack.isEmpty() || stack.getAmount() <= 0) return null;
         FluidIngredient ingredient = stack.getComponents().isEmpty()
-                ? FluidIngredient.single(stack)
+                ? FluidIngredient.of(stack)
                 : DataComponentFluidIngredient.of(true, stack);
         return new SizedFluidIngredient(ingredient, stack.getAmount());
     }
@@ -510,7 +534,7 @@ public class AdapterUtils {
     private static boolean ingredientMatches(Ingredient required, Ingredient input) {
         if (required == null || input == null) return false;
 
-        ItemStack[] inputStacks = input.getItems();
+        ItemStack[] inputStacks = AdapterUtils.itemStacks(input);
         if (inputStacks.length == 0) return false;
 
         for (ItemStack stack : inputStacks) {
@@ -605,8 +629,8 @@ public class AdapterUtils {
         // Custom ingredient item lists are display hints, not semantic identities.
         if (a.isCustom() || b.isCustom()) return false;
 
-        ItemStack[] stacksA = a.getItems();
-        ItemStack[] stacksB = b.getItems();
+        ItemStack[] stacksA = AdapterUtils.itemStacks(a);
+        ItemStack[] stacksB = AdapterUtils.itemStacks(b);
 
         if (stacksA.length == 0 || stacksA.length != stacksB.length) return false;
 

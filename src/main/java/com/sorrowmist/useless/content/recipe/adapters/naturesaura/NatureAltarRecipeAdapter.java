@@ -64,9 +64,9 @@ public final class NatureAltarRecipeAdapter implements IRecipeAdapter<AltarRecip
             return List.of();
         }
 
-        RecipeManager recipeManager = level.getRecipeManager();
+        RecipeManager recipeManager = (RecipeManager) level.recipeAccess();
         List<RecipeHolder<AltarRecipe>> matches = new ArrayList<>();
-        for (RecipeHolder<AltarRecipe> holder : recipeManager.getAllRecipesFor(
+        for (RecipeHolder<AltarRecipe> holder : recipeManager.recipeMap().byType(
                 ModRecipes.ALTAR_TYPE)) {
             Converted converted = convertData(holder.value());
             if (converted != null && converted.mold().test(mold)
@@ -112,7 +112,7 @@ public final class NatureAltarRecipeAdapter implements IRecipeAdapter<AltarRecip
                 List.of(),
                 converted.energy(),
                 converted.time(),
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 converted.mold(),
                 AlloyFurnaceMode.NORMAL

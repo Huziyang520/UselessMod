@@ -27,13 +27,16 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.TypedEntityData;
+import net.minecraft.core.Holder;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.item.component.CustomData;
-import net.minecraft.world.item.component.Unbreakable;
+import net.minecraft.util.Unit;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
@@ -59,19 +62,19 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class OccultismRitualRecipeAdapter implements IRecipeAdapter<RitualRecipe> {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final String OCCULTISM = "occultism";
-    private static final ResourceLocation REPAIR = id("repair");
-    private static final ResourceLocation UPGRADE = id("upgrade");
-    private static final ResourceLocation UNBREAKABLE = id("unbreakable");
-    private static final ResourceLocation CRAFT_MINER_SPIRIT = id("craft_miner_spirit");
-    private static final ResourceLocation RESURRECT_FAMILIAR = id("resurrect_familiar");
-    private static final ResourceLocation COMMAND = id("execute_command");
+    private static final Identifier REPAIR = id("repair");
+    private static final Identifier UPGRADE = id("upgrade");
+    private static final Identifier UNBREAKABLE = id("unbreakable");
+    private static final Identifier CRAFT_MINER_SPIRIT = id("craft_miner_spirit");
+    private static final Identifier RESURRECT_FAMILIAR = id("resurrect_familiar");
+    private static final Identifier COMMAND = id("execute_command");
     // Miner-spirit rituals are deliberately NOT matched by a hard-coded recipe id list anymore:
     // Occultism's built-in ids are occultism:ritual/craft_miner_* (the old list used the wrong
     // occultism:craft_miner_* shape) and modpack authors re-register those rituals through KubeJS
     // with both a new id and the schema's default ritual_type (occultism:craft). Detection is now
     // semantic, see isMinerSpiritRecipe / isMinerSpiritResult.
     public static final String AUTO_TAME_MARKER = "useless_mod_occultism_auto_tame";
-    private static final Set<ResourceLocation> WARNED_SKIPPED_RECIPES = ConcurrentHashMap.newKeySet();
+    private static final Set<Identifier> WARNED_SKIPPED_RECIPES = ConcurrentHashMap.newKeySet();
 
     @Override
     public Class<RitualRecipe> getRecipeClass() {
@@ -107,7 +110,7 @@ public final class OccultismRitualRecipeAdapter implements IRecipeAdapter<Ritual
             return staticUpgradeRecipes(holder, source);
         }
         Converted data = convert(source, null, null, null, level);
-        return data == null ? List.of() : List.of(createRecipe(holder.id(), source, data));
+        return data == null ? List.of() : List.of(createRecipe(holder.id().identifier(), source, data));
     }
 
     @Override
@@ -125,7 +128,7 @@ public final class OccultismRitualRecipeAdapter implements IRecipeAdapter<Ritual
                 }
                 Converted data = convert(source, activation, null, null);
                 if (data != null) {
-                    recipes.add(createRecipe(variantId(holder.id(), activation), source, data));
+                    recipes.add(createRecipe(variantId(holder.id().identifier(), activation), source, data));
                 }
             }
             return recipes;
@@ -140,7 +143,7 @@ public final class OccultismRitualRecipeAdapter implements IRecipeAdapter<Ritual
                 for (ItemStack activation : distinctMatches(actualInputs, source.getActivationItem())) {
                     Converted data = convert(source, null, base, activation);
                     if (data != null) {
-                        recipes.add(createRecipe(variantId(holder.id(), base, activation), source, data));
+                        recipes.add(createRecipe(variantId(holder.id().identifier(), base, activation), source, data));
                     }
                 }
             }
@@ -151,7 +154,7 @@ public final class OccultismRitualRecipeAdapter implements IRecipeAdapter<Ritual
             for (ItemStack activation : distinctMatches(actualInputs, source.getActivationItem())) {
                 Converted data = convert(source, activation, null, null, level);
                 if (data != null) {
-                    recipes.add(createRecipe(variantId(holder.id(), activation), source, data));
+                    recipes.add(createRecipe(variantId(holder.id().identifier(), activation), source, data));
                 }
             }
             return recipes;
@@ -172,8 +175,8 @@ public final class OccultismRitualRecipeAdapter implements IRecipeAdapter<Ritual
         }
 
         List<RecipeHolder<RitualRecipe>> matches = new ArrayList<>();
-        RecipeManager manager = level.getRecipeManager();
-        for (RecipeHolder<RitualRecipe> holder : manager.getAllRecipesFor(OccultismRecipes.RITUAL_TYPE.get())) {
+        RecipeManager manager = (RecipeManager) level.recipeAccess();
+        for (RecipeHolder<RitualRecipe> holder : manager.recipeMap().byType(OccultismRecipes.RITUAL_TYPE.get())) {
             RitualRecipe source = holder.value();
             if (!isSupported(holder) || !pentacles.contains(source.getPentacleId())) {
                 continue;
@@ -212,7 +215,7 @@ public final class OccultismRitualRecipeAdapter implements IRecipeAdapter<Ritual
             return Optional.empty();
         }
         return findDynamicPatternProfileLong(
-                level.getRecipeManager().getAllRecipesFor(OccultismRecipes.RITUAL_TYPE.get()), pattern);
+                ((RecipeManager) level.recipeAccess()).recipeMap().byType(OccultismRecipes.RITUAL_TYPE.get()), pattern);
     }
 
     static Optional<DynamicPatternProfile> findDynamicPatternProfileLong(
@@ -257,10 +260,10 @@ public final class OccultismRitualRecipeAdapter implements IRecipeAdapter<Ritual
             }
         }
         if (matches.isEmpty() && LOGGER.isDebugEnabled()) {
-            List<ResourceLocation> supported = new ArrayList<>();
+            List<Identifier> supported = new ArrayList<>();
             for (RecipeHolder<RitualRecipe> holder : recipes) {
                 if (isSupported(holder)) {
-                    supported.add(holder.id());
+                    supported.add(holder.id().identifier());
                 }
             }
             LOGGER.debug(
@@ -324,7 +327,7 @@ public final class OccultismRitualRecipeAdapter implements IRecipeAdapter<Ritual
         if (ingredient == null || ingredient.isEmpty() || stack == null || stack.isEmpty()) {
             return false;
         }
-        for (ItemStack option : ingredient.getItems()) {
+        for (ItemStack option : AdapterUtils.itemStacks(ingredient)) {
             if (option != null && !option.isEmpty() && option.is(stack.getItem())) {
                 return true;
             }
@@ -531,7 +534,7 @@ public final class OccultismRitualRecipeAdapter implements IRecipeAdapter<Ritual
         } else if (source.getEntityToSummon() != null) {
             outputs = fixedSummonEggs(source);
         } else {
-            ItemStack output = source.getResultItem(null).copy();
+            ItemStack output = source.getResult().copy();
             outputs = output.isEmpty() ? List.of() : List.of(output);
         }
         if (outputs.isEmpty()) {
@@ -557,7 +560,7 @@ public final class OccultismRitualRecipeAdapter implements IRecipeAdapter<Ritual
         if (!add(requirements, activation)) {
             return null;
         }
-        List<Ingredient> ingredients = source.getIngredients();
+        List<Ingredient> ingredients = source.placementInfo().ingredients();
         for (int index = 0; index < ingredients.size(); index++) {
             Ingredient ingredient = index == 0 && upgradeBase != null
                     ? itemOnly(upgradeBase) : ingredients.get(index);
@@ -577,7 +580,7 @@ public final class OccultismRitualRecipeAdapter implements IRecipeAdapter<Ritual
         for (ItemStack candidate : distinctDamageable(source.getActivationItem())) {
             Converted data = convert(source, candidate, null, null);
             if (data != null) {
-                recipes.add(createRecipe(variantId(holder.id(), candidate), source, data));
+                recipes.add(createRecipe(variantId(holder.id().identifier(), candidate), source, data));
             }
         }
         return recipes;
@@ -590,17 +593,17 @@ public final class OccultismRitualRecipeAdapter implements IRecipeAdapter<Ritual
             return List.of();
         }
         List<AdvancedAlloyFurnaceRecipe> recipes = new ArrayList<>();
-        for (ItemStack base : distinct(baseIngredient.getItems())) {
+        for (ItemStack base : distinct(AdapterUtils.itemStacks(baseIngredient))) {
             Converted data = convert(source, null, base, null);
             if (data != null) {
-                recipes.add(createRecipe(variantId(holder.id(), base), source, data));
+                recipes.add(createRecipe(variantId(holder.id().identifier(), base), source, data));
             }
         }
         return recipes;
     }
 
     private static AdvancedAlloyFurnaceRecipe createRecipe(
-            ResourceLocation id, RitualRecipe source, Converted data) {
+            Identifier id, RitualRecipe source, Converted data) {
         return new AdvancedAlloyFurnaceRecipe(
                 id,
                 data.inputs(),
@@ -609,7 +612,7 @@ public final class OccultismRitualRecipeAdapter implements IRecipeAdapter<Ritual
                 List.of(),
                 AdapterUtils.DEFAULT_ENERGY,
                 Math.max(1, source.getDuration()),
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 blueprintMold(source.getPentacleId()),
                 AlloyFurnaceMode.NORMAL
@@ -633,9 +636,9 @@ public final class OccultismRitualRecipeAdapter implements IRecipeAdapter<Ritual
     private static List<ItemStack> entitySummonOutputs(
             Iterable<EntityType<?>> entityTypes, RitualRecipe source) {
         List<ItemStack> outputs = new ArrayList<>(spawnEggOutputs(
-                entityTypes, source.getEntityNbt(), source.getResultItem(null),
+                entityTypes, source.getEntityNbt(), source.getResult(),
                 source.getSpiritJobType(), source.getSpiritMaxAge()));
-        ItemStack originalResult = source.getResultItem(null).copy();
+        ItemStack originalResult = source.getResult().copy();
         if (!outputs.isEmpty() && !originalResult.isEmpty()
                 && outputs.stream().noneMatch(output ->
                 ItemStack.isSameItemSameComponents(output, originalResult))) {
@@ -651,7 +654,7 @@ public final class OccultismRitualRecipeAdapter implements IRecipeAdapter<Ritual
 
     private static List<ItemStack> spawnEggOutputs(
             Iterable<EntityType<?>> entityTypes, @Nullable CompoundTag sourceEntityData,
-            @Nullable ItemStack sourceResult, @Nullable ResourceLocation spiritJobType,
+            @Nullable ItemStack sourceResult, @Nullable Identifier spiritJobType,
             int spiritMaxAge) {
         List<ItemStack> outputs = new ArrayList<>();
         for (EntityType<?> entityType : entityTypes) {
@@ -669,12 +672,13 @@ public final class OccultismRitualRecipeAdapter implements IRecipeAdapter<Ritual
 
     private static ItemStack spawnEgg(
             EntityType<?> entityType, @Nullable CompoundTag sourceEntityData,
-            @Nullable ItemStack sourceResult, @Nullable ResourceLocation spiritJobType,
+            @Nullable ItemStack sourceResult, @Nullable Identifier spiritJobType,
             int spiritMaxAge) {
-        SpawnEggItem spawnEgg = SpawnEggItem.byId(entityType);
+        Item spawnEgg = SpawnEggItem.byId(entityType)
+                .map(holder -> holder.value()).orElse(null);
         boolean fallback = false;
         if (spawnEgg == null) {
-            spawnEgg = SpawnEggItem.byId(EntityType.PIG);
+            spawnEgg = SpawnEggItem.byId(EntityType.PIG).map(holder -> holder.value()).orElse(null);
             fallback = true;
         }
         if (spawnEgg == null) {
@@ -687,17 +691,17 @@ public final class OccultismRitualRecipeAdapter implements IRecipeAdapter<Ritual
         boolean validSpiritJob = isValidSpiritJob(spiritJobType);
         if (fallback || sourceEntityData != null || validSpiritJob) {
             CompoundTag entityData = sourceEntityData == null ? new CompoundTag() : sourceEntityData.copy();
-            ResourceLocation entityId = BuiltInRegistries.ENTITY_TYPE.getKey(entityType);
+            Identifier entityId = BuiltInRegistries.ENTITY_TYPE.getKey(entityType);
             if (entityId != null) {
                 entityData.putString("id", entityId.toString());
             }
             if (validSpiritJob) {
                 entityData.putInt("spiritMaxAge", spiritMaxAge);
-                CompoundTag job = entityData.getCompound("spiritJob").copy();
+                CompoundTag job = entityData.getCompoundOrEmpty("spiritJob").copy();
                 job.putString("factoryId", spiritJobType.toString());
                 entityData.put("spiritJob", job);
             }
-            output.set(DataComponents.ENTITY_DATA, CustomData.of(entityData));
+            output.set(DataComponents.ENTITY_DATA, TypedEntityData.of(entityType, entityData));
         }
 
         if (isOccultismSpiritType(entityType)) {
@@ -723,7 +727,7 @@ public final class OccultismRitualRecipeAdapter implements IRecipeAdapter<Ritual
         }
     }
 
-    private static boolean isValidSpiritJob(@Nullable ResourceLocation spiritJobType) {
+    private static boolean isValidSpiritJob(@Nullable Identifier spiritJobType) {
         return spiritJobType != null && OccultismSpiritJobs.REGISTRY.get(spiritJobType) != null;
     }
 
@@ -737,15 +741,15 @@ public final class OccultismRitualRecipeAdapter implements IRecipeAdapter<Ritual
 
     static void applyJobEntityData(RitualRecipe source, ItemStack result) {
         CompoundTag entityData = source.getEntityNbt() == null ? new CompoundTag() : source.getEntityNbt().copy();
-        ResourceLocation entityId = BuiltInRegistries.ENTITY_TYPE.getKey(source.getEntityToSummon());
+        Identifier entityId = BuiltInRegistries.ENTITY_TYPE.getKey(source.getEntityToSummon());
         if (entityId != null) {
             entityData.putString("id", entityId.toString());
         }
         entityData.putInt("spiritMaxAge", source.getSpiritMaxAge());
-        CompoundTag job = entityData.getCompound("spiritJob").copy();
+        CompoundTag job = entityData.getCompoundOrEmpty("spiritJob").copy();
         job.putString("factoryId", source.getSpiritJobType().toString());
         entityData.put("spiritJob", job);
-        result.set(DataComponents.ENTITY_DATA, CustomData.of(entityData));
+        result.set(DataComponents.ENTITY_DATA, TypedEntityData.of(source.getEntityToSummon(), entityData));
     }
 
     private static ItemStack repair(ItemStack source) {
@@ -756,7 +760,7 @@ public final class OccultismRitualRecipeAdapter implements IRecipeAdapter<Ritual
 
     private static ItemStack makeUnbreakable(ItemStack source) {
         ItemStack output = repair(source);
-        output.set(DataComponents.UNBREAKABLE, new Unbreakable(true));
+        output.set(DataComponents.UNBREAKABLE, Unit.INSTANCE);
         if (output.isEnchanted()) {
             EnchantmentHelper.updateEnchantments(output, enchantments -> enchantments.removeIf(entry ->
                     entry.is(Enchantments.UNBREAKING) || entry.is(Enchantments.MENDING)));
@@ -770,7 +774,7 @@ public final class OccultismRitualRecipeAdapter implements IRecipeAdapter<Ritual
     }
 
     private static ItemStack upgrade(RitualRecipe source, ItemStack base, @Nullable ItemStack activation) {
-        ItemStack output = source.getResultItem(null).copy();
+        ItemStack output = source.getResult().copy();
         Rarity rarity = output.getRarity();
         Integer targetMaxDamage = output.has(DataComponents.MAX_DAMAGE) ? output.getMaxDamage() : null;
         output.applyComponents(base.getComponents());
@@ -788,8 +792,8 @@ public final class OccultismRitualRecipeAdapter implements IRecipeAdapter<Ritual
 
     private static ItemStack craftMinerSpirit(
             RitualRecipe source, @Nullable ItemStack activation, @Nullable Level level) {
-        ItemStack output = source.getResultItem(null).copy();
-        output.getItem().onCraftedBy(output, level, null);
+        ItemStack output = source.getResult().copy();
+        // 26.1.2 的 onCraftedBy 只接受玩家，代表产物没有玩家上下文，直接跳过。
         if (activation == null) {
             // The static JEI representative must not contain a generated spirit name. The
             // runtime ritual adds the name after configuring the miner from the activation item.
@@ -808,7 +812,7 @@ public final class OccultismRitualRecipeAdapter implements IRecipeAdapter<Ritual
         if (holder == null || holder.value() == null) {
             return false;
         }
-        ResourceLocation type = holder.value().getRitualType();
+        Identifier type = holder.value().getRitualType();
         if (RESURRECT_FAMILIAR.equals(type) || COMMAND.equals(type)) {
             warnSkipped(holder, "requires source entity or command state");
             return false;
@@ -823,7 +827,7 @@ public final class OccultismRitualRecipeAdapter implements IRecipeAdapter<Ritual
             return false;
         }
         if (isUpgrade(source) && (upgradeBaseIngredient(source).isEmpty()
-                || distinct(upgradeBaseIngredient(source).getItems()).isEmpty())) {
+                || distinct(AdapterUtils.itemStacks(upgradeBaseIngredient(source))).isEmpty())) {
             warnSkipped(holder, "has no enumerable upgrade base item");
             return false;
         }
@@ -831,7 +835,7 @@ public final class OccultismRitualRecipeAdapter implements IRecipeAdapter<Ritual
     }
 
     private static void warnSkipped(RecipeHolder<RitualRecipe> holder, String reason) {
-        if (WARNED_SKIPPED_RECIPES.add(holder.id())) {
+        if (WARNED_SKIPPED_RECIPES.add(holder.id().identifier())) {
             LOGGER.warn("Skipping unsupported Occultism ritual recipe {}: {}", holder.id(), reason);
         }
     }
@@ -873,7 +877,7 @@ public final class OccultismRitualRecipeAdapter implements IRecipeAdapter<Ritual
     /** Static item result of a ritual, or {@link ItemStack#EMPTY} when it has none. */
     private static ItemStack resultItem(RitualRecipe source) {
         try {
-            ItemStack result = source.getResultItem(null);
+            ItemStack result = source.getResult();
             return result == null ? ItemStack.EMPTY : result;
         } catch (RuntimeException ignored) {
             // getResultItem may need a registry lookup that is not available at this stage.
@@ -894,7 +898,7 @@ public final class OccultismRitualRecipeAdapter implements IRecipeAdapter<Ritual
     }
 
     private static Ingredient upgradeBaseIngredient(RitualRecipe source) {
-        return source.getIngredients().isEmpty() ? Ingredient.EMPTY : source.getIngredients().getFirst();
+        return source.placementInfo().ingredients().isEmpty() ? Ingredient.of() : source.placementInfo().ingredients().getFirst();
     }
 
     private static boolean add(Map<Ingredient, Long> requirements, @Nullable Ingredient ingredient) {
@@ -921,9 +925,9 @@ public final class OccultismRitualRecipeAdapter implements IRecipeAdapter<Ritual
         return Ingredient.of(stack.getItem());
     }
 
-    private static Ingredient blueprintMold(ResourceLocation pentacle) {
+    private static Ingredient blueprintMold(Identifier pentacle) {
         if (ModItems.RITUAL_BLUEPRINT == null) {
-            return Ingredient.EMPTY;
+            return Ingredient.of();
         }
         ItemStack blueprint = new ItemStack(ModItems.RITUAL_BLUEPRINT.get());
         blueprint.set(UComponents.RITUAL_BLUEPRINT_PENTACLE.get(), RitualBlueprintPentacles.of(pentacle));
@@ -931,7 +935,7 @@ public final class OccultismRitualRecipeAdapter implements IRecipeAdapter<Ritual
     }
 
     private static List<ItemStack> distinctDamageable(Ingredient ingredient) {
-        return distinct(ingredient.getItems()).stream().filter(ItemStack::isDamageableItem).toList();
+        return distinct(AdapterUtils.itemStacks(ingredient)).stream().filter(ItemStack::isDamageableItem).toList();
     }
 
     private static List<ItemStack> distinctMatches(List<ItemStack> stacks, Ingredient ingredient) {
@@ -961,17 +965,17 @@ public final class OccultismRitualRecipeAdapter implements IRecipeAdapter<Ritual
         return result;
     }
 
-    private static ResourceLocation variantId(ResourceLocation source, ItemStack... stacks) {
+    private static Identifier variantId(Identifier source, ItemStack... stacks) {
         StringBuilder suffix = new StringBuilder();
         for (ItemStack stack : stacks) {
-            ResourceLocation key = BuiltInRegistries.ITEM.getKey(stack.getItem());
+            Identifier key = BuiltInRegistries.ITEM.getKey(stack.getItem());
             suffix.append('_').append(key.getNamespace()).append('_').append(key.getPath().replace('/', '_'));
         }
-        return ResourceLocation.fromNamespaceAndPath(source.getNamespace(), source.getPath() + "_converted" + suffix);
+        return Identifier.fromNamespaceAndPath(source.getNamespace(), source.getPath() + "_converted" + suffix);
     }
 
-    private static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath(OCCULTISM, path);
+    private static Identifier id(String path) {
+        return Identifier.fromNamespaceAndPath(OCCULTISM, path);
     }
 
     private record Converted(

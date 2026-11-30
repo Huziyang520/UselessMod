@@ -33,7 +33,7 @@ import com.sorrowmist.useless.compat.neoecoae.compact.shadow.ShadowThreadingCore
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -44,12 +44,16 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import com.sorrowmist.useless.utils.capability.FluidHandlerResourceAdapter;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import com.sorrowmist.useless.utils.BlockEntityTypes;
 
 /**
  * 无用型紧凑三方块（C9 / F9 / L9）的注册入口。
@@ -99,103 +103,103 @@ public final class NeoEcoCompactRegistry {
     // 注意：lambda 里对自身字段一律用「类名限定」写法，避免 javac 的「初始化程序自引用」。
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CompactC9BlockEntity>> COMPACT_C9_BE =
-            BLOCK_ENTITY_TYPES.register("useless_compact_c9", () -> BlockEntityType.Builder.of(
+            BLOCK_ENTITY_TYPES.register("useless_compact_c9", () -> BlockEntityTypes.create(
                     (pos, state) -> new CompactC9BlockEntity(
                             NeoEcoCompactRegistry.COMPACT_C9_BE.get(), pos, state),
-                    COMPACT_C9.get()).build(null));
+                    COMPACT_C9.get()));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CompactF9BlockEntity>> COMPACT_F9_BE =
-            BLOCK_ENTITY_TYPES.register("useless_compact_f9", () -> BlockEntityType.Builder.of(
+            BLOCK_ENTITY_TYPES.register("useless_compact_f9", () -> BlockEntityTypes.create(
                     (pos, state) -> new CompactF9BlockEntity(
                             NeoEcoCompactRegistry.COMPACT_F9_BE.get(), pos, state),
-                    COMPACT_F9.get()).build(null));
+                    COMPACT_F9.get()));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CompactL9BlockEntity>> COMPACT_L9_BE =
-            BLOCK_ENTITY_TYPES.register("useless_compact_l9", () -> BlockEntityType.Builder.of(
+            BLOCK_ENTITY_TYPES.register("useless_compact_l9", () -> BlockEntityTypes.create(
                     (pos, state) -> new CompactL9BlockEntity(
                             NeoEcoCompactRegistry.COMPACT_L9_BE.get(), pos, state),
-                    COMPACT_L9.get()).build(null));
+                    COMPACT_L9.get()));
 
     // ------------------------------------------------------- 影子组件实体类型
     // 影子组件永远不会由世界创建，这些类型只用于手动 new 出「不落世界的 ECO 组件」。
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ShadowComputationHostBlockEntity>>
             SHADOW_COMPUTATION_HOST = BLOCK_ENTITY_TYPES.register("compact_shadow_computation_host",
-            () -> BlockEntityType.Builder.of(
+            () -> BlockEntityTypes.create(
                     (pos, state) -> new ShadowComputationHostBlockEntity(
                             NeoEcoCompactRegistry.SHADOW_COMPUTATION_HOST.get(), pos, state),
-                    COMPACT_C9.get()).build(null));
+                    COMPACT_C9.get()));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ShadowThreadingCoreBlockEntity>>
             SHADOW_THREADING_CORE = BLOCK_ENTITY_TYPES.register("compact_shadow_threading_core",
-            () -> BlockEntityType.Builder.of(
+            () -> BlockEntityTypes.create(
                     (pos, state) -> new ShadowThreadingCoreBlockEntity(
                             NeoEcoCompactRegistry.SHADOW_THREADING_CORE.get(), pos, state),
-                    COMPACT_C9.get()).build(null));
+                    COMPACT_C9.get()));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ShadowComputationDriveBlockEntity>>
             SHADOW_COMPUTATION_DRIVE = BLOCK_ENTITY_TYPES.register("compact_shadow_computation_drive",
-            () -> BlockEntityType.Builder.of(
+            () -> BlockEntityTypes.create(
                     (pos, state) -> new ShadowComputationDriveBlockEntity(
                             NeoEcoCompactRegistry.SHADOW_COMPUTATION_DRIVE.get(), pos, state),
-                    COMPACT_C9.get()).build(null));
+                    COMPACT_C9.get()));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ShadowComputationParallelCoreBlockEntity>>
             SHADOW_COMPUTATION_PARALLEL_CORE =
             BLOCK_ENTITY_TYPES.register("compact_shadow_computation_parallel_core",
-                    () -> BlockEntityType.Builder.of(
+                    () -> BlockEntityTypes.create(
                             (pos, state) -> new ShadowComputationParallelCoreBlockEntity(
                                     NeoEcoCompactRegistry.SHADOW_COMPUTATION_PARALLEL_CORE.get(), pos, state),
-                            COMPACT_C9.get()).build(null));
+                            COMPACT_C9.get()));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ShadowCraftingHostBlockEntity>>
             SHADOW_CRAFTING_HOST = BLOCK_ENTITY_TYPES.register("compact_shadow_crafting_host",
-            () -> BlockEntityType.Builder.of(
+            () -> BlockEntityTypes.create(
                     (pos, state) -> new ShadowCraftingHostBlockEntity(
                             NeoEcoCompactRegistry.SHADOW_CRAFTING_HOST.get(), pos, state),
-                    COMPACT_F9.get()).build(null));
+                    COMPACT_F9.get()));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ShadowCraftingWorkerBlockEntity>>
             SHADOW_CRAFTING_WORKER = BLOCK_ENTITY_TYPES.register("compact_shadow_crafting_worker",
-            () -> BlockEntityType.Builder.of(
+            () -> BlockEntityTypes.create(
                     (pos, state) -> new ShadowCraftingWorkerBlockEntity(
                             NeoEcoCompactRegistry.SHADOW_CRAFTING_WORKER.get(), pos, state),
-                    COMPACT_F9.get()).build(null));
+                    COMPACT_F9.get()));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ShadowCraftingParallelCoreBlockEntity>>
             SHADOW_CRAFTING_PARALLEL_CORE = BLOCK_ENTITY_TYPES.register("compact_shadow_crafting_parallel_core",
-            () -> BlockEntityType.Builder.of(
+            () -> BlockEntityTypes.create(
                     (pos, state) -> new ShadowCraftingParallelCoreBlockEntity(
                             NeoEcoCompactRegistry.SHADOW_CRAFTING_PARALLEL_CORE.get(), pos, state),
-                    COMPACT_F9.get()).build(null));
+                    COMPACT_F9.get()));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ShadowPatternBusBlockEntity>>
             SHADOW_PATTERN_BUS = BLOCK_ENTITY_TYPES.register("compact_shadow_pattern_bus",
-            () -> BlockEntityType.Builder.of(
+            () -> BlockEntityTypes.create(
                     (pos, state) -> new ShadowPatternBusBlockEntity(
                             NeoEcoCompactRegistry.SHADOW_PATTERN_BUS.get(), pos, state),
-                    COMPACT_F9.get()).build(null));
+                    COMPACT_F9.get()));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ShadowFluidInputHatchBlockEntity>>
             SHADOW_FLUID_INPUT_HATCH = BLOCK_ENTITY_TYPES.register("compact_shadow_fluid_input_hatch",
-            () -> BlockEntityType.Builder.of(
+            () -> BlockEntityTypes.create(
                     (pos, state) -> new ShadowFluidInputHatchBlockEntity(
                             NeoEcoCompactRegistry.SHADOW_FLUID_INPUT_HATCH.get(), pos, state),
-                    COMPACT_F9.get()).build(null));
+                    COMPACT_F9.get()));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ShadowFluidOutputHatchBlockEntity>>
             SHADOW_FLUID_OUTPUT_HATCH = BLOCK_ENTITY_TYPES.register("compact_shadow_fluid_output_hatch",
-            () -> BlockEntityType.Builder.of(
+            () -> BlockEntityTypes.create(
                     (pos, state) -> new ShadowFluidOutputHatchBlockEntity(
                             NeoEcoCompactRegistry.SHADOW_FLUID_OUTPUT_HATCH.get(), pos, state),
-                    COMPACT_F9.get()).build(null));
+                    COMPACT_F9.get()));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ExposedPatternBusBlockEntity>>
             COMPACT_EXPOSED_PATTERN_BUS = BLOCK_ENTITY_TYPES.register("compact_exposed_pattern_bus",
-            () -> BlockEntityType.Builder.of(
+            () -> BlockEntityTypes.create(
                     (pos, state) -> new ExposedPatternBusBlockEntity(
                             NeoEcoCompactRegistry.COMPACT_EXPOSED_PATTERN_BUS.get(), pos, state),
-                    COMPACT_F9.get()).build(null));
+                    COMPACT_F9.get()));
 
     // ---------------------------------------------------------------- 生命周期
 
@@ -217,8 +221,9 @@ public final class NeoEcoCompactRegistry {
                 (blockEntity, side) -> (IInWorldGridNodeHost) blockEntity);
         event.registerBlockEntity(AECapabilities.IN_WORLD_GRID_NODE_HOST, COMPACT_F9_BE.get(),
                 (blockEntity, side) -> (IInWorldGridNodeHost) blockEntity);
-        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, COMPACT_F9_BE.get(),
-                (blockEntity, side) -> blockEntity.getFluidHandler());
+        event.registerBlockEntity(Capabilities.Fluid.BLOCK, COMPACT_F9_BE.get(),
+                (blockEntity, side) -> (ResourceHandler<FluidResource>)
+                        new FluidHandlerResourceAdapter(blockEntity.getFluidHandler()));
         event.registerBlockEntity(AECapabilities.IN_WORLD_GRID_NODE_HOST, COMPACT_L9_BE.get(),
                 (blockEntity, side) -> (IInWorldGridNodeHost) blockEntity);
     }
@@ -277,7 +282,7 @@ public final class NeoEcoCompactRegistry {
 
     /** 按 id 取 ECO 的物品，避免触碰 Registrate 的 {@code ItemEntry} 类型。 */
     public static Item neoEcoItem(String path) {
-        return BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("neoecoae", path));
+        return BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("neoecoae", path));
     }
 
     public static ItemStack neoEcoStack(String path) {

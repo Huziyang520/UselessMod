@@ -11,7 +11,7 @@ import com.sorrowmist.useless.content.recipe.FluidIngredientAllocator;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.LongSizedFluidIngredient;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -52,8 +52,8 @@ public final class FireCraftingRecipeAdapter implements IRecipeAdapter<FireCraft
     private static final int WATER_AMOUNT = 1000;
 
     /** 需要固定折算为单个产出的物品：Ender IO 的无限粉。 */
-    private static final ResourceLocation GRAINS_OF_INFINITY =
-            ResourceLocation.fromNamespaceAndPath("enderio", "grains_of_infinity");
+    private static final Identifier GRAINS_OF_INFINITY =
+            Identifier.fromNamespaceAndPath("enderio", "grains_of_infinity");
 
     @Override
     public Class<FireCraftingRecipe> getRecipeClass() {
@@ -98,7 +98,7 @@ public final class FireCraftingRecipeAdapter implements IRecipeAdapter<FireCraft
      */
     @Nullable
     private static AdvancedAlloyFurnaceRecipe convertResult(
-            ResourceLocation sourceId, Block base,
+            Identifier sourceId, Block base,
             FireCraftingRecipe.Result result, Ingredient mold) {
         List<ExpectedOutputScaler.WeightedItemOutput> weighted = weightedOutput(result);
         if (weighted == null || weighted.isEmpty()) {
@@ -130,7 +130,7 @@ public final class FireCraftingRecipeAdapter implements IRecipeAdapter<FireCraft
                 List.of(),
                 energy.getAsInt(),
                 processTime.getAsInt(),
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 List.of(mold),
                 AlloyFurnaceMode.NORMAL);
@@ -151,8 +151,8 @@ public final class FireCraftingRecipeAdapter implements IRecipeAdapter<FireCraft
         }
 
         List<RecipeHolder<FireCraftingRecipe>> matches = new ArrayList<>();
-        RecipeManager manager = level.getRecipeManager();
-        for (RecipeHolder<FireCraftingRecipe> holder : manager.getAllRecipesFor(EIORecipes.FIRE_CRAFTING.type().get())) {
+        RecipeManager manager = (RecipeManager) level.recipeAccess();
+        for (RecipeHolder<FireCraftingRecipe> holder : manager.recipeMap().byType(EIORecipes.FIRE_CRAFTING.type().get())) {
             FireCraftingRecipe source = holder.value();
             if (source == null || sortedBases(source).isEmpty() || !hasConvertibleResult(source)) {
                 continue;
@@ -220,12 +220,12 @@ public final class FireCraftingRecipeAdapter implements IRecipeAdapter<FireCraft
      * 也让下面基于方块 id 的配方 id 与实际遍历顺序无关。</p>
      */
     private static List<Block> sortedBases(FireCraftingRecipe source) {
-        Map<ResourceLocation, Block> unique = new TreeMap<>();
+        Map<Identifier, Block> unique = new TreeMap<>();
         for (Block block : source.getAllBaseBlocks()) {
             if (block == null) {
                 continue;
             }
-            ResourceLocation id = BuiltInRegistries.BLOCK.getKey(block);
+            Identifier id = BuiltInRegistries.BLOCK.getKey(block);
             if (id == null) {
                 continue;
             }
@@ -240,18 +240,18 @@ public final class FireCraftingRecipeAdapter implements IRecipeAdapter<FireCraft
      * <p>id 只能由配方内容决定，不能掺入集合迭代顺序或身份哈希，否则重启后同一配方会换 id，
      * 已编码的样板会失配。产物后缀用于区分同一个基方块下拆分出来的多条配方。</p>
      */
-    private static ResourceLocation variantId(
-            ResourceLocation sourceId, Block base, List<ItemStack> outputs) {
+    private static Identifier variantId(
+            Identifier sourceId, Block base, List<ItemStack> outputs) {
         StringBuilder path = new StringBuilder(sourceId.getPath())
                 .append("_on_")
                 .append(registrySuffix(BuiltInRegistries.BLOCK.getKey(base)));
         for (ItemStack output : outputs) {
             path.append("_to_").append(registrySuffix(BuiltInRegistries.ITEM.getKey(output.getItem())));
         }
-        return ResourceLocation.fromNamespaceAndPath(sourceId.getNamespace(), path.toString());
+        return Identifier.fromNamespaceAndPath(sourceId.getNamespace(), path.toString());
     }
 
-    private static String registrySuffix(@Nullable ResourceLocation id) {
+    private static String registrySuffix(@Nullable Identifier id) {
         return id == null
                 ? "unknown"
                 : id.getNamespace() + "_" + id.getPath().replace('/', '_');

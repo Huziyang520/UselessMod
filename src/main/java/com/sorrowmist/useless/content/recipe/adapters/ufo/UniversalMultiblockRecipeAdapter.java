@@ -99,7 +99,7 @@ public final class UniversalMultiblockRecipeAdapter
                 AdapterUtils.convertedId(holder.id()), items, fluids, chemicals,
                 outputs, outputFluids, keyOutputs,
                 UfoRecipeAdapterSupport.energy(source.getEnergy()), source.getTime(),
-                Ingredient.EMPTY, 0, AdapterUtils.toMoldIngredient(getMoldItem()),
+                Ingredient.of(), 0, AdapterUtils.toMoldIngredient(getMoldItem()),
                 AlloyFurnaceMode.NORMAL));
     }
 }

@@ -8,7 +8,7 @@ import com.sorrowmist.useless.content.recipe.AdvancedAlloyFurnaceRecipe;
 import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.FluidIngredientAllocator;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -42,8 +42,8 @@ public class DissolutionChamberRecipeAdapter implements IRecipeAdapter<Dissoluti
     @Nullable
     public ItemStack getMoldItem() {
         return new ItemStack(
-                BuiltInRegistries.ITEM.get(
-                        ResourceLocation.fromNamespaceAndPath("industrialforegoing", "dissolution_chamber")));
+                BuiltInRegistries.ITEM.getValue(
+                        Identifier.fromNamespaceAndPath("industrialforegoing", "dissolution_chamber")));
     }
 
     @Override
@@ -53,7 +53,7 @@ public class DissolutionChamberRecipeAdapter implements IRecipeAdapter<Dissoluti
         if (holder == null) return result;
 
         DissolutionChamberRecipe originalRecipe = holder.value();
-        ResourceLocation originalId = holder.id();
+        Identifier originalId = holder.id();
 
         // 获取输入物品列表
         List<Ingredient> itemInputs = originalRecipe.input;
@@ -75,7 +75,7 @@ public class DissolutionChamberRecipeAdapter implements IRecipeAdapter<Dissoluti
             return result;
         }
 
-        if (inputFluidIngredient.ingredient().isEmpty()) {
+        if (inputFluidIngredient.ingredient().fluids().isEmpty()) {
             return result;
         }
 
@@ -103,7 +103,7 @@ public class DissolutionChamberRecipeAdapter implements IRecipeAdapter<Dissoluti
         return result;
     }
 
-    private AdvancedAlloyFurnaceRecipe createRecipe(ResourceLocation originalId,
+    private AdvancedAlloyFurnaceRecipe createRecipe(Identifier originalId,
                                                     List<CountedIngredient> countedIngredients,
                                                     SizedFluidIngredient inputFluid,
                                                     List<ItemStack> outputs,
@@ -121,7 +121,7 @@ public class DissolutionChamberRecipeAdapter implements IRecipeAdapter<Dissoluti
                 List.of(),
                 totalEnergy,
                 processingTime,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 List.of(moldIngredient),
                 AlloyFurnaceMode.NORMAL
@@ -136,10 +136,10 @@ public class DissolutionChamberRecipeAdapter implements IRecipeAdapter<Dissoluti
             return List.of();
         }
 
-        RecipeManager recipeManager = level.getRecipeManager();
+        RecipeManager recipeManager = (RecipeManager) level.recipeAccess();
         RecipeType<DissolutionChamberRecipe> recipeType = (RecipeType<DissolutionChamberRecipe>) ModuleCore.DISSOLUTION_TYPE.get();
 
-        return recipeManager.getAllRecipesFor(recipeType).stream()
+        return recipeManager.recipeMap().byType(recipeType).stream()
                 .filter(holder -> matchesItemInputs(mergedInputs, holder.value().input)
                         && matchesFluidInput(mergedFluids, holder.value().inputFluid))
                 .toList();

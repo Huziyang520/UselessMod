@@ -13,7 +13,7 @@ import com.sorrowmist.useless.content.recipe.AdvancedAlloyFurnaceRecipe;
 import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.RecipeSourceIds;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -63,7 +63,7 @@ public final class AlchemistCauldronRecipeAdapter implements IRecipeAdapter<Brew
             return List.of();
         }
 
-        RecipeManager recipeManager = level.getRecipeManager();
+        RecipeManager recipeManager = (RecipeManager) level.recipeAccess();
         List<CountedIngredient> fluidInputs = itemInputsForFluid(source.fluidIn(), recipeManager);
         if (fluidInputs.isEmpty()) {
             return List.of();
@@ -91,7 +91,7 @@ public final class AlchemistCauldronRecipeAdapter implements IRecipeAdapter<Brew
                         List.of(),
                         AdapterUtils.DEFAULT_ENERGY,
                         PROCESS_TIME,
-                        Ingredient.EMPTY,
+                        Ingredient.of(),
                         0,
                         List.of(AdapterUtils.toMoldIngredient(getMoldItem())),
                         AlloyFurnaceMode.NORMAL));
@@ -111,8 +111,8 @@ public final class AlchemistCauldronRecipeAdapter implements IRecipeAdapter<Brew
         }
 
         List<RecipeHolder<BrewAlchemistCauldronRecipe>> matches = new ArrayList<>();
-        RecipeManager recipeManager = level.getRecipeManager();
-        for (RecipeHolder<BrewAlchemistCauldronRecipe> holder : recipeManager.getAllRecipesFor(
+        RecipeManager recipeManager = (RecipeManager) level.recipeAccess();
+        for (RecipeHolder<BrewAlchemistCauldronRecipe> holder : recipeManager.recipeMap().byType(
                 RecipeRegistry.ALCHEMIST_CAULDRON_BREW_TYPE.get())) {
             for (AdvancedAlloyFurnaceRecipe converted : convertAll(holder, level)) {
                 if (AdapterUtils.matchesRequired(mergedInputs, requirements(converted.inputs()))) {
@@ -139,7 +139,7 @@ public final class AlchemistCauldronRecipeAdapter implements IRecipeAdapter<Brew
         long units;
         List<CountedIngredient> result = new ArrayList<>();
 
-        for (RecipeHolder<FillAlchemistCauldronRecipe> holder : recipeManager.getAllRecipesFor(
+        for (RecipeHolder<FillAlchemistCauldronRecipe> holder : recipeManager.recipeMap().byType(
                 RecipeRegistry.ALCHEMIST_CAULDRON_FILL_TYPE.get())) {
             FillAlchemistCauldronRecipe recipe = holder.value();
             FluidStack filled = recipe.result();
@@ -155,7 +155,7 @@ public final class AlchemistCauldronRecipeAdapter implements IRecipeAdapter<Brew
 
         // A custom datapack may define only the emptying direction. Use it as a fallback,
         // without mixing it with the normal filling-direction choices above.
-        for (RecipeHolder<EmptyAlchemistCauldronRecipe> holder : recipeManager.getAllRecipesFor(
+        for (RecipeHolder<EmptyAlchemistCauldronRecipe> holder : recipeManager.recipeMap().byType(
                 RecipeRegistry.ALCHEMIST_CAULDRON_EMPTY_TYPE.get())) {
             EmptyAlchemistCauldronRecipe recipe = holder.value();
             units = matchingUnits(fluid, recipe.fluid());
@@ -222,7 +222,7 @@ public final class AlchemistCauldronRecipeAdapter implements IRecipeAdapter<Brew
         }
 
         List<ItemStack> result = new ArrayList<>();
-        for (RecipeHolder<EmptyAlchemistCauldronRecipe> holder : recipeManager.getAllRecipesFor(
+        for (RecipeHolder<EmptyAlchemistCauldronRecipe> holder : recipeManager.recipeMap().byType(
                 RecipeRegistry.ALCHEMIST_CAULDRON_EMPTY_TYPE.get())) {
             EmptyAlchemistCauldronRecipe recipe = holder.value();
             long units = matchingUnits(fluid, recipe.fluid());
@@ -238,7 +238,7 @@ public final class AlchemistCauldronRecipeAdapter implements IRecipeAdapter<Brew
         }
 
         // Fall back to filling recipes for custom fluids that have no item-emptying recipe.
-        for (RecipeHolder<FillAlchemistCauldronRecipe> holder : recipeManager.getAllRecipesFor(
+        for (RecipeHolder<FillAlchemistCauldronRecipe> holder : recipeManager.recipeMap().byType(
                 RecipeRegistry.ALCHEMIST_CAULDRON_FILL_TYPE.get())) {
             FillAlchemistCauldronRecipe recipe = holder.value();
             long units = matchingUnits(fluid, recipe.result());
@@ -249,7 +249,7 @@ public final class AlchemistCauldronRecipeAdapter implements IRecipeAdapter<Brew
             if (count <= 0) {
                 continue;
             }
-            for (ItemStack stack : recipe.input().getItems()) {
+            for (ItemStack stack : AdapterUtils.itemStacks(recipe.input())) {
                 if (!stack.isEmpty()) {
                     addDistinctStack(result, stack.copyWithCount(count));
                 }
@@ -329,11 +329,11 @@ public final class AlchemistCauldronRecipeAdapter implements IRecipeAdapter<Brew
         return count > 0 && count <= Integer.MAX_VALUE ? (int) count : 0;
     }
 
-    private static ResourceLocation variantId(ResourceLocation original, int variant) {
+    private static Identifier variantId(Identifier original, int variant) {
         if (variant == 0) {
             return AdapterUtils.convertedId(original);
         }
-        return ResourceLocation.fromNamespaceAndPath(
+        return Identifier.fromNamespaceAndPath(
                 original.getNamespace(), original.getPath() + "_items_" + variant + "_converted");
     }
 }

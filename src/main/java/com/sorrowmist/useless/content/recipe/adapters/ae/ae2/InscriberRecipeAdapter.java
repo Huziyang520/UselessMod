@@ -9,7 +9,7 @@ import com.sorrowmist.useless.content.recipe.AdapterUtils;
 import com.sorrowmist.useless.content.recipe.AdvancedAlloyFurnaceRecipe;
 import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -68,13 +68,13 @@ public class InscriberRecipeAdapter implements IRecipeAdapter<InscriberRecipe> {
         if (holder == null) return result;
 
         InscriberRecipe originalRecipe = holder.value();
-        ResourceLocation originalId = holder.id();
+        Identifier originalId = holder.id().identifier();
 
         // 获取输入
         Ingredient middleInput = originalRecipe.getMiddleInput();
-        Ingredient topInput = originalRecipe.getTopOptional();
-        Ingredient bottomInput = originalRecipe.getBottomOptional();
-        ItemStack output = originalRecipe.getResultItem();
+        Ingredient topInput = originalRecipe.getTopOptional().orElse(null);
+        Ingredient bottomInput = originalRecipe.getBottomOptional().orElse(null);
+        ItemStack output = originalRecipe.result().create();
         InscriberProcessType processType = originalRecipe.getProcessType();
 
         // 检查中间输入是否有效
@@ -116,7 +116,7 @@ public class InscriberRecipeAdapter implements IRecipeAdapter<InscriberRecipe> {
                 List.of(),
                 TOTAL_ENERGY,
                 AE2_PROCESS_TICKS,
-                Ingredient.EMPTY,  // 催化剂（AE2压印器配方不使用催化剂）
+                Ingredient.of(),  // 催化剂（AE2压印器配方不使用催化剂）
                 0,
                 moldIngredient,    // 模具
                 AlloyFurnaceMode.NORMAL
@@ -146,8 +146,8 @@ public class InscriberRecipeAdapter implements IRecipeAdapter<InscriberRecipe> {
             return List.of();
         }
 
-        RecipeManager recipeManager = level.getRecipeManager();
-        List<RecipeHolder<InscriberRecipe>> recipes = (List<RecipeHolder<InscriberRecipe>>) (List<?>) recipeManager.getAllRecipesFor(
+        RecipeManager recipeManager = (RecipeManager) level.recipeAccess();
+        List<RecipeHolder<InscriberRecipe>> recipes = (List<RecipeHolder<InscriberRecipe>>) (List<?>) recipeManager.recipeMap().byType(
                 AERecipeTypes.INSCRIBER
         );
 
@@ -159,8 +159,8 @@ public class InscriberRecipeAdapter implements IRecipeAdapter<InscriberRecipe> {
             InscriberRecipe recipe = holder.value();
 
             Ingredient middleInput = recipe.getMiddleInput();
-            Ingredient topInput = recipe.getTopOptional();
-            Ingredient bottomInput = recipe.getBottomOptional();
+            Ingredient topInput = recipe.getTopOptional().orElse(null);
+            Ingredient bottomInput = recipe.getBottomOptional().orElse(null);
             InscriberProcessType processType = recipe.getProcessType();
 
             if (middleInput == null || isIngredientEmpty(middleInput)) continue;

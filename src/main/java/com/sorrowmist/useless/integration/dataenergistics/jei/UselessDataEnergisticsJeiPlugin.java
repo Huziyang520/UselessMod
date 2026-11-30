@@ -11,7 +11,7 @@ import com.sorrowmist.useless.compat.jei.OmniversalPatternJeiTransferHandler;
 
 import appeng.menu.me.items.PatternEncodingTermMenu;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.MenuType;
 
 import org.jetbrains.annotations.NotNull;
@@ -22,7 +22,7 @@ import org.jetbrains.annotations.NotNull;
  */
 @DataEnergisticsJeiEntrypoint
 public final class UselessDataEnergisticsJeiPlugin implements DataEnergisticsJeiPlugin {
-    private static final ResourceLocation OMNIVERSAL_PATTERN_TRANSFER_ID =
+    private static final Identifier OMNIVERSAL_PATTERN_TRANSFER_ID =
             UselessMod.id("omniversal_pattern_transfer");
 
     /** Public constructor required by Data Energistics's JEI entrypoint scanner. */

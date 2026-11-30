@@ -15,7 +15,7 @@ import hellfirepvp.astralsorcery.common.lib.ItemsAS;
 import hellfirepvp.astralsorcery.common.lib.RecipeTypesAS;
 import hellfirepvp.astralsorcery.common.recipe.altar.AltarRecipe;
 import hellfirepvp.astralsorcery.common.tile.TileAltar;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -29,6 +29,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.world.item.crafting.RecipeManager;
 
 /**
  * 将星辉祭坛（Astral Sorcery 的祭坛合成配方）转换为高级合金炉配方。
@@ -113,7 +114,7 @@ public final class AltarRecipeAdapter implements IRecipeAdapter<AltarRecipe> {
                 List.of(),
                 AdapterUtils.DEFAULT_ENERGY,
                 resolveProcessTime(recipe),
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 buildMolds(recipe),
                 AlloyFurnaceMode.NORMAL));
@@ -126,8 +127,8 @@ public final class AltarRecipeAdapter implements IRecipeAdapter<AltarRecipe> {
         if (level == null) return List.of();
 
         List<RecipeHolder<AltarRecipe>> matches = new ArrayList<>();
-        for (RecipeHolder<AltarRecipe> holder : level.getRecipeManager()
-                .getAllRecipesFor(RecipeTypesAS.ALTAR_CRAFTING_TYPE.get())) {
+        for (RecipeHolder<AltarRecipe> holder : ((RecipeManager) level.recipeAccess()).recipeMap()
+                .byType(RecipeTypesAS.ALTAR_CRAFTING_TYPE.get())) {
             AltarRecipe recipe = holder.value();
             if (recipe == null) continue;
 
@@ -263,8 +264,8 @@ public final class AltarRecipeAdapter implements IRecipeAdapter<AltarRecipe> {
         if (AdapterUtils.areIngredientsEqual(a, b)) return true;
         if (!a.isCustom() || !b.isCustom()) return false;
 
-        ItemStack[] stacksA = a.getItems();
-        ItemStack[] stacksB = b.getItems();
+        ItemStack[] stacksA = AdapterUtils.itemStacks(a);
+        ItemStack[] stacksB = AdapterUtils.itemStacks(b);
         if (stacksA.length == 0 || stacksA.length != stacksB.length) return false;
 
         for (ItemStack stackA : stacksA) {

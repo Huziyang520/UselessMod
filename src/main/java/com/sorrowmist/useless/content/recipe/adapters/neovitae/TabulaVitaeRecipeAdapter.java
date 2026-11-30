@@ -16,6 +16,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.world.item.crafting.RecipeManager;
 
 /** Converts Tabula Vitae recipes while preserving their item inputs, output and ticks. */
 public final class TabulaVitaeRecipeAdapter implements IRecipeAdapter<TabulaVitaeRecipe> {
@@ -40,7 +41,7 @@ public final class TabulaVitaeRecipeAdapter implements IRecipeAdapter<TabulaVita
         if (output == null || output.isEmpty() || source.getTicks() <= 0) return List.of();
 
         return List.of(new AdvancedAlloyFurnaceRecipe(
-                holder.id(),
+                holder.id().identifier(),
                 NeoVitaeAdapterUtils.counted(source.getInput()),
                 List.of(),
                 List.of(),
@@ -49,9 +50,9 @@ public final class TabulaVitaeRecipeAdapter implements IRecipeAdapter<TabulaVita
                 List.of(),
                 NeoVitaeAdapterUtils.energyFor(source.getSyphon()),
                 source.getTicks(),
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
-                List.of(Ingredient.of(MOLD)),
+                List.of(Ingredient.of(NVBlocks.TABULA_VITAE.asItem())),
                 AlloyFurnaceMode.NORMAL));
     }
 
@@ -62,8 +63,8 @@ public final class TabulaVitaeRecipeAdapter implements IRecipeAdapter<TabulaVita
         if (level == null || !matchesMold(mold)) return List.of();
 
         List<RecipeHolder<TabulaVitaeRecipe>> matches = new ArrayList<>();
-        for (RecipeHolder<TabulaVitaeRecipe> holder : level.getRecipeManager()
-                .getAllRecipesFor(NVRecipes.TABULA_VITAE_TYPE.get())) {
+        for (RecipeHolder<TabulaVitaeRecipe> holder : ((RecipeManager) level.recipeAccess()).recipeMap()
+                .byType(NVRecipes.TABULA_VITAE_TYPE.get())) {
             TabulaVitaeRecipe source = holder.value();
             if (source != null && source.getTicks() > 0
                     && NeoVitaeAdapterUtils.matchesItems(mergedInputs,

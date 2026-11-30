@@ -31,26 +31,26 @@ public final class AdvancedAlloyFurnaceRecipeSchema {
     private static final RecipeComponent<List<CustomObjectRecipeComponent.Value>> COUNTED_INGREDIENT =
             RecipeComponent.builder(
                     new CustomObjectRecipeComponent.Key(
-                            "ingredient", IngredientComponent.INGREDIENT.instance()),
+                            "ingredient", IngredientComponent.INGREDIENT),
                     new CustomObjectRecipeComponent.Key(
                             "count", NumberComponent.LONG, true)
             );
     private static final RecipeComponent<List<CustomObjectRecipeComponent.Value>> SIZED_FLUID_INGREDIENT =
             RecipeComponent.builder(
                     new CustomObjectRecipeComponent.Key(
-                            "ingredient", FluidIngredientComponent.FLUID_INGREDIENT.instance()),
+                            "ingredient", FluidIngredientComponent.FLUID_INGREDIENT),
                     new CustomObjectRecipeComponent.Key(
                             "amount", NumberComponent.LONG)
             );
 
     private static final ListRecipeComponent<ItemStack> ITEM_STACK_LIST =
-            ItemStackComponent.ITEM_STACK.instance().asList();
+            ItemStackComponent.ITEM_STACK.asList();
     private static final ListRecipeComponent<FluidStack> FLUID_STACK_LIST =
-            FluidStackComponent.FLUID_STACK.instance().asList();
+            FluidStackComponent.FLUID_STACK.asList();
     private static final ListRecipeComponent<GenericStack> GENERIC_STACK_LIST =
-            GenericStackRecipeComponent.GENERIC_STACK.instance().asList();
+            GenericStackRecipeComponent.GENERIC_STACK.asList();
     private static final ListRecipeComponent<Ingredient> INGREDIENT_LIST =
-            IngredientComponent.OPTIONAL_INGREDIENT.instance().asList();
+            IngredientComponent.INGREDIENT.asList();
 
     public static final RecipeKey<String> ID =
             StringComponent.STRING.inputKey("id");
@@ -73,8 +73,8 @@ public final class AdvancedAlloyFurnaceRecipeSchema {
             GENERIC_STACK_LIST.withBounds(IntBounds.OPTIONAL)
                     .outputKey("key_outputs").optional(List.of());
     public static final RecipeKey<Ingredient> MOLD =
-            IngredientComponent.OPTIONAL_INGREDIENT.instance()
-                    .inputKey("mold").optional(Ingredient.EMPTY);
+            IngredientComponent.OPTIONAL_INGREDIENT
+                    .inputKey("mold").optional(Ingredient.of());
     public static final RecipeKey<List<Ingredient>> MOLDS =
             INGREDIENT_LIST.withBounds(IntBounds.OPTIONAL)
                     .inputKey("molds").optional(List.of());
@@ -87,8 +87,8 @@ public final class AdvancedAlloyFurnaceRecipeSchema {
     public static final RecipeKey<Integer> PROCESS_TIME =
             NumberComponent.INT.inputKey("process_time").optional(200);
     public static final RecipeKey<Ingredient> CATALYST =
-            IngredientComponent.OPTIONAL_INGREDIENT.instance()
-                    .inputKey("catalyst").optional(Ingredient.EMPTY);
+            IngredientComponent.OPTIONAL_INGREDIENT
+                    .inputKey("catalyst").optional(Ingredient.of());
 
     private AdvancedAlloyFurnaceRecipeSchema() {
     }

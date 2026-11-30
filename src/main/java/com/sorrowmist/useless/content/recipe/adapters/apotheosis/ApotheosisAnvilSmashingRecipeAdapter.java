@@ -9,7 +9,7 @@ import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.RecipeSourceIds;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -41,14 +41,14 @@ public final class ApotheosisAnvilSmashingRecipeAdapter
         implements IRecipeAdapter<ApotheosisAnvilSmashingRecipeAdapter.AnvilSmashingRecipe> {
 
     /** 神化宝石的物品 id。 */
-    private static final ResourceLocation GEM_ID =
-            ResourceLocation.fromNamespaceAndPath("apotheosis", "gem");
+    private static final Identifier GEM_ID =
+            Identifier.fromNamespaceAndPath("apotheosis", "gem");
     /** 神化宝石粉的物品 id。 */
-    private static final ResourceLocation GEM_DUST_ID =
-            ResourceLocation.fromNamespaceAndPath("apotheosis", "gem_dust");
+    private static final Identifier GEM_DUST_ID =
+            Identifier.fromNamespaceAndPath("apotheosis", "gem_dust");
     /** 合成配方使用的稳定标识。 */
-    private static final ResourceLocation SYNTHETIC_ID =
-            ResourceLocation.fromNamespaceAndPath("apotheosis", "anvil_gem_smashing_converted");
+    private static final Identifier SYNTHETIC_ID =
+            Identifier.fromNamespaceAndPath("apotheosis", "anvil_gem_smashing_converted");
 
     @Override
     public String sourceId() {
@@ -83,7 +83,7 @@ public final class ApotheosisAnvilSmashingRecipeAdapter
                 List.of(),
                 AdapterUtils.DEFAULT_ENERGY,
                 AdapterUtils.DEFAULT_PROCESS_TIME,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 AdapterUtils.toMoldIngredient(getMoldItem()),
                 AlloyFurnaceMode.NORMAL);
@@ -124,7 +124,7 @@ public final class ApotheosisAnvilSmashingRecipeAdapter
     private static Map<Ingredient, Long> requiredCounts(List<CountedIngredient> inputs) {
         Map<Ingredient, Long> required = new LinkedHashMap<>();
         for (CountedIngredient input : inputs) {
-            if (input == null || input.ingredient() == null || input.ingredient().isEmpty()
+            if (input == null || input.ingredient() == null || input.ingredient().fluids().isEmpty()
                     || input.count() <= 0) {
                 continue;
             }

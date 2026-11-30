@@ -8,7 +8,7 @@ import com.sorrowmist.useless.content.recipe.AdvancedAlloyFurnaceRecipe;
 import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -43,15 +43,15 @@ public class EnchantingApparatusRecipeAdapter implements IRecipeAdapter<Enchanti
     @Override
     public ItemStack getMoldItem() {
         return new ItemStack(
-                BuiltInRegistries.ITEM.get(
-                        ResourceLocation.fromNamespaceAndPath("ars_nouveau", "enchanting_apparatus")));
+                BuiltInRegistries.ITEM.getValue(
+                        Identifier.fromNamespaceAndPath("ars_nouveau", "enchanting_apparatus")));
     }
 
     @Override
     public boolean matchesMold(@Nullable ItemStack mold) {
         return mold != null
                 && BuiltInRegistries.ITEM.getKey(mold.getItem()).equals(
-                        ResourceLocation.fromNamespaceAndPath("ars_nouveau", "enchanting_apparatus"));
+                        Identifier.fromNamespaceAndPath("ars_nouveau", "enchanting_apparatus"));
     }
 
     @Override
@@ -59,7 +59,7 @@ public class EnchantingApparatusRecipeAdapter implements IRecipeAdapter<Enchanti
         if (holder == null) return List.of();
 
         EnchantingApparatusRecipe originalRecipe = holder.value();
-        ResourceLocation originalId = holder.id();
+        Identifier originalId = holder.id();
 
         Ingredient reagent = originalRecipe.reagent();
         List<Ingredient> pedestalItems = originalRecipe.pedestalItems();
@@ -95,7 +95,7 @@ public class EnchantingApparatusRecipeAdapter implements IRecipeAdapter<Enchanti
                 List.of(),
                 energy,
                 processTime,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 AdapterUtils.toMoldIngredient(getMoldItem()),
                 AlloyFurnaceMode.NORMAL
@@ -116,8 +116,8 @@ public class EnchantingApparatusRecipeAdapter implements IRecipeAdapter<Enchanti
             return List.of();
         }
 
-        RecipeManager recipeManager = level.getRecipeManager();
-        List<RecipeHolder<EnchantingApparatusRecipe>> recipes = (List<RecipeHolder<EnchantingApparatusRecipe>>) (List<?>) recipeManager.getAllRecipesFor(
+        RecipeManager recipeManager = (RecipeManager) level.recipeAccess();
+        List<RecipeHolder<EnchantingApparatusRecipe>> recipes = (List<RecipeHolder<EnchantingApparatusRecipe>>) (List<?>) recipeManager.recipeMap().byType(
                 RecipeRegistry.APPARATUS_TYPE.get()
         );
 

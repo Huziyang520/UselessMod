@@ -8,7 +8,7 @@ import com.sorrowmist.useless.content.recipe.AdvancedAlloyFurnaceRecipe;
 import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -43,15 +43,15 @@ public class AwakeningRecipeAdapter implements IRecipeAdapter<IAwakeningRecipe> 
     @Override
     public ItemStack getMoldItem() {
         return new ItemStack(
-                BuiltInRegistries.ITEM.get(
-                        ResourceLocation.fromNamespaceAndPath("mysticalagriculture", "awakening_altar")));
+                BuiltInRegistries.ITEM.getValue(
+                        Identifier.fromNamespaceAndPath("mysticalagriculture", "awakening_altar")));
     }
 
     @Override
     public boolean matchesMold(@Nullable ItemStack mold) {
         return mold != null
                 && BuiltInRegistries.ITEM.getKey(mold.getItem()).equals(
-                        ResourceLocation.fromNamespaceAndPath("mysticalagriculture", "awakening_altar"));
+                        Identifier.fromNamespaceAndPath("mysticalagriculture", "awakening_altar"));
     }
 
     @Override
@@ -59,10 +59,10 @@ public class AwakeningRecipeAdapter implements IRecipeAdapter<IAwakeningRecipe> 
         if (holder == null) return List.of();
 
         IAwakeningRecipe recipe = holder.value();
-        ResourceLocation originalId = holder.id();
+        Identifier originalId = holder.id();
 
         Ingredient altarIngredient = recipe.getAltarIngredient();
-        List<Ingredient> allIngredients = recipe.getIngredients();
+        List<Ingredient> allIngredients = recipe.placementInfo().ingredients();
         List<ItemStack> essences = recipe.getEssences();
         ItemStack output = recipe.getResultItem(null);
 
@@ -111,7 +111,7 @@ public class AwakeningRecipeAdapter implements IRecipeAdapter<IAwakeningRecipe> 
                 List.of(),
                 5000,
                 processTime,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 AdapterUtils.toMoldIngredient(getMoldItem()),
                 AlloyFurnaceMode.NORMAL
@@ -132,8 +132,8 @@ public class AwakeningRecipeAdapter implements IRecipeAdapter<IAwakeningRecipe> 
             return List.of();
         }
 
-        RecipeManager recipeManager = level.getRecipeManager();
-        List<RecipeHolder<IAwakeningRecipe>> recipes = (List<RecipeHolder<IAwakeningRecipe>>) (List<?>) recipeManager.getAllRecipesFor(
+        RecipeManager recipeManager = (RecipeManager) level.recipeAccess();
+        List<RecipeHolder<IAwakeningRecipe>> recipes = (List<RecipeHolder<IAwakeningRecipe>>) (List<?>) recipeManager.recipeMap().byType(
                 ModRecipeTypes.AWAKENING.get()
         );
 
@@ -142,7 +142,7 @@ public class AwakeningRecipeAdapter implements IRecipeAdapter<IAwakeningRecipe> 
             IAwakeningRecipe recipe = holder.value();
 
             Ingredient altarIngredient = recipe.getAltarIngredient();
-            List<Ingredient> allIngredients = recipe.getIngredients();
+            List<Ingredient> allIngredients = recipe.placementInfo().ingredients();
             List<ItemStack> essences = recipe.getEssences();
             ItemStack output = recipe.getResultItem(null);
 

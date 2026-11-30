@@ -10,7 +10,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -39,7 +39,7 @@ import java.util.List;
 public record ProtectEntityPacket(int entityId, boolean byType) implements CustomPacketPayload {
 
     public static final Type<ProtectEntityPacket> TYPE = new Type<>(
-            ResourceLocation.fromNamespaceAndPath(UselessMod.MODID, "protect_entity"));
+            Identifier.fromNamespaceAndPath(UselessMod.MODID, "protect_entity"));
 
     public static final StreamCodec<FriendlyByteBuf, ProtectEntityPacket> STREAM_CODEC = StreamCodec.of(
             (buffer, packet) -> {
@@ -78,7 +78,7 @@ public record ProtectEntityPacket(int entityId, boolean byType) implements Custo
             if (!(target instanceof LivingEntity living) || living instanceof Player) {
                 return;
             }
-            if (living == player || !player.canInteractWithEntity(living, 2.0)) {
+            if (living == player || !player.isWithinEntityInteractionRange(living, 2.0)) {
                 return;
             }
 
@@ -118,7 +118,7 @@ public record ProtectEntityPacket(int entityId, boolean byType) implements Custo
                     : (added ? "gui.useless_mod.beef_protect.add_entity"
                              : "gui.useless_mod.beef_protect.remove_entity");
             Component name = byType ? living.getType().getDescription() : living.getDisplayName();
-            player.displayClientMessage(Component.translatable(messageKey, name), true);
+            player.sendSystemMessage(Component.translatable(messageKey, name), true);
             level.playSound(null, player.blockPosition(),
                     added ? SoundEvents.AMETHYST_BLOCK_CHIME : SoundEvents.AMETHYST_BLOCK_BREAK,
                     SoundSource.PLAYERS, 0.7F, added ? 1.4F : 0.8F);

@@ -16,7 +16,7 @@ import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.ItemIngredientAllocator;
 import com.sorrowmist.useless.content.recipe.RecipeSourceIds;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -42,8 +42,8 @@ public final class NuclearAbsorptionRecipeAdapter
     private static final String MOD_ID = "modern_industrialization";
     private static final long ENERGY_PER_NEUTRON = 1_000L;
     private static final int DEFAULT_PROCESS_TIME = AdapterUtils.DEFAULT_PROCESS_TIME;
-    private static final ResourceLocation NUCLEAR_REACTOR_ID =
-            ResourceLocation.fromNamespaceAndPath(MOD_ID, "nuclear_reactor");
+    private static final Identifier NUCLEAR_REACTOR_ID =
+            Identifier.fromNamespaceAndPath(MOD_ID, "nuclear_reactor");
     private volatile List<RecipeHolder<NuclearAbsorptionSyntheticRecipe>> cachedRecipes;
 
     @Override
@@ -188,10 +188,10 @@ public final class NuclearAbsorptionRecipeAdapter
         Integer processTime = multiplyToInt(DEFAULT_PROCESS_TIME, absorptions);
         if (energy == null || processTime == null) return null;
 
-        ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(item);
+        Identifier itemId = BuiltInRegistries.ITEM.getKey(item);
         if (itemId == null) return null;
         return createRecipe(
-                ResourceLocation.fromNamespaceAndPath(MOD_ID,
+                Identifier.fromNamespaceAndPath(MOD_ID,
                         "nuclear_absorption/item/" + path(itemId)),
                 List.of(new CountedIngredient(DataComponentIngredient.of(true, input), 1L)),
                 List.of(),
@@ -231,14 +231,14 @@ public final class NuclearAbsorptionRecipeAdapter
             return null;
         }
 
-        ResourceLocation sourceId = BuiltInRegistries.FLUID.getKey(fluid);
+        Identifier sourceId = BuiltInRegistries.FLUID.getKey(fluid);
         FluidVariant source = component.getVariant();
         if (sourceId == null || source == null || source.getFluid() == null) return null;
         List<SizedFluidIngredient> inputFluids = List.of(new SizedFluidIngredient(
                 FluidIngredient.single(source.toStack(1)), (int) consumedAmount));
         List<FluidStack> outputFluids = List.of(product.toStack((int) outputAmount));
         return createRecipe(
-                ResourceLocation.fromNamespaceAndPath(MOD_ID,
+                Identifier.fromNamespaceAndPath(MOD_ID,
                         "nuclear_absorption/fluid/" + path(sourceId)),
                 List.of(),
                 inputFluids,
@@ -250,7 +250,7 @@ public final class NuclearAbsorptionRecipeAdapter
 
     @Nullable
     private static AdvancedAlloyFurnaceRecipe createRecipe(
-            ResourceLocation id,
+            Identifier id,
             List<CountedIngredient> inputs,
             List<SizedFluidIngredient> inputFluids,
             List<ItemStack> outputs,
@@ -272,7 +272,7 @@ public final class NuclearAbsorptionRecipeAdapter
                 List.of(),
                 energy,
                 processTime,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 List.of(mold),
                 AlloyFurnaceMode.NORMAL);
@@ -294,7 +294,7 @@ public final class NuclearAbsorptionRecipeAdapter
         return result == null || result > Integer.MAX_VALUE ? null : result.intValue();
     }
 
-    private static String path(ResourceLocation id) {
+    private static String path(Identifier id) {
         return id.getNamespace() + "_" + id.getPath().replace('/', '_');
     }
 

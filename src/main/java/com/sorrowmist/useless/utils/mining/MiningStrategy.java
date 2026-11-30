@@ -2,7 +2,7 @@ package com.sorrowmist.useless.utils.mining;
 
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
 public interface MiningStrategy {
     /**
@@ -12,5 +12,5 @@ public interface MiningStrategy {
      * @param item   主手物品
      * @param player 玩家
      */
-    void handleBreak(BlockEvent.BreakEvent event, ItemStack item, Player player);
+    void handleBreak(PlayerInteractEvent.LeftClickBlock event, ItemStack item, Player player);
 }

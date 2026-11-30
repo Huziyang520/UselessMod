@@ -17,7 +17,7 @@ import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SpawnEggItem;
@@ -130,7 +130,7 @@ public final class SoulVialRecipeAdapter implements IRecipeAdapter<SoulVialRecip
 
     private RecipeHolder<SoulVialDummyRecipe> createHolder(
             EntityType<?> entityType, ItemStack mold, int energy) {
-        ResourceLocation recipeId = recipeId(entityType);
+        Identifier recipeId = recipeId(entityType);
         ItemStack output = SoulVialItem.forSoul(captureSoul(entityType, mold));
         AdvancedAlloyFurnaceRecipe converted = new AdvancedAlloyFurnaceRecipe(
                 recipeId,
@@ -140,7 +140,7 @@ public final class SoulVialRecipeAdapter implements IRecipeAdapter<SoulVialRecip
                 List.of(),
                 energy,
                 AdapterUtils.DEFAULT_PROCESS_TIME,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 AdapterUtils.toMoldIngredient(mold),
                 AlloyFurnaceMode.NORMAL);
@@ -191,10 +191,10 @@ public final class SoulVialRecipeAdapter implements IRecipeAdapter<SoulVialRecip
         return Soul.of(entityType);
     }
 
-    private static ResourceLocation recipeId(EntityType<?> entityType) {
-        ResourceLocation entityId = BuiltInRegistries.ENTITY_TYPE.getKey(entityType);
+    private static Identifier recipeId(EntityType<?> entityType) {
+        Identifier entityId = BuiltInRegistries.ENTITY_TYPE.getKey(entityType);
         String path = entityId == null ? "unknown" : entityId.toString().replace(':', '_').replace('/', '_');
-        return ResourceLocation.fromNamespaceAndPath("enderio", "soul_vial_" + path);
+        return Identifier.fromNamespaceAndPath("enderio", "soul_vial_" + path);
     }
 
     public static final class SoulVialDummyRecipe implements Recipe<RecipeInput> {

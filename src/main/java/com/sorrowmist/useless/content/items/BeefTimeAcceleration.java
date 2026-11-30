@@ -13,10 +13,10 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.animal.Bee;
-import net.minecraft.world.entity.animal.Chicken;
-import net.minecraft.world.entity.animal.Sheep;
-import net.minecraft.world.entity.animal.Turtle;
+import net.minecraft.world.entity.animal.bee.Bee;
+import net.minecraft.world.entity.animal.chicken.Chicken;
+import net.minecraft.world.entity.animal.sheep.Sheep;
+import net.minecraft.world.entity.animal.turtle.Turtle;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
@@ -44,7 +44,7 @@ public final class BeefTimeAcceleration {
         Level level = context.getLevel();
         BlockPos pos = context.getClickedPos();
 
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             return InteractionResult.SUCCESS;
         }
         if (!(level instanceof ServerLevel serverLevel)) {
@@ -54,7 +54,7 @@ public final class BeefTimeAcceleration {
         BlockState state = serverLevel.getBlockState(pos);
         BlockEntity blockEntity = serverLevel.getBlockEntity(pos);
         if (!isValidTarget(serverLevel, state, blockEntity)) {
-            return InteractionResult.sidedSuccess(level.isClientSide);
+            return (level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER);
         }
 
         BlockPos immutablePos = pos.immutable();
@@ -67,18 +67,18 @@ public final class BeefTimeAcceleration {
         if (effect == null) {
             serverLevel.addFreshEntity(new BeefTimeAccelerationEntity(serverLevel, immutablePos));
             playSound(serverLevel, immutablePos, 1);
-            return InteractionResult.sidedSuccess(level.isClientSide);
+            return (level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER);
         }
 
         int nextSpeed = nextTickSpeed(effect.getTickSpeed(), BeefTimeAccelerationEntity.MAX_TICK_SPEED);
         if (nextSpeed < 0) {
-            return InteractionResult.sidedSuccess(level.isClientSide);
+            return (level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER);
         }
 
         effect.setTickSpeed(nextSpeed);
         effect.setRemainingTime(refreshRemainingTime(effect.getTotalTime(), effect.getRemainingTime()));
         playSound(serverLevel, immutablePos, nextSpeed);
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return (level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER);
     }
 
     /**
@@ -93,7 +93,7 @@ public final class BeefTimeAcceleration {
         }
 
         Level level = target.level();
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             // 纯预测，零副作用
             return InteractionResult.SUCCESS;
         }
@@ -115,18 +115,18 @@ public final class BeefTimeAcceleration {
         if (effect == null) {
             serverLevel.addFreshEntity(new BeefTimeAccelerationEntity(serverLevel, target));
             playSound(serverLevel, target.blockPosition(), 1);
-            return InteractionResult.sidedSuccess(false);
+            return (false ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER);
         }
 
         int nextSpeed = nextTickSpeed(effect.getTickSpeed(), BeefTimeAccelerationEntity.MAX_ENTITY_TICK_SPEED);
         if (nextSpeed < 0) {
-            return InteractionResult.sidedSuccess(false);
+            return (false ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER);
         }
 
         effect.setTickSpeed(nextSpeed);
         effect.setRemainingTime(refreshRemainingTime(effect.getTotalTime(), effect.getRemainingTime()));
         playSound(serverLevel, target.blockPosition(), nextSpeed);
-        return InteractionResult.sidedSuccess(false);
+        return (false ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER);
     }
 
     /**

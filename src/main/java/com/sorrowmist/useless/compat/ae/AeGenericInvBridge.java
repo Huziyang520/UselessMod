@@ -22,7 +22,7 @@ import org.jetbrains.annotations.Nullable;
  * <p>本桥交付的是「<b>方块自己那一小格本地库存</b>」（{@code GENERIC_INTERNAL_INV} 能力）。
  * 对 ME 接口而言就是它那 9 格 {@code storage}（{@code InterfaceLogic#getStorage()}），
  * 与它挂在哪张网、网上有什么完全无关。AE2 已经为这类方块<b>顺带</b>注册了
- * {@code Capabilities.ItemHandler.BLOCK}（见 {@code InitCapabilityProviders#registerGenericAdapters}，
+ * {@code Capabilities.Item.BLOCK}（见 {@code InitCapabilityProviders#registerGenericAdapters}，
  * 投影成 {@code GenericStackItemStorage}），所以它本来就能被无线物流当作普通容器搬——
  * 只是那条路要来回 {@code AEKey ↔ ItemStack} 物化。</p>
  *

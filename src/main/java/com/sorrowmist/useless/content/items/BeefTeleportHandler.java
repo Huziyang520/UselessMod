@@ -1,6 +1,5 @@
 package com.sorrowmist.useless.content.items;
 
-import com.sorrowmist.useless.compat.enderio.EnderIOTravelCompat;
 import com.sorrowmist.useless.core.config.ConfigManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -48,9 +47,8 @@ final class BeefTeleportHandler {
      * 锚点传送（不潜行时的右键传送），只在装载 Ender IO 时可用。
      */
     static InteractionResult tryAnchorTeleport(Level level, Player player, boolean enderIoLoaded) {
-        return enderIoLoaded
-                ? EnderIOTravelCompat.tryAnchorTeleport(level, player)
-                : InteractionResult.PASS;
+        // Ender IO 无 26.1.2 构建，锚点传送暂不可用
+        return InteractionResult.PASS;
     }
 
     /**
@@ -72,7 +70,10 @@ final class BeefTeleportHandler {
             return InteractionResult.SUCCESS;
         }
 
-        Optional<Vec3> eventTarget = postTeleportEvent(player, target.get());
+        if (!(player instanceof ServerPlayer serverPlayer)) {
+            return InteractionResult.SUCCESS;
+        }
+        Optional<Vec3> eventTarget = postTeleportEvent(serverPlayer, target.get());
         if (eventTarget.isEmpty()) {
             level.playSound(null, player.blockPosition(), SoundEvents.DISPENSER_FAIL,
                     SoundSource.PLAYERS, 1.0F, 1.0F);
@@ -81,14 +82,13 @@ final class BeefTeleportHandler {
 
         Vec3 destination = eventTarget.get();
         player.teleportTo(destination.x(), destination.y(), destination.z());
-        if (player instanceof ServerPlayer serverPlayer) {
-            serverPlayer.connection.resetPosition();
-        }
+        serverPlayer.connection.resetPosition();
         player.resetFallDistance();
         if (player.isInWall()) {
             player.setPose(Pose.SWIMMING);
         }
-        player.playNotifySound(SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1.0F, 1.0F);
+        player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
+                SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1.0F, 1.0F);
         return InteractionResult.SUCCESS;
     }
 
@@ -189,8 +189,9 @@ final class BeefTeleportHandler {
         return Optional.empty();
     }
 
-    private static Optional<Vec3> postTeleportEvent(Player player, Vec3 target) {
-        EntityTeleportEvent event = new EntityTeleportEvent(player, target.x(), target.y(), target.z());
+    private static Optional<Vec3> postTeleportEvent(ServerPlayer player, Vec3 target) {
+        EntityTeleportEvent event = new EntityTeleportEvent(
+                player, player.level(), target.x(), target.y(), target.z());
         if (NeoForge.EVENT_BUS.post(event).isCanceled()) {
             return Optional.empty();
         }

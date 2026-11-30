@@ -12,7 +12,7 @@ import com.sorrowmist.useless.content.recipe.FluidIngredientAllocator;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.RecipeSourceIds;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -21,6 +21,7 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.Level;
+import net.minecraft.core.Holder;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -116,7 +117,7 @@ public final class ModernIndustrializationRecipeAdapter implements IRecipeAdapte
                     List.of(),
                     energy,
                     (int) processTimeLong,
-                    Ingredient.EMPTY,
+                    Ingredient.of(),
                     0,
                     data.molds(),
                     AlloyFurnaceMode.NORMAL));
@@ -137,9 +138,9 @@ public final class ModernIndustrializationRecipeAdapter implements IRecipeAdapte
 
         Map<Ingredient, Long> safeInputs = mergedInputs == null ? Map.of() : mergedInputs;
         Map<FluidStack, Long> safeFluids = mergedFluids == null ? Map.of() : mergedFluids;
-        RecipeManager manager = level.getRecipeManager();
+        RecipeManager manager = (RecipeManager) level.recipeAccess();
         List<RecipeHolder<MachineRecipe>> matches = new ArrayList<>();
-        for (RecipeHolder<MachineRecipe> holder : manager.getAllRecipesFor(type)) {
+        for (RecipeHolder<MachineRecipe> holder : manager.recipeMap().byType(type)) {
             List<AdvancedAlloyFurnaceRecipe> converted = convertAll(holder, level);
             if (converted.stream().anyMatch(recipe -> matchesInputs(recipe, safeInputs, safeFluids)
                     && AdapterUtils.matchesMold(recipe.mold(), mold))) {
@@ -360,8 +361,8 @@ public final class ModernIndustrializationRecipeAdapter implements IRecipeAdapte
         if (ingredient == null || ingredient.isEmpty()) return Optional.empty();
         Map<Item, ItemStack> buckets = new LinkedHashMap<>();
         try {
-            for (FluidStack stack : ingredient.getStacks()) {
-                addBucket(buckets, stack == null ? null : stack.getFluid());
+            for (Holder<Fluid> fluid : ingredient.fluids()) {
+                addBucket(buckets, fluid.value());
             }
         } catch (RuntimeException ignored) {
             // Registry probing below can still resolve tag-backed fluid ingredients.
@@ -451,8 +452,8 @@ public final class ModernIndustrializationRecipeAdapter implements IRecipeAdapte
         return Map.copyOf(result);
     }
 
-    private static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath(MOD_ID, path);
+    private static Identifier id(String path) {
+        return Identifier.fromNamespaceAndPath(MOD_ID, path);
     }
 
     private static void warnSkipped(RecipeHolder<MachineRecipe> holder, String reason) {

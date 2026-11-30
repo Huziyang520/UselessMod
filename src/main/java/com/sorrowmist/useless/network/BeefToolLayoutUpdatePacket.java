@@ -10,7 +10,7 @@ import com.sorrowmist.useless.utils.mining.MiningDispatcher;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
@@ -18,7 +18,7 @@ import org.jetbrains.annotations.NotNull;
 
 public record BeefToolLayoutUpdatePacket(String json) implements CustomPacketPayload {
     public static final Type<BeefToolLayoutUpdatePacket> TYPE = new Type<>(
-            ResourceLocation.fromNamespaceAndPath(UselessMod.MODID, "beef_tool_layout_update"));
+            Identifier.fromNamespaceAndPath(UselessMod.MODID, "beef_tool_layout_update"));
     public static final StreamCodec<FriendlyByteBuf, BeefToolLayoutUpdatePacket> STREAM_CODEC =
             StreamCodec.of(
                     (buffer, packet) -> buffer.writeUtf(packet.json, BeefToolLayout.MAX_TEXT_LENGTH),

@@ -16,7 +16,7 @@ import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.LongSizedFluidIngredient;
 import com.sorrowmist.useless.content.recipe.RecipeSourceIds;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -74,7 +74,7 @@ public final class GreenhouseRecipeAdapter implements IRecipeAdapter<GreenhouseR
             return List.of();
         }
 
-        RecipeManager recipeManager = level.getRecipeManager();
+        RecipeManager recipeManager = (RecipeManager) level.recipeAccess();
         long generation = GreenhouseCropResolver.cacheGeneration();
         GeneratedRecipes cached;
         synchronized (GENERATED_RECIPES) {
@@ -117,7 +117,7 @@ public final class GreenhouseRecipeAdapter implements IRecipeAdapter<GreenhouseR
                 List.of(),
                 energy,
                 processTime,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 List.of(
                         Ingredient.of(
@@ -154,9 +154,9 @@ public final class GreenhouseRecipeAdapter implements IRecipeAdapter<GreenhouseR
 
     private List<RecipeHolder<GreenhouseRecipe>> allRecipes(Level level) {
         JDTEContentControl control = JDTEContentControl.current();
-        Map<ResourceLocation, RecipeHolder<GreenhouseRecipe>> recipes = new LinkedHashMap<>();
-        for (RecipeHolder<GreenhouseRecipe> holder : level.getRecipeManager()
-                .getAllRecipesFor(JDTERecipes.GREENHOUSE_RECIPE_TYPE.get())) {
+        Map<Identifier, RecipeHolder<GreenhouseRecipe>> recipes = new LinkedHashMap<>();
+        for (RecipeHolder<GreenhouseRecipe> holder : ((RecipeManager) level.recipeAccess()).recipeMap()
+                .byType(JDTERecipes.GREENHOUSE_RECIPE_TYPE.get())) {
             if (holder != null && holder.value() != null && control.isRecipeEnabled(holder.id())) {
                 recipes.putIfAbsent(holder.id(), holder);
             }
@@ -171,16 +171,16 @@ public final class GreenhouseRecipeAdapter implements IRecipeAdapter<GreenhouseR
 
     private static List<RecipeHolder<GreenhouseRecipe>> buildGeneratedRecipes(
             Level level, JDTEContentControl control) {
-        RecipeManager recipeManager = level.getRecipeManager();
+        RecipeManager recipeManager = (RecipeManager) level.recipeAccess();
         Set<Item> seen = new HashSet<>();
-        for (RecipeHolder<GreenhouseRecipe> holder : recipeManager
-                .getAllRecipesFor(JDTERecipes.GREENHOUSE_RECIPE_TYPE.get())) {
+        for (RecipeHolder<GreenhouseRecipe> holder : recipeManager.recipeMap()
+                .byType(JDTERecipes.GREENHOUSE_RECIPE_TYPE.get())) {
             if (holder == null || holder.value() == null || !control.isRecipeEnabled(holder.id())) {
                 continue;
             }
             addStaticSeeds(seen, holder.value().seed());
         }
-        Map<ResourceLocation, RecipeHolder<GreenhouseRecipe>> generated = new LinkedHashMap<>();
+        Map<Identifier, RecipeHolder<GreenhouseRecipe>> generated = new LinkedHashMap<>();
         if (ModList.get().isLoaded("mysticalagriculture")) {
             List<Map.Entry<Item, GreenhouseCropDefinition>> crops = new ArrayList<>(
                     MysticalAgricultureGreenhouseIntegration.getCrops().entrySet());
@@ -216,7 +216,7 @@ public final class GreenhouseRecipeAdapter implements IRecipeAdapter<GreenhouseR
     private static void addStaticSeeds(Set<Item> seen, @Nullable Ingredient seed) {
         if (seed == null || seed.isEmpty()) return;
         try {
-            for (ItemStack stack : seed.getItems()) {
+            for (ItemStack stack : AdapterUtils.itemStacks(seed)) {
                 if (stack != null && !stack.isEmpty()) seen.add(stack.getItem());
             }
         } catch (RuntimeException ignored) {
@@ -225,8 +225,8 @@ public final class GreenhouseRecipeAdapter implements IRecipeAdapter<GreenhouseR
     }
 
     private static void addGeneratedRecipe(
-            Map<ResourceLocation, RecipeHolder<GreenhouseRecipe>> recipes,
-            ResourceLocation id, ItemStack seed, GreenhouseCropDefinition definition) {
+            Map<Identifier, RecipeHolder<GreenhouseRecipe>> recipes,
+            Identifier id, ItemStack seed, GreenhouseCropDefinition definition) {
         if (id == null || seed == null || seed.isEmpty() || definition == null
                 || definition.outputs().isEmpty() || definition.displayBlock() == null
                 || definition.fluid() == null) {
@@ -245,15 +245,15 @@ public final class GreenhouseRecipeAdapter implements IRecipeAdapter<GreenhouseR
         recipes.putIfAbsent(id, new RecipeHolder<>(id, recipe));
     }
 
-    private static ResourceLocation dynamicRecipeId(Item item) {
-        ResourceLocation itemId = itemId(item);
-        return ResourceLocation.fromNamespaceAndPath("jdte",
+    private static Identifier dynamicRecipeId(Item item) {
+        Identifier itemId = itemId(item);
+        return Identifier.fromNamespaceAndPath("jdte",
                 "jei/greenhouse/" + itemId.getNamespace() + "/" + itemId.getPath());
     }
 
-    private static ResourceLocation itemId(Item item) {
-        ResourceLocation id = item == null ? null : BuiltInRegistries.ITEM.getKey(item);
-        return id == null ? ResourceLocation.fromNamespaceAndPath("minecraft", "air") : id;
+    private static Identifier itemId(Item item) {
+        Identifier id = item == null ? null : BuiltInRegistries.ITEM.getKey(item);
+        return id == null ? Identifier.fromNamespaceAndPath("minecraft", "air") : id;
     }
 
     private static List<ItemStack> copyOutputs(@Nullable List<ItemStack> sourceOutputs) {
@@ -284,7 +284,7 @@ public final class GreenhouseRecipeAdapter implements IRecipeAdapter<GreenhouseR
 
     @Nullable
     private static FluidStack resolveFluid(
-            @Nullable ResourceLocation id, int amount) {
+            @Nullable Identifier id, int amount) {
         if (id == null || amount <= 0) return null;
         Fluid fluid = BuiltInRegistries.FLUID.getOptional(id).orElse(null);
         if (fluid == null || fluid == Fluids.EMPTY || !fluid.defaultFluidState().isSource()) {

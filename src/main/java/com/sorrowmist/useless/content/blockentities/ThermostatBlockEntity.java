@@ -11,6 +11,8 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
@@ -93,7 +95,7 @@ public final class ThermostatBlockEntity extends BlockEntity {
         }
         this.enabled = value;
         markUpdated();
-        if (level != null && !level.isClientSide) {
+        if (level != null && !level.isClientSide()) {
             // 提醒邻居重做一次热连接发现：气动的机器只在 onLoad / neighborChanged 时重扫，
             // 不推这一下，它可能一直抱着「这里没有热交换器」的旧结论。
             level.updateNeighborsAt(worldPosition, getBlockState().getBlock());
@@ -112,7 +114,7 @@ public final class ThermostatBlockEntity extends BlockEntity {
 
     private void markUpdated() {
         setChanged();
-        if (level == null || level.isClientSide) {
+        if (level == null || level.isClientSide()) {
             return;
         }
         BlockState oldState = getBlockState();
@@ -131,29 +133,27 @@ public final class ThermostatBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putLong(TAG_TEMPERATURE, temperature);
-        tag.putBoolean(TAG_ENABLED, enabled);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        output.putLong(TAG_TEMPERATURE, temperature);
+        output.putBoolean(TAG_ENABLED, enabled);
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        // getLong 接受 TAG_ANY_NUMERIC，所以旧存档里的 INT 温度能原样读回来。
-        if (tag.contains(TAG_TEMPERATURE)) {
-            temperature = Math.max(MIN_TEMPERATURE, tag.getLong(TAG_TEMPERATURE));
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        // getLong 接受任意数值型，所以旧存档里的 INT 温度能原样读回来。
+        if (input.keySet().contains(TAG_TEMPERATURE)) {
+            temperature = Math.max(MIN_TEMPERATURE, input.getLongOr(TAG_TEMPERATURE, 0L));
         }
-        if (tag.contains(TAG_ENABLED)) {
-            enabled = tag.getBoolean(TAG_ENABLED);
+        if (input.keySet().contains(TAG_ENABLED)) {
+            enabled = input.getBooleanOr(TAG_ENABLED, false);
         }
     }
 
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        CompoundTag tag = new CompoundTag();
-        saveAdditional(tag, registries);
-        return tag;
+        return saveCustomOnly(registries);
     }
 
     @Override

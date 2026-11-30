@@ -8,7 +8,7 @@ import com.sorrowmist.useless.world.stafflink.StaffLinkSavedData;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
@@ -38,7 +38,7 @@ public record StaffLinkNetworkPacket(Action action, String name) implements Cust
     }
 
     public static final Type<StaffLinkNetworkPacket> TYPE = new Type<>(
-            ResourceLocation.fromNamespaceAndPath(UselessMod.MODID, "staff_link_network"));
+            Identifier.fromNamespaceAndPath(UselessMod.MODID, "staff_link_network"));
     public static final StreamCodec<RegistryFriendlyByteBuf, StaffLinkNetworkPacket> STREAM_CODEC =
             StreamCodec.of(
                     (buffer, packet) -> {
@@ -59,7 +59,7 @@ public record StaffLinkNetworkPacket(Action action, String name) implements Cust
             }
             UUID networkId = menu.getNetworkId();
             // 越权校验：只能动自己（或自己队伍）名下的网络。
-            if (!StaffLinkManager.canAccess(player.server, player, networkId)) {
+            if (!StaffLinkManager.canAccess(player.level().getServer(), player, networkId)) {
                 return;
             }
             switch (packet.action()) {
@@ -71,19 +71,19 @@ public record StaffLinkNetworkPacket(Action action, String name) implements Cust
     }
 
     private static void rename(ServerPlayer player, UUID networkId, String name) {
-        StaffLinkNetwork network = StaffLinkManager.networkById(player.server, networkId);
+        StaffLinkNetwork network = StaffLinkManager.networkById(player.level().getServer(), networkId);
         if (network == null) {
             return;
         }
         network.setName(name);
-        StaffLinkSavedData.get(player.server).markDirty();
+        StaffLinkSavedData.get(player.level().getServer()).markDirty();
         PacketDistributor.sendToPlayer(player, StaffLinkSyncPacket.of(
-                player.server, StaffLinkManager.ownerIdOf(player), network));
+                player.level().getServer(), StaffLinkManager.ownerIdOf(player), network));
     }
 
     private static void create(ServerPlayer player) {
         UUID ownerId = StaffLinkManager.ownerIdOf(player);
-        StaffLinkNetwork created = StaffLinkManager.createNetwork(player.server, ownerId);
+        StaffLinkNetwork created = StaffLinkManager.createNetwork(player.level().getServer(), ownerId);
         if (created == null) {
             return;
         }
@@ -92,14 +92,14 @@ public record StaffLinkNetworkPacket(Action action, String name) implements Cust
             menu.setNetworkId(created.id());
         }
         PacketDistributor.sendToPlayer(player,
-                StaffLinkSyncPacket.of(player.server, ownerId, created));
+                StaffLinkSyncPacket.of(player.level().getServer(), ownerId, created));
     }
 
     private static void dissolve(ServerPlayer player, UUID networkId) {
         UUID ownerId = StaffLinkManager.ownerIdOf(player);
-        StaffLinkManager.dissolveActive(player.server, ownerId);
+        StaffLinkManager.dissolveActive(player.level().getServer(), ownerId);
 
-        StaffLinkNetwork next = StaffLinkManager.activeNetwork(player.server, ownerId);
+        StaffLinkNetwork next = StaffLinkManager.activeNetwork(player.level().getServer(), ownerId);
         if (next == null) {
             // 一张都不剩了：界面没有可编辑的对象，直接关掉。
             player.closeContainer();
@@ -109,7 +109,7 @@ public record StaffLinkNetworkPacket(Action action, String name) implements Cust
         if (player.containerMenu instanceof StaffLinkMenu menu) {
             menu.setNetworkId(next.id());
         }
-        PacketDistributor.sendToPlayer(player, StaffLinkSyncPacket.of(player.server, ownerId, next));
+        PacketDistributor.sendToPlayer(player, StaffLinkSyncPacket.of(player.level().getServer(), ownerId, next));
     }
 
     @Override

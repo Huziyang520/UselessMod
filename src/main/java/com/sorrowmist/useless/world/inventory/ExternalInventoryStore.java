@@ -1,5 +1,6 @@
 package com.sorrowmist.useless.world.inventory;
 
+import com.sorrowmist.useless.utils.NbtValueIo;
 import com.sorrowmist.useless.core.component.ExternalInventoryKind;
 import com.sorrowmist.useless.core.component.ExternalInventoryReference;
 import com.sorrowmist.useless.core.component.UComponents;
@@ -44,7 +45,7 @@ public final class ExternalInventoryStore {
         if (data.isInitialized()) {
             data.loadInto(inventory, registries);
         } else if (legacyInventory != null) {
-            inventory.deserializeNBT(registries, legacyInventory.copy());
+            inventory.deserialize(NbtValueIo.input(registries, legacyInventory.copy()));
             data.saveFrom(inventory, registries);
         } else {
             data.saveFrom(inventory, registries);

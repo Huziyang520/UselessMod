@@ -9,7 +9,7 @@ import de.ellpeck.actuallyadditions.mod.blocks.ActuallyBlocks;
 import de.ellpeck.actuallyadditions.mod.crafting.ActuallyRecipes;
 import de.ellpeck.actuallyadditions.mod.crafting.EmpowererRecipe;
 import net.minecraft.core.NonNullList;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -48,14 +48,14 @@ public class EmpowererRecipeAdapter implements IRecipeAdapter<EmpowererRecipe> {
         if (holder == null) return null;
 
         EmpowererRecipe originalRecipe = holder.value();
-        ResourceLocation originalId = holder.id();
+        Identifier originalId = holder.id();
 
         // 获取所有输入并合并相同物品
         Map<Ingredient, Long> ingredientCounts = new LinkedHashMap<>();
 
         // 基础输入
         Ingredient baseInput = originalRecipe.getInput();
-        if (baseInput != null && baseInput.getItems().length > 0) {
+        if (baseInput != null && AdapterUtils.itemStacks(baseInput).length > 0) {
             AdapterUtils.mergeIngredient(ingredientCounts, baseInput, 1L);
         }
 
@@ -67,7 +67,7 @@ public class EmpowererRecipeAdapter implements IRecipeAdapter<EmpowererRecipe> {
         modifiers.add(originalRecipe.getStandFour());
 
         for (Ingredient modifier : modifiers) {
-            if (modifier != null && modifier.getItems().length > 0) {
+            if (modifier != null && AdapterUtils.itemStacks(modifier).length > 0) {
                 AdapterUtils.mergeIngredient(ingredientCounts, modifier, 1L);
             }
         }
@@ -104,7 +104,7 @@ public class EmpowererRecipeAdapter implements IRecipeAdapter<EmpowererRecipe> {
                 List.of(),           // 无流体输出
                 totalEnergy,
                 time,
-                Ingredient.EMPTY,    // 无催化剂
+                Ingredient.of(),    // 无催化剂
                 0,
                 moldIngredient,      // 充能台作为模具
                 AlloyFurnaceMode.NORMAL
@@ -116,8 +116,8 @@ public class EmpowererRecipeAdapter implements IRecipeAdapter<EmpowererRecipe> {
     public List<RecipeHolder<EmpowererRecipe>> findMatchingRecipes(Level level, Map<Ingredient, Long> mergedInputs, Map<FluidStack, Long> mergedFluids, @Nullable ItemStack mold) {
         if (mergedInputs.isEmpty() || level == null) return List.of();
 
-        RecipeManager recipeManager = level.getRecipeManager();
-        List<RecipeHolder<EmpowererRecipe>> recipes = recipeManager.getAllRecipesFor(ActuallyRecipes.Types.EMPOWERING.get());
+        RecipeManager recipeManager = (RecipeManager) level.recipeAccess();
+        List<RecipeHolder<EmpowererRecipe>> recipes = recipeManager.recipeMap().byType(ActuallyRecipes.Types.EMPOWERING.get());
 
         return recipes.stream()
                 .filter(holder -> matchesRecipeInputs(holder.value(), mergedInputs))
@@ -128,7 +128,7 @@ public class EmpowererRecipeAdapter implements IRecipeAdapter<EmpowererRecipe> {
         // 统计配方所需的物品（按 Ingredient 合并）
         Map<Ingredient, Long> recipeCounts = new LinkedHashMap<>();
         Ingredient baseInput = recipe.getInput();
-        if (baseInput != null && baseInput.getItems().length > 0) {
+        if (baseInput != null && AdapterUtils.itemStacks(baseInput).length > 0) {
             AdapterUtils.mergeIngredient(recipeCounts, baseInput, 1L);
         }
         AdapterUtils.mergeIngredient(recipeCounts, recipe.getStandOne(), 1L);

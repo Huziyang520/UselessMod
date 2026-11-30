@@ -57,9 +57,9 @@ public final class TreeRitualRecipeAdapter implements IRecipeAdapter<TreeRitualR
             return List.of();
         }
 
-        RecipeManager recipeManager = level.getRecipeManager();
+        RecipeManager recipeManager = (RecipeManager) level.recipeAccess();
         List<RecipeHolder<TreeRitualRecipe>> matches = new ArrayList<>();
-        for (RecipeHolder<TreeRitualRecipe> holder : recipeManager.getAllRecipesFor(
+        for (RecipeHolder<TreeRitualRecipe> holder : recipeManager.recipeMap().byType(
                 ModRecipes.TREE_RITUAL_TYPE)) {
             Converted converted = convertData(holder.value());
             if (converted != null && AdapterUtils.matchesRequired(mergedInputs, converted.requirements())) {
@@ -109,7 +109,7 @@ public final class TreeRitualRecipeAdapter implements IRecipeAdapter<TreeRitualR
                 List.of(),
                 AdapterUtils.DEFAULT_ENERGY,
                 converted.time(),
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 AdapterUtils.toMoldIngredient(getMoldItem()),
                 AlloyFurnaceMode.NORMAL

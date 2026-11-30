@@ -417,7 +417,7 @@ class AlloyFurnaceCountedCraftingAdapter implements CountedCraftingProviderAdapt
     private static boolean isAdvancedAlloyFurnaceOnline(@NotNull AdvancedAlloyFurnaceBlockEntity provider) {
         Level level = provider.getLevel();
         return level != null
-                && !level.isClientSide
+                && !level.isClientSide()
                 && !provider.isRemoved()
                 && provider.getMainNode().isActive();
     }
@@ -425,7 +425,7 @@ class AlloyFurnaceCountedCraftingAdapter implements CountedCraftingProviderAdapt
     private static boolean isMePatternAssemblyOnline(@NotNull MePatternAssemblyBlockEntity provider) {
         Level level = provider.getLevel();
         return level != null
-                && !level.isClientSide
+                && !level.isClientSide()
                 && !provider.isRemoved()
                 && provider.getMainNode().isActive()
                 && provider.getController() != null;

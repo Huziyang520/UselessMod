@@ -8,7 +8,7 @@ import com.sorrowmist.useless.content.recipe.AdvancedAlloyFurnaceRecipe;
 import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
@@ -48,7 +48,7 @@ public class SteakLightningRecipeAdapter implements IRecipeAdapter<SteakLightnin
         Ingredient moldIngredient = createSteakMold();
 
         this.waterRecipe = new AdvancedAlloyFurnaceRecipe(
-                ResourceLocation.fromNamespaceAndPath("ae2lt", "steak_water_high_voltage_lightning"),
+                Identifier.fromNamespaceAndPath("ae2lt", "steak_water_high_voltage_lightning"),
                 List.<CountedIngredient>of(),
                 List.of(new FluidStack(Fluids.WATER, 1)),
                 List.<GenericStack>of(),
@@ -57,14 +57,14 @@ public class SteakLightningRecipeAdapter implements IRecipeAdapter<SteakLightnin
                 List.of(new GenericStack(LightningKey.HIGH_VOLTAGE, 1)),
                 ENERGY,
                 PROCESS_TIME,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 moldIngredient,
                 AlloyFurnaceMode.NORMAL
         );
 
         this.lavaRecipe = new AdvancedAlloyFurnaceRecipe(
-                ResourceLocation.fromNamespaceAndPath("ae2lt", "steak_lava_extreme_high_voltage_lightning"),
+                Identifier.fromNamespaceAndPath("ae2lt", "steak_lava_extreme_high_voltage_lightning"),
                 List.<CountedIngredient>of(),
                 List.of(new FluidStack(Fluids.LAVA, 1)),
                 List.<GenericStack>of(),
@@ -73,7 +73,7 @@ public class SteakLightningRecipeAdapter implements IRecipeAdapter<SteakLightnin
                 List.of(new GenericStack(LightningKey.EXTREME_HIGH_VOLTAGE, 1)),
                 ENERGY,
                 PROCESS_TIME,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 moldIngredient,
                 AlloyFurnaceMode.NORMAL

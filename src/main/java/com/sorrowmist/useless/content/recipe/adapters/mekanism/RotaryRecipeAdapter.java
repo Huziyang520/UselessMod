@@ -12,7 +12,7 @@ import mekanism.api.recipes.ingredients.ChemicalStackIngredient;
 import mekanism.api.recipes.ingredients.FluidStackIngredient;
 import mekanism.common.registries.MekanismBlocks;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -92,9 +92,9 @@ public final class RotaryRecipeAdapter implements IRecipeAdapter<RotaryRecipe> {
             Level level, Map<Ingredient, Long> mergedInputs, Map<FluidStack, Long> mergedFluids,
             Map<AEKey, Long> mergedKeys, @Nullable ItemStack mold) {
         if (level == null || !matchesMold(mold)) return List.of();
-        RecipeManager manager = level.getRecipeManager();
+        RecipeManager manager = (RecipeManager) level.recipeAccess();
         List<RecipeHolder<RotaryRecipe>> result = new ArrayList<>();
-        for (RecipeHolder<RotaryRecipe> holder : manager.getAllRecipesFor(MekanismRecipeTypes.TYPE_ROTARY.value())) {
+        for (RecipeHolder<RotaryRecipe> holder : manager.recipeMap().byType(MekanismRecipeTypes.TYPE_ROTARY.value())) {
             RotaryRecipe recipe = holder.value();
             boolean fluidMatch = recipe.hasFluidToChemical() && !mergedFluids.isEmpty()
                     && MekanismChemicalRecipeSupport.matchesFluid(mergedFluids, recipe.getFluidInput());
@@ -106,12 +106,12 @@ public final class RotaryRecipeAdapter implements IRecipeAdapter<RotaryRecipe> {
     }
 
     private static String id(ChemicalStack stack) {
-        ResourceLocation id = stack.getChemicalHolder().getKey().location();
+        Identifier id = stack.getChemicalHolder().getKey().identifier();
         return id.getNamespace() + "_" + id.getPath().replace('/', '_');
     }
 
     private static String fluidId(FluidStack stack) {
-        ResourceLocation id = BuiltInRegistries.FLUID.getKey(stack.getFluid());
+        Identifier id = BuiltInRegistries.FLUID.getKey(stack.getFluid());
         return id.getNamespace() + "_" + id.getPath().replace('/', '_');
     }
 }

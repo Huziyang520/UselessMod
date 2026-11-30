@@ -55,9 +55,9 @@ public final class FluidShapelessRecipeAdapter implements IRecipeAdapter<Shapele
         if (level == null || !matchesMold(mold)) return List.of();
         RecipeType<ShapelessRecipe> type = recipeType();
         if (type == null) return List.of();
-        RecipeManager manager = level.getRecipeManager();
+        RecipeManager manager = (RecipeManager) level.recipeAccess();
         List<RecipeHolder<ShapelessRecipe>> matches = new ArrayList<>();
-        for (RecipeHolder<ShapelessRecipe> holder : manager.getAllRecipesFor(type)) {
+        for (RecipeHolder<ShapelessRecipe> holder : manager.recipeMap().byType(type)) {
             List<AdvancedAlloyFurnaceRecipe> converted = convertAll(holder, level);
             if (!converted.isEmpty()
                     && ExtraUpgradesCraftingRecipeAdapterSupport.matches(

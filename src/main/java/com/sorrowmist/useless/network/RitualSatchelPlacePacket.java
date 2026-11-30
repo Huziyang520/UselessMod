@@ -10,7 +10,7 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -27,22 +27,22 @@ import org.jetbrains.annotations.NotNull;
 public class RitualSatchelPlacePacket implements CustomPacketPayload {
 
     public static final Type<RitualSatchelPlacePacket> TYPE = new Type<>(
-            ResourceLocation.fromNamespaceAndPath(UselessMod.MODID, "ritual_satchel_place"));
+            Identifier.fromNamespaceAndPath(UselessMod.MODID, "ritual_satchel_place"));
     public static final StreamCodec<FriendlyByteBuf, RitualSatchelPlacePacket> STREAM_CODEC = StreamCodec.of(
             (buf, pkt) -> {
-                buf.writeResourceLocation(pkt.multiblockId);
+                buf.writeIdentifier(pkt.multiblockId);
                 buf.writeBlockPos(pkt.anchor);
                 buf.writeEnum(pkt.facing);
             },
             buf -> new RitualSatchelPlacePacket(
-                    buf.readResourceLocation(), buf.readBlockPos(), buf.readEnum(Rotation.class))
+                    buf.readIdentifier(), buf.readBlockPos(), buf.readEnum(Rotation.class))
     );
 
-    private final ResourceLocation multiblockId;
+    private final Identifier multiblockId;
     private final BlockPos anchor;
     private final Rotation facing;
 
-    public RitualSatchelPlacePacket(ResourceLocation multiblockId, BlockPos anchor, Rotation facing) {
+    public RitualSatchelPlacePacket(Identifier multiblockId, BlockPos anchor, Rotation facing) {
         this.multiblockId = multiblockId;
         this.anchor = anchor;
         this.facing = facing;

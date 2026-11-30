@@ -20,7 +20,7 @@ public final class FlyEffectedHolder {
     /** 标记该玩家的飞行由造化杖授予，返回是否为新标记。 */
     public static boolean add(Player player) {
         CompoundTag data = getOrCreate(player);
-        if (data.getBoolean(GRANTED_TAG)) {
+        if (data.getBooleanOr(GRANTED_TAG, false)) {
             return false;
         }
         data.putBoolean(GRANTED_TAG, true);
@@ -29,13 +29,13 @@ public final class FlyEffectedHolder {
 
     /** 该玩家的飞行当前是否由造化杖授予（跨存档重载有效）。 */
     public static boolean contains(Player player) {
-        return get(player).getBoolean(GRANTED_TAG);
+        return get(player).getBooleanOr(GRANTED_TAG, false);
     }
 
     /** 清除授予标记，返回此前是否处于「由造化杖授予」状态。 */
     public static boolean remove(Player player) {
         CompoundTag data = get(player);
-        if (!data.getBoolean(GRANTED_TAG)) {
+        if (!data.getBooleanOr(GRANTED_TAG, false)) {
             return false;
         }
         data.remove(GRANTED_TAG);
@@ -44,26 +44,26 @@ public final class FlyEffectedHolder {
 
     private static CompoundTag get(Player player) {
         CompoundTag persistentData = player.getPersistentData();
-        if (!persistentData.contains(Player.PERSISTED_NBT_TAG, Tag.TAG_COMPOUND)) {
+        if (!persistentData.contains(Player.PERSISTED_NBT_TAG)) {
             return new CompoundTag();
         }
 
-        CompoundTag playerData = persistentData.getCompound(Player.PERSISTED_NBT_TAG);
-        return playerData.contains(ROOT_TAG, Tag.TAG_COMPOUND)
-                ? playerData.getCompound(ROOT_TAG)
+        CompoundTag playerData = persistentData.getCompoundOrEmpty(Player.PERSISTED_NBT_TAG);
+        return playerData.contains(ROOT_TAG)
+                ? playerData.getCompoundOrEmpty(ROOT_TAG)
                 : new CompoundTag();
     }
 
     private static CompoundTag getOrCreate(Player player) {
         CompoundTag persistentData = player.getPersistentData();
-        if (!persistentData.contains(Player.PERSISTED_NBT_TAG, Tag.TAG_COMPOUND)) {
+        if (!persistentData.contains(Player.PERSISTED_NBT_TAG)) {
             persistentData.put(Player.PERSISTED_NBT_TAG, new CompoundTag());
         }
 
-        CompoundTag playerData = persistentData.getCompound(Player.PERSISTED_NBT_TAG);
-        if (!playerData.contains(ROOT_TAG, Tag.TAG_COMPOUND)) {
+        CompoundTag playerData = persistentData.getCompoundOrEmpty(Player.PERSISTED_NBT_TAG);
+        if (!playerData.contains(ROOT_TAG)) {
             playerData.put(ROOT_TAG, new CompoundTag());
         }
-        return playerData.getCompound(ROOT_TAG);
+        return playerData.getCompoundOrEmpty(ROOT_TAG);
     }
 }

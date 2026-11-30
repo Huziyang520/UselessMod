@@ -68,7 +68,7 @@ public final class FluidExtractorRecipeAdapter implements IRecipeAdapter<FluidEx
                 List.of(new CountedIngredient(source.input, 1L)), List.of(), List.of(),
                 List.of(), List.of(output), List.of(),
                 Math.max(1L, FluidExtractorConfig.powerPerOperation), processTime,
-                Ingredient.EMPTY, 0,
+                Ingredient.of(), 0,
                 List.of(AdapterUtils.toMoldIngredient(getMoldItem())), AlloyFurnaceMode.NORMAL));
     }
 
@@ -84,10 +84,10 @@ public final class FluidExtractorRecipeAdapter implements IRecipeAdapter<FluidEx
 
         RecipeType<FluidExtractorRecipe> type = extractorType();
         if (type == null) return List.of();
-        RecipeManager recipeManager = level.getRecipeManager();
+        RecipeManager recipeManager = (RecipeManager) level.recipeAccess();
         List<RecipeHolder<FluidExtractorRecipe>> customMatches = new ArrayList<>();
         List<RecipeHolder<FluidExtractorRecipe>> defaultMatches = new ArrayList<>();
-        for (RecipeHolder<FluidExtractorRecipe> holder : recipeManager.getAllRecipesFor(type)) {
+        for (RecipeHolder<FluidExtractorRecipe> holder : recipeManager.recipeMap().byType(type)) {
             FluidExtractorRecipe source = holder.value();
             if (source == null || source.input == null || source.input.isEmpty()
                     || source.output == null || source.output.isEmpty()) continue;

@@ -2,7 +2,7 @@ package com.sorrowmist.useless.content.recipe.adapters.kaleidoscope.cookery;
 
 import com.sorrowmist.useless.content.recipe.AdvancedAlloyFurnaceRecipe;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -13,13 +13,13 @@ import java.util.List;
 
 abstract class AbstractStockpotRecipeAdapter<T extends Recipe<?>>
         extends AbstractCookeryRecipeAdapter<T> {
-    private static final ResourceLocation STOCKPOT_ID =
-            ResourceLocation.fromNamespaceAndPath("kaleidoscope_cookery", "stockpot");
-    private static final ResourceLocation LID_ID =
-            ResourceLocation.fromNamespaceAndPath("kaleidoscope_cookery", "stockpot_lid");
+    private static final Identifier STOCKPOT_ID =
+            Identifier.fromNamespaceAndPath("kaleidoscope_cookery", "stockpot");
+    private static final Identifier LID_ID =
+            Identifier.fromNamespaceAndPath("kaleidoscope_cookery", "stockpot_lid");
 
     @Override
-    protected final ResourceLocation moldId() {
+    protected final Identifier moldId() {
         return STOCKPOT_ID;
     }
 
@@ -34,7 +34,7 @@ abstract class AbstractStockpotRecipeAdapter<T extends Recipe<?>>
     }
 
     protected final AdvancedAlloyFurnaceRecipe createStockpotRecipe(
-            ResourceLocation recipeId, List<Ingredient> ingredients, ResourceLocation soupBase,
+            Identifier recipeId, List<Ingredient> ingredients, Identifier soupBase,
             ItemStack output, int processTime, Ingredient carrier) {
         return super.createStockpotRecipe(
                 recipeId, ingredients, soupBase, output, processTime, carrier);

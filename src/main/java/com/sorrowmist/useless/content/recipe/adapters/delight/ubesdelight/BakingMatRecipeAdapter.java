@@ -10,13 +10,13 @@ import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.ExpectedOutputScaler;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.RecipeSourceIds;
-import com.sorrowmist.useless.content.recipe.adapters.delight.DelightRecipeAdapterUtils;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.fluids.FluidStack;
 import org.jetbrains.annotations.Nullable;
@@ -28,8 +28,8 @@ import java.util.Map;
 
 /** Converts Ube's Delight baking-mat recipes into deterministic alloy-furnace batches. */
 public final class BakingMatRecipeAdapter implements IRecipeAdapter<BakingMatRecipeImpl> {
-    private static final ResourceLocation BAKING_MAT_ID =
-            ResourceLocation.fromNamespaceAndPath("ubesdelight", "baking_mat_bamboo");
+    private static final Identifier BAKING_MAT_ID =
+            Identifier.fromNamespaceAndPath("ubesdelight", "baking_mat_bamboo");
 
     @Override
     public String sourceId() {
@@ -43,7 +43,6 @@ public final class BakingMatRecipeAdapter implements IRecipeAdapter<BakingMatRec
 
     @Override
     public ItemStack getMoldItem() {
-        Item item = DelightRecipeAdapterUtils.registeredItem(BAKING_MAT_ID);
         return item == null ? ItemStack.EMPTY : item.getDefaultInstance();
     }
 
@@ -59,7 +58,7 @@ public final class BakingMatRecipeAdapter implements IRecipeAdapter<BakingMatRec
             return List.of();
         }
 
-        List<CountedIngredient> inputs = AdapterUtils.mergeIngredients(source.getIngredients());
+        List<CountedIngredient> inputs = AdapterUtils.mergeIngredients(source.placementInfo().ingredients());
         if (inputs.isEmpty()) {
             return List.of();
         }
@@ -99,7 +98,7 @@ public final class BakingMatRecipeAdapter implements IRecipeAdapter<BakingMatRec
                 List.of(),
                 energy.getAsInt(),
                 processTime.getAsInt(),
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 List.of(AdapterUtils.toMoldIngredient(getMoldItem())),
                 AlloyFurnaceMode.NORMAL
@@ -116,13 +115,12 @@ public final class BakingMatRecipeAdapter implements IRecipeAdapter<BakingMatRec
         }
 
         List<RecipeHolder<BakingMatRecipeImpl>> matches = new ArrayList<>();
-        for (RecipeHolder<BakingMatRecipeImpl> holder : DelightRecipeAdapterUtils.allOf(
-                level.getRecipeManager(), BakingMatRecipeImpl.class)) {
+                (RecipeManager) level.recipeAccess(), BakingMatRecipeImpl.class)) {
             BakingMatRecipeImpl source = holder.value();
             if (!isSupported(source)) {
                 continue;
             }
-            Map<Ingredient, Long> requirements = requirements(source.getIngredients());
+            Map<Ingredient, Long> requirements = requirements(source.placementInfo().ingredients());
             if (!requirements.isEmpty() && AdapterUtils.matchesRequired(mergedInputs, requirements)) {
                 matches.add(holder);
             }
@@ -134,7 +132,7 @@ public final class BakingMatRecipeAdapter implements IRecipeAdapter<BakingMatRec
             List<CountedIngredient> inputs, int operations) {
         List<CountedIngredient> result = new ArrayList<>(inputs.size());
         for (CountedIngredient input : inputs) {
-            if (input == null || input.ingredient() == null || input.ingredient().isEmpty()
+            if (input == null || input.ingredient() == null || input.ingredient().fluids().isEmpty()
                     || input.count() <= 0) {
                 continue;
             }
@@ -178,13 +176,11 @@ public final class BakingMatRecipeAdapter implements IRecipeAdapter<BakingMatRec
         }
 
         try {
-            for (Ingredient.Value value : tool.getValues()) {
-                if (value instanceof Ingredient.TagValue tagValue
-                        && tagValue.tag().equals(CommonTags.C_TOOLS_ROLLING_PIN)) {
-                    return true;
-                }
+            if (tool.getValues().unwrapKey()
+                    .filter(CommonTags.C_TOOLS_ROLLING_PIN::equals).isPresent()) {
+                return true;
             }
-            for (ItemStack rollingPin : Ingredient.of(CommonTags.C_TOOLS_ROLLING_PIN).getItems()) {
+            for (ItemStack rollingPin : AdapterUtils.itemStacks(Ingredient.of(CommonTags.C_TOOLS_ROLLING_PIN))) {
                 if (!rollingPin.isEmpty() && tool.test(rollingPin)) {
                     return true;
                 }

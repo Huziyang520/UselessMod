@@ -20,6 +20,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.world.item.crafting.RecipeManager;
 
 public final class GooSpreadRecipeAdapter implements IRecipeAdapter<GooSpreadRecipe> {
     @Override
@@ -76,7 +77,7 @@ public final class GooSpreadRecipeAdapter implements IRecipeAdapter<GooSpreadRec
                 List.of(),
                 AdapterUtils.DEFAULT_ENERGY,
                 Math.max(1, source.getCraftingDuration()),
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 List.of(mold),
                 AlloyFurnaceMode.NORMAL);
@@ -91,8 +92,8 @@ public final class GooSpreadRecipeAdapter implements IRecipeAdapter<GooSpreadRec
         }
 
         List<RecipeHolder<GooSpreadRecipe>> matches = new ArrayList<>();
-        for (RecipeHolder<GooSpreadRecipe> holder : level.getRecipeManager()
-                .getAllRecipesFor(Registration.GOO_SPREAD_RECIPE_TYPE.get())) {
+        for (RecipeHolder<GooSpreadRecipe> holder : ((RecipeManager) level.recipeAccess()).recipeMap()
+                .byType(Registration.GOO_SPREAD_RECIPE_TYPE.get())) {
             GooSpreadRecipe source = holder.value();
             ItemStack output = JustDireThingsRecipeAdapterUtils.blockOutput(source.getOutput());
             if (JustDireThingsRecipeAdapterUtils.hasConvertibleInput(source.getInput())

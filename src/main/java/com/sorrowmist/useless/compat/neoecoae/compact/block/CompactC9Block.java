@@ -46,7 +46,7 @@ public class CompactC9Block extends ECOComputationSystem {
             if (player instanceof ServerPlayer serverPlayer) {
                 CompactInterfaceAccess.open(this, state, pos, serverPlayer);
             }
-            return InteractionResult.sidedSuccess(level.isClientSide);
+            return (level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER);
         }
         if (player instanceof ServerPlayer serverPlayer) {
             CompactInterfaceAccess.openMain(this, state, pos, serverPlayer);

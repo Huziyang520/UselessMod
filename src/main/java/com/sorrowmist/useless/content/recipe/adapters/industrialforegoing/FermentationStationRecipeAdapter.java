@@ -8,7 +8,7 @@ import com.sorrowmist.useless.content.recipe.AdvancedAlloyFurnaceRecipe;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.LongSizedFluidIngredient;
 import com.sorrowmist.useless.content.recipe.RecipeSourceIds;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -44,7 +44,7 @@ public final class FermentationStationRecipeAdapter
     public List<RecipeHolder<IndustrialForegoingSyntheticRecipe>> getGeneratedRecipes(Level level) {
         if (level == null) return List.of();
         List<AdvancedAlloyFurnaceRecipe> recipes = new ArrayList<>();
-        for (ResourceLocation rawTag : IndustrialForegoingRecipeAdapterUtils.validRawMaterialTags()) {
+        for (Identifier rawTag : IndustrialForegoingRecipeAdapterUtils.validRawMaterialTags()) {
             for (Mode mode : Mode.values()) {
                 recipes.add(createRecipe(rawTag, mode));
             }
@@ -77,9 +77,9 @@ public final class FermentationStationRecipeAdapter
         return List.copyOf(matches);
     }
 
-    private static AdvancedAlloyFurnaceRecipe createRecipe(ResourceLocation rawTag, Mode mode) {
+    private static AdvancedAlloyFurnaceRecipe createRecipe(Identifier rawTag, Mode mode) {
         String tagPath = IndustrialForegoingRecipeAdapterUtils.tagPath(rawTag);
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(
+        Identifier id = Identifier.fromNamespaceAndPath(
                 RecipeSourceIds.INDUSTRIAL_FOREGOING,
                 "fermentation_station_" + tagPath + "_x" + mode.multiplier);
         FluidStack input = IndustrialForegoingRecipeAdapterUtils.rawOreMeat(rawTag, INPUT_AMOUNT);
@@ -94,7 +94,7 @@ public final class FermentationStationRecipeAdapter
                 id, List.of(), fluids, List.of(), List.of(), List.of(output), List.of(),
                 IndustrialForegoingRecipeAdapterUtils.energyPerTick(
                         FermentationStationConfig.powerPerTick, processTime),
-                processTime, Ingredient.EMPTY, 0,
+                processTime, Ingredient.of(), 0,
                 List.of(Ingredient.of(new ItemStack(ModuleResourceProduction.FERMENTATION_STATION.getBlock()))),
                 AlloyFurnaceMode.NORMAL);
     }

@@ -9,11 +9,12 @@ import com.lowdragmc.lowdraglib2.syncdata.IManaged;
 import com.lowdragmc.lowdraglib2.syncdata.rpc.RPCSender;
 import com.sorrowmist.useless.compat.neoecoae.compact.block.CompactInterfaceAccess;
 import io.netty.buffer.Unpooled;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.Nullable;
 
@@ -136,7 +137,7 @@ public final class CompactInterfaceAttachment<C extends NECluster<C>> {
 
     /** @return true 表示这一包是影子发出的字段同步，宿主不要再处理（下标空间不同，错处理会写坏字段） */
     public boolean forwardSync(RegistryAccess access, BitSet changed, byte[] data, CompoundTag extra) {
-        if (!extra.getBoolean(ShadowInterfaceBlockEntity.SYNC_MARKER)) {
+        if (!extra.getBooleanOr(ShadowInterfaceBlockEntity.SYNC_MARKER, false)) {
             return false;
         }
         shadow().handleSyncPacket(access, changed, data, extra);
@@ -161,20 +162,15 @@ public final class CompactInterfaceAttachment<C extends NECluster<C>> {
     // ---------------------------------------------------------------- 存档桥接
 
     /** 影子的 @Persisted 状态（存储接口模式、63 格模糊过滤器）代存在宿主自己的存档里。 */
-    public void save(HolderLookup.Provider provider, CompoundTag tag) {
+    public void save(ValueOutput out) {
         if (shadow == null) {
             return;
         }
-        CompoundTag sub = new CompoundTag();
-        shadow.saveManagedPersistentData(provider, sub, false);
-        tag.put(PERSIST_KEY, sub);
+        shadow.saveManagedPersistentData(out.child(PERSIST_KEY), false);
     }
 
-    public void load(HolderLookup.Provider provider, CompoundTag tag) {
-        if (!tag.contains(PERSIST_KEY)) {
-            return;
-        }
-        shadow().loadManagedPersistentData(provider, tag.getCompound(PERSIST_KEY));
+    public void load(ValueInput in) {
+        in.child(PERSIST_KEY).ifPresent(sub -> shadow().loadManagedPersistentData(sub));
     }
 
     // ---------------------------------------------------------------- 影子对象

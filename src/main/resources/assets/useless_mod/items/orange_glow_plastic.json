@@ -1,0 +1,12 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "useless_mod:item/orange_glow_plastic",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": -24224
+      }
+    ]
+  }
+}

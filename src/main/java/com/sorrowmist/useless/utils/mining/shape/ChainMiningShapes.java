@@ -2,7 +2,7 @@ package com.sorrowmist.useless.utils.mining.shape;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -94,14 +94,14 @@ public enum ChainMiningShapes implements ChainMiningShape {
         }
     };
 
-    private final ResourceLocation id;
+    private final Identifier id;
 
     ChainMiningShapes(String path) {
-        this.id = ResourceLocation.fromNamespaceAndPath("useless_mod", path);
+        this.id = Identifier.fromNamespaceAndPath("useless_mod", path);
     }
 
     @Override
-    public ResourceLocation getId() {
+    public Identifier getId() {
         return this.id;
     }
 

@@ -9,7 +9,7 @@ import io.github.lounode.ae2cs.common.init.AECSItems;
 import io.github.lounode.ae2cs.common.item.CrystalSeedItem;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -73,12 +73,12 @@ public class CrystalGrowthRecipeAdapter implements IRecipeAdapter<CrystalGrowthR
 
             // 生长腔版本保留原始 id：配方身份含 id，改动会让既有万象样板失配
             AdvancedAlloyFurnaceRecipe chamberRecipe = createRecipe(
-                    ResourceLocation.fromNamespaceAndPath("ae2cs", "growth_" + seedPath),
+                    Identifier.fromNamespaceAndPath("ae2cs", "growth_" + seedPath),
                     seed, crystal, energy, processTime,
                     CircuitEtcherRecipeAdapter.makeMold(GROWTH_CHAMBER_MOLD));
 
             AdvancedAlloyFurnaceRecipe waterBucketRecipe = createRecipe(
-                    ResourceLocation.fromNamespaceAndPath("ae2cs", "growth_" + seedPath + "_water_bucket"),
+                    Identifier.fromNamespaceAndPath("ae2cs", "growth_" + seedPath + "_water_bucket"),
                     seed, crystal, energy, processTime,
                     AdapterUtils.toMoldIngredient(Items.WATER_BUCKET.getDefaultInstance()));
 
@@ -90,7 +90,7 @@ public class CrystalGrowthRecipeAdapter implements IRecipeAdapter<CrystalGrowthR
 
     /** 按同一输入输出、仅模具不同的方式构造一条生长配方 */
     private static AdvancedAlloyFurnaceRecipe createRecipe(
-            ResourceLocation id, Item seed, Item crystal, int energy, int processTime,
+            Identifier id, Item seed, Item crystal, int energy, int processTime,
             Ingredient mold) {
         return new AdvancedAlloyFurnaceRecipe(
                 id,
@@ -100,7 +100,7 @@ public class CrystalGrowthRecipeAdapter implements IRecipeAdapter<CrystalGrowthR
                 List.of(),
                 energy,
                 processTime,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 mold,
                 AlloyFurnaceMode.NORMAL
@@ -153,7 +153,7 @@ public class CrystalGrowthRecipeAdapter implements IRecipeAdapter<CrystalGrowthR
 
         List<RecipeHolder<GrowthDummyRecipe>> matches = new ArrayList<>();
         for (Ingredient input : mergedInputs.keySet()) {
-            for (ItemStack stack : input.getItems()) {
+            for (ItemStack stack : AdapterUtils.itemStacks(input)) {
                 Item item = stack.getItem();
                 if (!(item instanceof CrystalSeedItem)) continue;
 

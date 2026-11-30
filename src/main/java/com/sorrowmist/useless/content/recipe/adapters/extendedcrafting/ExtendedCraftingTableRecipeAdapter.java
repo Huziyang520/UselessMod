@@ -70,7 +70,7 @@ public class ExtendedCraftingTableRecipeAdapter implements IRecipeAdapter<ITable
                 List.of(),
                 AdapterUtils.DEFAULT_ENERGY,
                 AdapterUtils.DEFAULT_PROCESS_TIME,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 AdapterUtils.toMoldIngredient(converted.mold()),
                 AlloyFurnaceMode.NORMAL
@@ -87,9 +87,9 @@ public class ExtendedCraftingTableRecipeAdapter implements IRecipeAdapter<ITable
             return List.of();
         }
 
-        RecipeManager recipeManager = level.getRecipeManager();
+        RecipeManager recipeManager = (RecipeManager) level.recipeAccess();
         List<RecipeHolder<ITableRecipe>> matches = new ArrayList<>();
-        for (RecipeHolder<ITableRecipe> holder : recipeManager.getAllRecipesFor(ModRecipeTypes.TABLE.get())) {
+        for (RecipeHolder<ITableRecipe> holder : recipeManager.recipeMap().byType(ModRecipeTypes.TABLE.get())) {
             Converted converted = convertData(holder.value());
             if (converted != null && converted.mold().getItem() == mold.getItem()
                     && AdapterUtils.matchesRequired(mergedInputs, converted.requirements())) {
@@ -115,7 +115,7 @@ public class ExtendedCraftingTableRecipeAdapter implements IRecipeAdapter<ITable
             return null;
         }
 
-        List<Ingredient> ingredients = source.getIngredients();
+        List<Ingredient> ingredients = source.placementInfo().ingredients();
         if (ingredients == null || ingredients.isEmpty()
                 || ingredients.size() > tableCapacity(tier)) {
             return null;

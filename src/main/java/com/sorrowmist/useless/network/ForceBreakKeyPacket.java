@@ -5,7 +5,7 @@ import com.sorrowmist.useless.utils.mining.MiningDispatcher;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
@@ -16,7 +16,7 @@ import org.jetbrains.annotations.NotNull;
 public class ForceBreakKeyPacket implements CustomPacketPayload {
 
     public static final Type<ForceBreakKeyPacket> TYPE = new Type<>(
-            ResourceLocation.fromNamespaceAndPath(UselessMod.MODID, "force_break_key"));
+            Identifier.fromNamespaceAndPath(UselessMod.MODID, "force_break_key"));
 
     public static final StreamCodec<FriendlyByteBuf, ForceBreakKeyPacket> STREAM_CODEC = StreamCodec.of(
             (buf, pkt) -> {

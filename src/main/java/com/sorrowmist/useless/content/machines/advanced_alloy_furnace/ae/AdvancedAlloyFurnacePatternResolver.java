@@ -8,9 +8,6 @@ import appeng.api.stacks.AEKey;
 import appeng.api.stacks.GenericStack;
 import appeng.crafting.pattern.AEProcessingPattern;
 import com.mojang.logging.LogUtils;
-import com.sorrowmist.useless.content.recipe.adapters.draconicevolution.DraconicFusionRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.enderio.SoulBindingRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.malum.SpiritInfusionRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.adapters.occultism.OccultismRitualRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.RecipeSourceIds;
 import com.sorrowmist.useless.core.component.OmniversalPatternData;
@@ -31,10 +28,7 @@ import java.lang.reflect.Method;
 /** Builds provider-local component-aware views of otherwise unchanged AE patterns. */
 public final class AdvancedAlloyFurnacePatternResolver {
     private static final Logger LOGGER = LogUtils.getLogger();
-    private static final String DRACONIC_EVOLUTION_MOD_ID = "draconicevolution";
-    private static final String ENDER_IO_MOD_ID = "enderio";
     private static final String OCCULTISM_MOD_ID = "occultism";
-    private static final String MALUM_MOD_ID = "malum";
     private static final String NEOVITAE_MOD_ID = "neovitae";
     private static final String NEOVITAE_DYNAMIC_SUPPORT =
             "com.sorrowmist.useless.compat.neovitae.NeoVitaeDynamicPatternSupport";
@@ -95,30 +89,9 @@ public final class AdvancedAlloyFurnacePatternResolver {
             String normalizedSource = sourceId == null || sourceId.isBlank()
                     ? null : RecipeSourceIds.normalize(sourceId);
             if (RecipeSourceIds.UNKNOWN.equals(normalizedSource)) normalizedSource = null;
-            if ((normalizedSource == null || normalizedSource.equals(RecipeSourceIds.DRACONIC_EVOLUTION))
-                    && ModList.get().isLoaded(DRACONIC_EVOLUTION_MOD_ID)) {
-                IPatternDetails resolved = resolveDynamicDraconicPattern(processingPattern, level);
-                if (resolved != processingPattern) {
-                    return resolved;
-                }
-            }
             if ((normalizedSource == null || normalizedSource.equals(RecipeSourceIds.OCCULTISM))
                     && ModList.get().isLoaded(OCCULTISM_MOD_ID)) {
                 IPatternDetails resolved = resolveDynamicOccultismPattern(processingPattern, level);
-                if (resolved != processingPattern) {
-                    return resolved;
-                }
-            }
-            if ((normalizedSource == null || normalizedSource.equals(RecipeSourceIds.MALUM))
-                    && ModList.get().isLoaded(MALUM_MOD_ID)) {
-                IPatternDetails resolved = resolveDynamicMalumPattern(processingPattern, level);
-                if (resolved != processingPattern) {
-                    return resolved;
-                }
-            }
-            if ((normalizedSource == null || normalizedSource.equals(RecipeSourceIds.ENDER_IO))
-                    && ModList.get().isLoaded(ENDER_IO_MOD_ID)) {
-                IPatternDetails resolved = resolveDynamicSoulBindingPattern(processingPattern, level, normalizedSource);
                 if (resolved != processingPattern) {
                     return resolved;
                 }
@@ -138,29 +111,6 @@ public final class AdvancedAlloyFurnacePatternResolver {
         }
     }
 
-    private static IPatternDetails resolveDynamicDraconicPattern(
-            AEProcessingPattern pattern, Level level) {
-        PatternStackView view = PatternStackView.fromPattern(pattern);
-        if (view == null || view.inputs().isEmpty() || view.outputs().isEmpty()) {
-            return pattern;
-        }
-
-        var dynamicProfile = DraconicFusionRecipeAdapter.findDynamicPatternProfileLong(level, view);
-        if (dynamicProfile.isEmpty()) {
-            return pattern;
-        }
-
-        var profile = dynamicProfile.get();
-        AEProcessingPattern executionPattern = profile.canonicalInputs().isEmpty()
-                ? pattern
-                : withCanonicalInputs(pattern, profile.canonicalInputs());
-        return new DynamicComponentPatternDetails(
-                executionPattern,
-                profile.idOnlyInputSlots(),
-                profile.idOnlyOutputSlots(),
-                level.registryAccess());
-    }
-
     private static IPatternDetails resolveDynamicOccultismPattern(
             AEProcessingPattern pattern, Level level) {
         PatternStackView view = PatternStackView.fromPattern(pattern);
@@ -175,42 +125,6 @@ public final class AdvancedAlloyFurnacePatternResolver {
                 pattern,
                 profile.get().idOnlyInputSlots(),
                 profile.get().idOnlyOutputSlots(),
-                level.registryAccess());
-    }
-
-    private static IPatternDetails resolveDynamicMalumPattern(
-            AEProcessingPattern pattern, Level level) {
-        PatternStackView view = PatternStackView.fromPattern(pattern);
-        if (view == null || view.inputs().isEmpty() || view.outputs().isEmpty()) {
-            return pattern;
-        }
-        var profile = SpiritInfusionRecipeAdapter.findDynamicPatternProfileLong(level, view);
-        if (profile.isEmpty()) {
-            return pattern;
-        }
-        return new DynamicComponentPatternDetails(
-                pattern,
-                profile.get().idOnlyInputSlots(),
-                profile.get().idOnlyOutputSlots(),
-                level.registryAccess());
-    }
-
-    private static IPatternDetails resolveDynamicSoulBindingPattern(
-            AEProcessingPattern pattern, Level level, @Nullable String sourceId) {
-        PatternStackView view = PatternStackView.fromPattern(pattern);
-        if (view == null || view.inputs().isEmpty() || view.outputs().isEmpty()) {
-            return pattern;
-        }
-        var profile = SoulBindingRecipeAdapter.findDynamicPatternProfileLong(
-                sourceId == null ? RecipeSourceIds.ENDER_IO : sourceId, level, view);
-        if (profile.isEmpty()) {
-            return pattern;
-        }
-        return new DynamicComponentPatternDetails(
-                pattern,
-                profile.get().idOnlyInputSlots(),
-                profile.get().idOnlyOutputSlots(),
-                profile.get().inputMatchers(),
                 level.registryAccess());
     }
 

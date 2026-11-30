@@ -11,6 +11,7 @@ import com.sorrowmist.useless.content.recipe.RecipeSourceIds;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.fluids.FluidStack;
 import org.jetbrains.annotations.Nullable;
@@ -79,7 +80,7 @@ public final class HammerRecipeAdapter implements IRecipeAdapter<HammerSynthetic
         List<RecipeHolder<HammerRecipe>> sources;
         try {
             // 压缩锤配方是锤子配方的子类，按基类枚举即可同时覆盖两类配方。
-            sources = ExDeorumRecipeAdapterUtils.allOf(level.getRecipeManager(), HammerRecipe.class);
+            sources = ExDeorumRecipeAdapterUtils.allOf((RecipeManager) level.recipeAccess(), HammerRecipe.class);
         }
         catch (RuntimeException exception) {
             // Ex Deorum 未安装或配方类型未注册时静默跳过，不影响其余来源的转换。
@@ -93,7 +94,7 @@ public final class HammerRecipeAdapter implements IRecipeAdapter<HammerSynthetic
         for (RecipeHolder<HammerRecipe> holder : sources) {
             AdvancedAlloyFurnaceRecipe converted = convertHammer(holder);
             if (converted != null) {
-                recipes.add(new RecipeHolder<>(converted.id(), new HammerSyntheticRecipe(converted)));
+                recipes.add(new RecipeHolder<>(AdapterUtils.recipeKey(converted.id()), new HammerSyntheticRecipe(converted)));
             }
         }
         return List.copyOf(recipes);
@@ -191,8 +192,11 @@ public final class HammerRecipeAdapter implements IRecipeAdapter<HammerSynthetic
         }
 
         HammerRecipe recipe = holder.value();
-        if (AdapterUtils.isIngredientEmpty(recipe.ingredient())
-                || recipe.result == null || recipe.result.isEmpty()) {
+        if (AdapterUtils.isIngredientEmpty(recipe.ingredient()) || recipe.result() == null) {
+            return null;
+        }
+        ItemStack result = recipe.result().create();
+        if (result.isEmpty()) {
             return null;
         }
 
@@ -203,7 +207,7 @@ public final class HammerRecipeAdapter implements IRecipeAdapter<HammerSynthetic
 
         List<ExpectedOutputScaler.WeightedItemOutput> weightedOutputs = new ArrayList<>();
         ExDeorumRecipeAdapterUtils.appendExpectedOutput(
-                weightedOutputs, recipe.result, expected.getAsDouble());
+                weightedOutputs, result, expected.getAsDouble());
 
         Optional<ExpectedOutputScaler.ScaledOutputs> scaled =
                 ExpectedOutputScaler.scale(weightedOutputs);
@@ -230,7 +234,7 @@ public final class HammerRecipeAdapter implements IRecipeAdapter<HammerSynthetic
                 List.of(),
                 ExDeorumRecipeAdapterUtils.energyFor(processTime),
                 processTime,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 molds,
                 AlloyFurnaceMode.NORMAL);

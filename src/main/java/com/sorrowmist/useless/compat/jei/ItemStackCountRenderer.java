@@ -1,10 +1,9 @@
 package com.sorrowmist.useless.compat.jei;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import mezz.jei.api.ingredients.IIngredientRenderer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -17,7 +16,7 @@ import java.util.List;
 /**
  * 物品槽位渲染器：以缩写形式绘制堆叠数量。
  *
- * <p>JEI 默认经 {@code GuiGraphics#renderItemDecorations} 绘制完整数量文本，
+ * <p>JEI 默认经 {@code GuiGraphicsExtractor#renderItemDecorations} 绘制完整数量文本，
  * 四位以上数字的宽度超出 16 像素槽位并溢出到相邻槽位。本渲染器仅绘制物品图标，
  * 数量改为缩写并缩小字号后右对齐绘制，使文本宽度受控。
  *
@@ -46,18 +45,17 @@ public class ItemStackCountRenderer implements IIngredientRenderer<ItemStack> {
     private static final float COUNT_TEXT_BASELINE_FROM_BOTTOM = 5.0f;
 
     @Override
-    public void render(GuiGraphics guiGraphics, @Nullable ItemStack ingredient) {
+    public void render(GuiGraphicsExtractor guiGraphics, @Nullable ItemStack ingredient) {
         render(guiGraphics, ingredient, 0, 0);
     }
 
     @Override
-    public void render(GuiGraphics guiGraphics, @Nullable ItemStack ingredient, int posX, int posY) {
+    public void render(GuiGraphicsExtractor guiGraphics, @Nullable ItemStack ingredient, int posX, int posY) {
         if (ingredient == null || ingredient.isEmpty()) {
             return;
         }
 
-        RenderSystem.enableDepthTest();
-        guiGraphics.renderFakeItem(ingredient, posX, posY);
+        guiGraphics.fakeItem(ingredient, posX, posY);
 
         int count = ingredient.getCount();
         if (count > 1) {
@@ -71,14 +69,11 @@ public class ItemStackCountRenderer implements IIngredientRenderer<ItemStack> {
             int textY = (int) ((posY + SLOT_SIZE - COUNT_TEXT_BASELINE_FROM_BOTTOM * COUNT_TEXT_SCALE)
                     * inverseScale);
 
-            guiGraphics.pose().pushPose();
-            guiGraphics.pose().translate(0.0F, 0.0F, COUNT_TEXT_Z_OFFSET);
-            guiGraphics.pose().scale(COUNT_TEXT_SCALE, COUNT_TEXT_SCALE, COUNT_TEXT_SCALE);
-            guiGraphics.drawString(font, text, textX, textY, 0xFFFFFF, true);
-            guiGraphics.pose().popPose();
+            guiGraphics.pose().pushMatrix();
+            guiGraphics.pose().scale(COUNT_TEXT_SCALE, COUNT_TEXT_SCALE);
+            guiGraphics.text(font, text, textX, textY, 0xFFFFFF, true);
+            guiGraphics.pose().popMatrix();
         }
-
-        RenderSystem.disableBlend();
     }
 
     @Override

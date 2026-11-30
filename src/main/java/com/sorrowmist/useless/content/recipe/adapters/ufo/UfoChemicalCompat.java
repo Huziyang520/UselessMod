@@ -1,7 +1,7 @@
 package com.sorrowmist.useless.content.recipe.adapters.ufo;
 
 import appeng.api.stacks.GenericStack;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.Nullable;
 
 import java.lang.reflect.Method;
@@ -18,7 +18,7 @@ final class UfoChemicalCompat {
     }
 
     @Nullable
-    static GenericStack toGenericStack(ResourceLocation chemicalId, long amount) {
+    static GenericStack toGenericStack(Identifier chemicalId, long amount) {
         if (chemicalId == null || amount <= 0L) {
             return null;
         }
@@ -26,7 +26,7 @@ final class UfoChemicalCompat {
         try {
             ClassLoader loader = UfoChemicalCompat.class.getClassLoader();
             Class<?> ufoCompat = Class.forName(UFO_COMPAT_CLASS, true, loader);
-            Method createStack = ufoCompat.getMethod("createStack", ResourceLocation.class, long.class);
+            Method createStack = ufoCompat.getMethod("createStack", Identifier.class, long.class);
             Object chemical = createStack.invoke(null, chemicalId, amount);
             if (chemical == null) {
                 return null;

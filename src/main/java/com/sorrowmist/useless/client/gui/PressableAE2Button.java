@@ -1,9 +1,11 @@
 package com.sorrowmist.useless.client.gui;
 
 import appeng.client.gui.widgets.AE2Button;
-import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.input.InputWithModifiers;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 
@@ -16,8 +18,8 @@ final class PressableAE2Button extends AE2Button {
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        boolean handled = super.mouseClicked(mouseX, mouseY, button);
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        boolean handled = super.mouseClicked(event, doubleClick);
         if (handled) {
             pressed = true;
         }
@@ -31,9 +33,9 @@ final class PressableAE2Button extends AE2Button {
      * 按钮将停留在按下态。此处以点击回调作为复位兜底，保证任何一次成功点击后都会弹起。</p>
      */
     @Override
-    public void onPress() {
+    public void onPress(InputWithModifiers modifiers) {
         releaseVisualState();
-        super.onPress();
+        super.onPress(modifiers);
     }
 
     void releaseVisualState() {
@@ -41,14 +43,10 @@ final class PressableAE2Button extends AE2Button {
     }
 
     @Override
-    protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         Minecraft minecraft = Minecraft.getInstance();
-        graphics.setColor(1.0F, 1.0F, 1.0F, alpha);
-        RenderSystem.enableBlend();
-        RenderSystem.enableDepthTest();
-        graphics.blitSprite(SPRITES.get(active, pressed),
+        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SPRITES.get(active, pressed),
                 getX(), getY(), getWidth(), getHeight());
-        graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
 
         int alphaChannel = Mth.ceil(alpha * 255.0F) << 24;
         if (!active) {
@@ -62,5 +60,4 @@ final class PressableAE2Button extends AE2Button {
                     0xF2F2F2 | alphaChannel, 1);
         }
     }
-
 }

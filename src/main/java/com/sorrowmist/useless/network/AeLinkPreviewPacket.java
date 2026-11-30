@@ -10,7 +10,7 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -29,23 +29,23 @@ import java.util.List;
  *
  * <p>不带 request id：提示是幂等的「最新值覆盖」，客户端只关心当前这个画面该画哪些方块。</p>
  */
-public record AeLinkPreviewPacket(ResourceLocation machineDimension,
+public record AeLinkPreviewPacket(Identifier machineDimension,
                                   BlockPos accessPoint,
                                   List<BlockPos> machines) implements CustomPacketPayload {
     private static final int MAX_MACHINES = 1024;
 
     public static final Type<AeLinkPreviewPacket> TYPE = new Type<>(
-            ResourceLocation.fromNamespaceAndPath(UselessMod.MODID, "ae_link_preview"));
+            Identifier.fromNamespaceAndPath(UselessMod.MODID, "ae_link_preview"));
     public static final StreamCodec<FriendlyByteBuf, AeLinkPreviewPacket> STREAM_CODEC =
             StreamCodec.of(
                     (buf, packet) -> {
-                        buf.writeResourceLocation(packet.machineDimension);
+                        buf.writeIdentifier(packet.machineDimension);
                         buf.writeBlockPos(packet.accessPoint);
                         buf.writeVarInt(packet.machines.size());
                         for (BlockPos pos : packet.machines) buf.writeBlockPos(pos);
                     },
                     buf -> {
-                        ResourceLocation machineDimension = buf.readResourceLocation();
+                        Identifier machineDimension = buf.readIdentifier();
                         BlockPos accessPoint = buf.readBlockPos();
                         int size = buf.readVarInt();
                         if (size < 0 || size > MAX_MACHINES) {
@@ -79,13 +79,13 @@ public record AeLinkPreviewPacket(ResourceLocation machineDimension,
             return;
         }
         PacketDistributor.sendToPlayer(player, new AeLinkPreviewPacket(
-                level.dimension().location(),
+                level.dimension().identifier(),
                 bound.pos(),
                 AeDeviceLinker.linkedMachines(level, bound.dimension(), bound.pos())));
     }
 
     public static void handle(AeLinkPreviewPacket packet, IPayloadContext context) {
-        if (FMLEnvironment.dist == Dist.CLIENT) {
+        if (FMLEnvironment.getDist() == Dist.CLIENT) {
             context.enqueueWork(() -> AeLinkHighlightRenderer.setLinks(
                     packet.machineDimension(), packet.accessPoint(), packet.machines()));
         }

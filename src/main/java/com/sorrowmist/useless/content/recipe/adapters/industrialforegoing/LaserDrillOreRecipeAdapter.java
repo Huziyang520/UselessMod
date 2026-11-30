@@ -14,7 +14,7 @@ import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.LongSizedFluidIngredient;
 import com.sorrowmist.useless.content.recipe.RecipeSourceIds;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -67,7 +67,7 @@ public final class LaserDrillOreRecipeAdapter
     @Override
     public List<RecipeHolder<IndustrialForegoingSyntheticRecipe>> getGeneratedRecipes(Level level) {
         if (level == null) return List.of();
-        RecipeManager manager = level.getRecipeManager();
+        RecipeManager manager = (RecipeManager) level.recipeAccess();
         if (manager == null) return List.of();
 
         Cached snapshot = cached;
@@ -87,7 +87,7 @@ public final class LaserDrillOreRecipeAdapter
                 (RecipeType<LaserDrillOreRecipe>) ModuleCore.LASER_DRILL_TYPE.get();
 
         Map<String, Group> groups = new LinkedHashMap<>();
-        for (RecipeHolder<LaserDrillOreRecipe> holder : manager.getAllRecipesFor(type)) {
+        for (RecipeHolder<LaserDrillOreRecipe> holder : manager.recipeMap().byType(type)) {
             LaserDrillOreRecipe source = holder == null ? null : holder.value();
             if (source == null) continue;
 
@@ -135,7 +135,7 @@ public final class LaserDrillOreRecipeAdapter
                 LaserDrillConfig.powerPerOperation, processTime);
 
         return new AdvancedAlloyFurnaceRecipe(
-                ResourceLocation.fromNamespaceAndPath(RecipeSourceIds.INDUSTRIAL_FOREGOING,
+                Identifier.fromNamespaceAndPath(RecipeSourceIds.INDUSTRIAL_FOREGOING,
                         "laser_drill_ore_" + LaserDrillAdapterSupport.sanitize(groupKey)),
                 List.of(),
                 List.of(LongSizedFluidIngredient.from(new FluidStack(Fluids.WATER, WATER_AMOUNT))),
@@ -145,7 +145,7 @@ public final class LaserDrillOreRecipeAdapter
                 List.of(),
                 energy,
                 processTime,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 List.copyOf(molds),
                 AlloyFurnaceMode.NORMAL);

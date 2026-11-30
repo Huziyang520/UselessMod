@@ -9,13 +9,15 @@ import com.sorrowmist.useless.network.BeefToolLayoutUpdatePacket;
 import mezz.jei.api.gui.handlers.IGuiProperties;
 import mezz.jei.api.runtime.IJeiRuntime;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
@@ -30,6 +32,7 @@ import org.lwjgl.glfw.GLFW;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 /**
  * 连锁挖掘「等价组」编辑界面。
@@ -114,9 +117,7 @@ public final class ChainGroupScreen extends AbstractContainerScreen<ChainGroupMe
 
     public ChainGroupScreen(ChainGroupMenu menu, Inventory inventory, ItemStack targetItem,
                             BeefToolLayout layout) {
-        super(menu, inventory, Component.translatable("gui.useless_mod.chain_group.title"));
-        this.imageWidth = IMAGE_WIDTH;
-        this.imageHeight = IMAGE_HEIGHT;
+        super(menu, inventory, Component.translatable("gui.useless_mod.chain_group.title"), IMAGE_WIDTH, IMAGE_HEIGHT);
         this.targetItem = targetItem;
         this.layout = layout;
         if (!layout.chainGroups().isEmpty()) {
@@ -188,7 +189,7 @@ public final class ChainGroupScreen extends AbstractContainerScreen<ChainGroupMe
             setStatus(errorKey(exception.error()));
             return;
         }
-        PacketDistributor.sendToServer(new BeefToolLayoutUpdatePacket(layout.toJson()));
+        ClientPacketDistributor.sendToServer(new BeefToolLayoutUpdatePacket(layout.toJson()));
         clampScroll();
     }
 
@@ -232,7 +233,7 @@ public final class ChainGroupScreen extends AbstractContainerScreen<ChainGroupMe
     }
 
     /** JEI 拖拽入口：把一个方块加进指定组。 */
-    public void addEntryFromBlock(int groupIndex, ResourceLocation blockId) {
+    public void addEntryFromBlock(int groupIndex, Identifier blockId) {
         if (blockId != null) {
             addEntry(groupIndex, blockId.toString());
         }
@@ -311,7 +312,10 @@ public final class ChainGroupScreen extends AbstractContainerScreen<ChainGroupMe
     // ------------------------------------------------------------------ 输入
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+    public boolean keyPressed(KeyEvent event) {
+        int keyCode = event.key();
+        int scanCode = event.scancode();
+        int modifiers = event.modifiers();
         // 回车提交输入框内容，提交后不关闭界面。
         if ((keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER)
                 && entryField != null && entryField.isFocused()) {
@@ -322,14 +326,17 @@ public final class ChainGroupScreen extends AbstractContainerScreen<ChainGroupMe
         // 会比对容器快捷键（默认 E 打开物品栏），命中即调用 onClose 关闭本界面，
         // 导致该字母无法输入。Esc 仍然放行，保持「Esc 关闭界面」的既有行为。
         if (keyCode != GLFW.GLFW_KEY_ESCAPE && entryField != null
-                && (entryField.keyPressed(keyCode, scanCode, modifiers) || entryField.canConsumeInput())) {
+                && (entryField.keyPressed(event) || entryField.canConsumeInput())) {
             return true;
         }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return super.keyPressed(event);
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double mouseX = event.x();
+        double mouseY = event.y();
+        int button = event.button();
         double localX = mouseX - leftPos;
         double localY = mouseY - topPos;
 
@@ -347,15 +354,18 @@ public final class ChainGroupScreen extends AbstractContainerScreen<ChainGroupMe
                 return true;
             }
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(event, doubleClick);
     }
 
     @Override
-    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+    public boolean mouseReleased(MouseButtonEvent event) {
+        double mouseX = event.x();
+        double mouseY = event.y();
+        int button = event.button();
         for (PressableAE2Button widget : buttons) {
             widget.releaseVisualState();
         }
-        return super.mouseReleased(mouseX, mouseY, button);
+        return super.mouseReleased(event);
     }
 
     @Override
@@ -408,16 +418,16 @@ public final class ChainGroupScreen extends AbstractContainerScreen<ChainGroupMe
      * JEI 的侧栏背景、控件（renderables）、槽位与标签，最后是 JEI 的物品格子。</p>
      */
     @Override
-    protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
+    public void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         logJeiDiagnosticsOnce();
         MachineScreenStyle.drawPanel(graphics, leftPos, topPos, imageWidth, imageHeight);
 
-        graphics.drawString(font, title, leftPos + CONTENT_LEFT, topPos + TITLE_Y,
+        graphics.text(font, title, leftPos + CONTENT_LEFT, topPos + TITLE_Y,
                 MachineScreenStyle.TEXT_COLOR, false);
-        graphics.drawString(font, Component.translatable("gui.useless_mod.chain_group.group_label"),
+        graphics.text(font, Component.translatable("gui.useless_mod.chain_group.group_label"),
                 leftPos + CONTENT_LEFT, topPos + COLUMN_HEADER_Y,
                 MachineScreenStyle.MUTED_TEXT_COLOR, false);
-        graphics.drawString(font, Component.translatable("gui.useless_mod.chain_group.entry_label"),
+        graphics.text(font, Component.translatable("gui.useless_mod.chain_group.entry_label"),
                 leftPos + ENTRY_COLUMN_LEFT, topPos + COLUMN_HEADER_Y,
                 MachineScreenStyle.MUTED_TEXT_COLOR, false);
 
@@ -437,13 +447,13 @@ public final class ChainGroupScreen extends AbstractContainerScreen<ChainGroupMe
      * {@link #renderBg} 里画好了，没有物品栏。
      */
     @Override
-    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
+    public void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         // 控件（按钮 / 输入框）由父类的 renderables 循环渲染，天然压在面板之上。
-        super.render(graphics, mouseX, mouseY, partialTick);
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
         renderHoverTooltip(graphics, mouseX, mouseY);
     }
 
@@ -469,7 +479,7 @@ public final class ChainGroupScreen extends AbstractContainerScreen<ChainGroupMe
                 jei.getIngredientListOverlay().isListDisplayed());
     }
 
-    private void renderGroupList(GuiGraphics graphics) {
+    private void renderGroupList(GuiGraphicsExtractor graphics) {
         List<List<String>> groups = layout.chainGroups();
         if (groups.isEmpty()) {
             // 与正常条目行同基线（LIST_TOP + 4），否则会比列表内衬顶边高出 4px 而压在那条边框线上。
@@ -504,16 +514,16 @@ public final class ChainGroupScreen extends AbstractContainerScreen<ChainGroupMe
             int countX = zoneX - font.width(count) - 3;
             String preview = group.isEmpty() ? "-" : entryDisplayName(group.get(0));
             int textBudget = Math.max(16, countX - 4 - (leftPos + CONTENT_LEFT + 2));
-            graphics.drawString(font,
+            graphics.text(font,
                     font.plainSubstrByWidth((index + 1) + ". " + preview, textBudget),
                     leftPos + CONTENT_LEFT + 2, y + 4,
                     index == selectedGroup ? MachineScreenStyle.TEXT_COLOR : MachineScreenStyle.SUBTLE_TEXT_COLOR,
                     false);
-            graphics.drawString(font, count, countX, y + 4, MachineScreenStyle.MUTED_TEXT_COLOR, false);
+            graphics.text(font, count, countX, y + 4, MachineScreenStyle.MUTED_TEXT_COLOR, false);
         }
     }
 
-    private void renderEntryList(GuiGraphics graphics) {
+    private void renderEntryList(GuiGraphicsExtractor graphics) {
         List<String> entries = selectedEntries();
         if (entries.isEmpty()) {
             // 与正常条目行同基线（LIST_TOP + 4），否则会比列表内衬顶边高出 4px 而压在那条边框线上。
@@ -536,7 +546,7 @@ public final class ChainGroupScreen extends AbstractContainerScreen<ChainGroupMe
             int textX = leftPos + ENTRY_COLUMN_LEFT;
 
             if (block != null && block.asItem() != Items.AIR) {
-                graphics.renderItem(new ItemStack(block), textX, y);
+                graphics.item(new ItemStack(block), textX, y);
                 textX += 18;
             }
 
@@ -544,35 +554,35 @@ public final class ChainGroupScreen extends AbstractContainerScreen<ChainGroupMe
             if (isResolvable(entry)) {
                 String display = entryDisplayName(entry);
                 String name = font.plainSubstrByWidth(display, budget);
-                graphics.drawString(font, name, textX, y + 4, MachineScreenStyle.TEXT_COLOR, false);
+                graphics.text(font, name, textX, y + 4, MachineScreenStyle.TEXT_COLOR, false);
                 // 名字后面缀上原始 ID：不同模组的方块重名很常见，光看名字分不出来。
                 // 但标签 / 通配符没有方块名，显示名就是条目原文，这时只画一次。
                 if (!display.equals(entry)) {
                     int idX = textX + font.width(name) + 4;
                     int idBudget = deleteX - 6 - idX;
                     if (idBudget > 12) {
-                        graphics.drawString(font, font.plainSubstrByWidth(entry, idBudget), idX, y + 4,
+                        graphics.text(font, font.plainSubstrByWidth(entry, idBudget), idX, y + 4,
                                 MachineScreenStyle.MUTED_TEXT_COLOR, false);
                     }
                 }
             } else {
                 // 语法合法但当前解析不到（未知方块 ID / 尚未加载的标签）标红提示。
-                graphics.drawString(font, font.plainSubstrByWidth(entry, budget), textX, y + 4,
+                graphics.text(font, font.plainSubstrByWidth(entry, budget), textX, y + 4,
                         MachineScreenStyle.ERROR_TEXT_COLOR, false);
             }
-            graphics.drawString(font, "x", deleteX, y + 4, MachineScreenStyle.ERROR_TEXT_COLOR, false);
+            graphics.text(font, "x", deleteX, y + 4, MachineScreenStyle.ERROR_TEXT_COLOR, false);
         }
     }
 
-    private void drawStatus(GuiGraphics graphics) {
+    private void drawStatus(GuiGraphicsExtractor graphics) {
         if (statusKey == null) {
             return;
         }
-        graphics.drawString(font, Component.translatable(statusKey), leftPos + CONTENT_LEFT,
+        graphics.text(font, Component.translatable(statusKey), leftPos + CONTENT_LEFT,
                 topPos + STATUS_Y, MachineScreenStyle.ERROR_TEXT_COLOR, false);
     }
 
-    private void renderHoverTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
+    private void renderHoverTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         double localX = mouseX - leftPos;
         double localY = mouseY - topPos;
 
@@ -581,7 +591,7 @@ public final class ChainGroupScreen extends AbstractContainerScreen<ChainGroupMe
             int index = groupScroll + groupRow;
             if (index < layout.chainGroups().size()
                     && localX >= GROUP_COLUMN_RIGHT - DROP_ZONE_SIZE) {
-                graphics.renderTooltip(font,
+                graphics.setTooltipForNextFrame(font,
                         Component.translatable("gui.useless_mod.chain_group.drop_hint"),
                         (int) mouseX, (int) mouseY);
                 return;
@@ -593,7 +603,7 @@ public final class ChainGroupScreen extends AbstractContainerScreen<ChainGroupMe
             List<String> entries = selectedEntries();
             int index = entryScroll + entryRow;
             if (index < entries.size()) {
-                graphics.renderTooltip(font, Component.literal(entries.get(index)),
+                graphics.setTooltipForNextFrame(font, Component.literal(entries.get(index)),
                         (int) mouseX, (int) mouseY);
             }
         }
@@ -607,10 +617,10 @@ public final class ChainGroupScreen extends AbstractContainerScreen<ChainGroupMe
      * <p>列表空态提示长于列宽，直接截断会丢失后半句语义，因此折行完整呈现。
      * 行距取字体行高加 1 像素，避免相邻两行贴连；不使用列表行高，否则行距过疏。</p>
      */
-    private void drawWrapped(GuiGraphics graphics, Component text, int x, int y, int width) {
+    private void drawWrapped(GuiGraphicsExtractor graphics, Component text, int x, int y, int width) {
         List<FormattedCharSequence> lines = font.split(text, width);
         for (int i = 0; i < lines.size(); i++) {
-            graphics.drawString(font, lines.get(i), x, y + i * (font.lineHeight + 1),
+            graphics.text(font, lines.get(i), x, y + i * (font.lineHeight + 1),
                     MachineScreenStyle.MUTED_TEXT_COLOR, false);
         }
     }
@@ -634,24 +644,23 @@ public final class ChainGroupScreen extends AbstractContainerScreen<ChainGroupMe
         if (entry.startsWith("#") || entry.indexOf('*') >= 0) {
             return null;
         }
-        ResourceLocation id = ResourceLocation.tryParse(entry);
+        Identifier id = Identifier.tryParse(entry);
         if (id == null || !BuiltInRegistries.BLOCK.containsKey(id)) {
             return null;
         }
-        Block block = BuiltInRegistries.BLOCK.get(id);
+        Block block = BuiltInRegistries.BLOCK.getValue(id);
         return block == Blocks.AIR ? null : block;
     }
 
     /** 条目当前能否解析到任何方块（精确 ID 查注册表，标签查标签集，通配符不判）。 */
     private static boolean isResolvable(String entry) {
         if (entry.startsWith("#")) {
-            ResourceLocation id = ResourceLocation.tryParse(entry.substring(1));
+            Identifier id = Identifier.tryParse(entry.substring(1));
             if (id == null) {
                 return false;
             }
-            return BuiltInRegistries.BLOCK.getTag(TagKey.create(Registries.BLOCK, id))
-                    .map(set -> set.size() > 0)
-                    .orElse(false);
+            return BuiltInRegistries.BLOCK.getTagOrEmpty(TagKey.create(Registries.BLOCK, id))
+                    .iterator().hasNext();
         }
         if (entry.indexOf('*') >= 0) {
             return true;

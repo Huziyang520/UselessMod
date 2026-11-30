@@ -15,11 +15,14 @@ import com.sorrowmist.useless.network.StaffLinkSyncPacket;
 import com.sorrowmist.useless.network.StaffLinkStressStatusPacket;
 import com.sorrowmist.useless.world.stafflink.StaffLinkNetwork;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.MouseButtonInfo;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
@@ -30,7 +33,6 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.Fluids;
-import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
 import net.neoforged.neoforge.fluids.FluidStack;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
@@ -131,7 +133,7 @@ public final class StaffLinkScreen extends AbstractContainerScreen<StaffLinkMenu
      * 下拉菜单的绘制 z。
      *
      * <p>GUI 的深度测试是开着的（{@code RenderType.GUI}、文字与 AE2 面板都走 LEQUAL），
-     * 而 {@link GuiGraphics} 给容器内容定的 z 依次是：槽位物品 150、堆叠数字 200、
+     * 而 {@link GuiGraphicsExtractor} 给容器内容定的 z 依次是：槽位物品 150、堆叠数字 200、
      * 手持拖动物品 232（其数字再 +200）。下拉若留在 z=0，就比这些内容全都远，
      * 片段会被深度测试直接丢掉 —— 光 {@code flush()} 只保证「后画」，救不回来，
      * 表现就是下拉被背包物品和栏位数字盖住。</p>
@@ -274,7 +276,7 @@ public final class StaffLinkScreen extends AbstractContainerScreen<StaffLinkMenu
     /**
      * 详细面板绘制 z：压过滤面板。
      *
-     * <p><b>⛔ 必须比 {@link #FILTER_PANEL_Z} 高 150 以上</b>：{@code GuiGraphics.renderItem}
+     * <p><b>⛔ 必须比 {@link #FILTER_PANEL_Z} 高 150 以上</b>：{@code GuiGraphicsExtractor.renderItem}
      * 内部会把物品再往前推 <b>150</b>（{@code pose.translate(x + 8, y + 8, 150 + …)}），
      * 所以过滤面板里画在 z=500 的物品实际落在 650 —— 详细面板的背景若只到 600，
      * 那些物品就会**穿透到详细面板之上**（用户实测：二级菜单的标记物品盖在三级菜单上）。
@@ -419,9 +421,7 @@ public final class StaffLinkScreen extends AbstractContainerScreen<StaffLinkMenu
     private int noticeTicks;
 
     public StaffLinkScreen(StaffLinkMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title);
-        imageWidth = PANEL_WIDTH;
-        imageHeight = PANEL_HEIGHT;
+        super(menu, inventory, title, PANEL_WIDTH, PANEL_HEIGHT);
         titleLabelX = 8;
         titleLabelY = 7;
         inventoryLabelX = 44;
@@ -983,11 +983,14 @@ public final class StaffLinkScreen extends AbstractContainerScreen<StaffLinkMenu
     }
 
     /** 详细面板里的点击：按钮 → 输入框 → A/B 槽 → 玩家背包 → 面板外吞掉。 */
-    private boolean handleDetailPanelClick(double mouseX, double mouseY, int button) {
-        if (detailCloseButton.mouseClicked(mouseX, mouseY, button)
-                || detailExcludeButton.mouseClicked(mouseX, mouseY, button)
-                || detailOutOpButton.mouseClicked(mouseX, mouseY, button)
-                || detailInOpButton.mouseClicked(mouseX, mouseY, button)) {
+    private boolean handleDetailPanelClick(MouseButtonEvent event, boolean doubleClick) {
+        double mouseX = event.x();
+        double mouseY = event.y();
+        int button = event.button();
+        if (detailCloseButton.mouseClicked(event, false)
+                || detailExcludeButton.mouseClicked(event, false)
+                || detailOutOpButton.mouseClicked(event, false)
+                || detailInOpButton.mouseClicked(event, false)) {
             return true;
         }
         if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
@@ -1021,7 +1024,7 @@ public final class StaffLinkScreen extends AbstractContainerScreen<StaffLinkMenu
         }
         // 玩家背包槽：面板开着时也允许正常「拿起 / 放下」——不然只能靠 JEI 拖。
         if (inventorySlotAt(mouseX, mouseY) != null) {
-            return super.mouseClicked(mouseX, mouseY, button);
+            return super.mouseClicked(event, doubleClick);
         }
         // 点在面板空白处：让输入框失焦，但不关面板。
         setFocused(null);
@@ -1046,7 +1049,8 @@ public final class StaffLinkScreen extends AbstractContainerScreen<StaffLinkMenu
             commitDetail();
         }
         setFocused(field);
-        field.mouseClicked(mouseX, mouseY, GLFW.GLFW_MOUSE_BUTTON_LEFT);
+        field.mouseClicked(new MouseButtonEvent(mouseX, mouseY,
+                new MouseButtonInfo(GLFW.GLFW_MOUSE_BUTTON_LEFT, 0)), false);
     }
 
     /** 当前在镜子里的第 index 格；越界或没有选中线路时回落到 {@link LinkFilterSlot#EMPTY}。 */
@@ -1420,7 +1424,7 @@ public final class StaffLinkScreen extends AbstractContainerScreen<StaffLinkMenu
     // ------------------------------------------------------------------ 绘制
 
     @Override
-    protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
+    public void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         MachineScreenStyle.drawPanel(graphics, leftPos, topPos, imageWidth, imageHeight);
         MachineScreenStyle.drawInset(graphics, leftPos + INSET_LEFT, topPos + 18,
                 leftPos + INSET_RIGHT, topPos + LIST_INSET_BOTTOM);
@@ -1442,7 +1446,7 @@ public final class StaffLinkScreen extends AbstractContainerScreen<StaffLinkMenu
      *
      * <p>面板上的一切都按<b>屏幕坐标</b>画——它跟主面板位置无关，直接居中于窗口。</p>
      */
-    private void renderFilterPanel(GuiGraphics graphics, int mouseX, int mouseY) {
+    private void renderFilterPanel(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         int panelX = filterPanelX();
         int panelY = filterPanelY();
         boolean active = menu.isFilterActive();
@@ -1451,16 +1455,15 @@ public final class StaffLinkScreen extends AbstractContainerScreen<StaffLinkMenu
 
         Component heading = Component.translatable("gui.useless_mod.wireless_logistics.filter_panel_title",
                 filterFilledCount());
-        graphics.drawString(font, heading, panelX + FILTER_PANEL_PAD, panelY + 6,
+        graphics.text(font, heading, panelX + FILTER_PANEL_PAD, panelY + 6,
                 MachineScreenStyle.TEXT_COLOR, false);
         // 面板只有 140 宽，标题 + 提示放不下一行，所以提示换到第二行（面板高度里已经留了位置）。
         Component hint = Component.translatable("gui.useless_mod.wireless_logistics.filter_panel_hint");
-        graphics.drawString(font, hint, panelX + FILTER_PANEL_PAD, panelY + 16,
+        graphics.text(font, hint, panelX + FILTER_PANEL_PAD, panelY + 16,
                 MachineScreenStyle.MUTED_TEXT_COLOR, false);
 
         // 面板切出来时底层 UI 已经被盖掉，所以要先把面板底子落地，
         // 免得下面 fill 出来的格子背景和先前那批混在一个缓冲里被重新排序。
-        graphics.flush();
 
         // 详细面板开着时它整片盖住了 18 格，网格不必再画（也省得物品的 z 偏移穿透上来）。
         if (!detailPanelOpen) {
@@ -1470,11 +1473,10 @@ public final class StaffLinkScreen extends AbstractContainerScreen<StaffLinkMenu
             renderFilterItems(graphics);
             // 角标（黑名单 / 有条件）画在物品之上，先入批再落地。
             renderFilterBadges(graphics);
-            graphics.flush();
         }
 
-        closeFilterButton.render(graphics, mouseX, mouseY, 0.0F);
-        clearFilterButton.render(graphics, mouseX, mouseY, 0.0F);
+        closeFilterButton.extractRenderState(graphics, mouseX, mouseY, 0.0F);
+        clearFilterButton.extractRenderState(graphics, mouseX, mouseY, 0.0F);
 
         // 面板自己的一套悬停提示；不走 super.render()，所以得单独调。
         // 详细面板开着时它整个压住了这两个按钮，按钮提示也别画（否则会浮在详细面板上）。
@@ -1485,7 +1487,7 @@ public final class StaffLinkScreen extends AbstractContainerScreen<StaffLinkMenu
     }
 
     /** 18 格的底板 + 有标记那一格的顶面高光 + 详细面板正在编辑的那一格描边。 */
-    private void renderFilterSlotBackgrounds(GuiGraphics graphics, int panelX, int panelY, boolean active) {
+    private void renderFilterSlotBackgrounds(GuiGraphicsExtractor graphics, int panelX, int panelY, boolean active) {
         int fill = active ? MachineScreenStyle.SLOT_COLOR : 0xFF777B8D;
         for (int index = 0; index < StaffLinkRoute.FILTER_LIMIT; index++) {
             int x = filterSlotScreenX(index);
@@ -1509,7 +1511,7 @@ public final class StaffLinkScreen extends AbstractContainerScreen<StaffLinkMenu
      *
      * <p>角标是必要的：格子本身只画标记，光看图标分不出「白名单」还是「黑名单」，也看不出有没有条件。</p>
      */
-    private void renderFilterBadges(GuiGraphics graphics) {
+    private void renderFilterBadges(GuiGraphicsExtractor graphics) {
         if (!menu.isFilterActive()) {
             return;
         }
@@ -1522,7 +1524,7 @@ public final class StaffLinkScreen extends AbstractContainerScreen<StaffLinkMenu
             int x = filterSlotScreenX(index);
             int y = filterSlotScreenY(index);
             if (slot.isExcluded()) {
-                graphics.drawString(font, "x", x + FILTER_SLOT_SIZE - 6, y - 1,
+                graphics.text(font, "x", x + FILTER_SLOT_SIZE - 6, y - 1,
                         MachineScreenStyle.ERROR_TEXT_COLOR, false);
             }
             if (slot.hasConditions()) {
@@ -1543,7 +1545,7 @@ public final class StaffLinkScreen extends AbstractContainerScreen<StaffLinkMenu
      * 玩家看不到任何「这一格能放」的反馈（功能其实是好的，只是看不见）。
      * 所以这里在面板同一层再画一遍。</p>
      */
-    private void renderFilterDragHover(GuiGraphics graphics, int mouseX, int mouseY) {
+    private void renderFilterDragHover(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         if (!jeiDragActive) {
             return;
         }
@@ -1583,7 +1585,7 @@ public final class StaffLinkScreen extends AbstractContainerScreen<StaffLinkMenu
     }
 
     /** 悬停面板底部两个按钮时的一句话说明。 */
-    private void renderFilterButtonTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
+    private void renderFilterButtonTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         String key;
         if (closeFilterButton.visible && closeFilterButton.isMouseOver(mouseX, mouseY)) {
             key = "filter_close_hint";
@@ -1592,15 +1594,15 @@ public final class StaffLinkScreen extends AbstractContainerScreen<StaffLinkMenu
         } else {
             return;
         }
-        graphics.renderTooltip(font,
+        graphics.setTooltipForNextFrame(font,
                 List.of(Component.translatable("gui.useless_mod.wireless_logistics." + key)),
                 Optional.empty(), mouseX, mouseY);
     }
 
     @Override
-    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
-        graphics.drawString(font, title, titleLabelX, titleLabelY, MachineScreenStyle.TEXT_COLOR, false);
-        graphics.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY,
+    public void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+        graphics.text(font, title, titleLabelX, titleLabelY, MachineScreenStyle.TEXT_COLOR, false);
+        graphics.text(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY,
                 MachineScreenStyle.TEXT_COLOR, false);
         renderNetworkLabel(graphics);
         renderAnchorList(graphics);
@@ -1617,7 +1619,7 @@ public final class StaffLinkScreen extends AbstractContainerScreen<StaffLinkMenu
      * <p>这条规则不看就完全看不出原因（线路是启用的、类型也对得上），所以必须在按钮那一行上方
      * 明说，否则玩家只会觉得「这机器坏了」。</p>
      */
-    private void renderAeWhitelistWarning(GuiGraphics graphics) {
+    private void renderAeWhitelistWarning(GuiGraphicsExtractor graphics) {
         StaffLinkRoute config = menu.getSelectedConfig();
         if (config == null) {
             return;
@@ -1628,22 +1630,22 @@ public final class StaffLinkScreen extends AbstractContainerScreen<StaffLinkMenu
         if (config.medium().isAe() && config.blocksAeSourceWithoutWhitelist()) {
             Component text = Component.translatable(
                     "gui.useless_mod.wireless_logistics.ae_whitelist_warning");
-            graphics.drawString(font, text, CONTENT_LEFT, FILTER_Y - 11,
+            graphics.text(font, text, CONTENT_LEFT, FILTER_Y - 11,
                     MachineScreenStyle.ERROR_TEXT_COLOR, false);
         }
     }
 
     /** 标题行右侧的一次性提示（复制/粘贴等）；{@link #NOTICE_TICKS} tick 后自己消失。 */
-    private void renderNotice(GuiGraphics graphics) {
+    private void renderNotice(GuiGraphicsExtractor graphics) {
         if (notice == null) {
             return;
         }
-        graphics.drawString(font, notice, CONTENT_RIGHT - font.width(notice), titleLabelY,
+        graphics.text(font, notice, CONTENT_RIGHT - font.width(notice), titleLabelY,
                 NOTICE_COLOR, false);
     }
 
     /** 批量编辑计数：多选非空时在按钮行上方右对齐提示选了几台。 */
-    private void renderSelectionCount(GuiGraphics graphics) {
+    private void renderSelectionCount(GuiGraphicsExtractor graphics) {
         int count = menu.getMultiSelection().size();
         if (count <= 0) {
             return;
@@ -1651,26 +1653,26 @@ public final class StaffLinkScreen extends AbstractContainerScreen<StaffLinkMenu
         Component text = Component.translatable(
                 "gui.useless_mod.wireless_logistics.multi_select_count", count);
         // 和 Req3 警告同一行：一个左对齐、一个右对齐，互不打架。
-        graphics.drawString(font, text, CONTENT_RIGHT - font.width(text), FILTER_Y - 11,
+        graphics.text(font, text, CONTENT_RIGHT - font.width(text), FILTER_Y - 11,
                 MULTI_SELECT_TEXT_COLOR, false);
     }
 
     /** 第一行右侧：「网络 2/3」，右对齐到面板右边。 */
-    private void renderNetworkLabel(GuiGraphics graphics) {
+    private void renderNetworkLabel(GuiGraphicsExtractor graphics) {
         int[] position = staffNetworkPosition();
         Component text = Component.translatable("gui.useless_mod.wireless_logistics.network_position",
                 position[0] + 1, position[1]);
-        graphics.drawString(font, text, CONTENT_RIGHT - font.width(text), NETWORK_ROW_Y + 3,
+        graphics.text(font, text, CONTENT_RIGHT - font.width(text), NETWORK_ROW_Y + 3,
                 MachineScreenStyle.MUTED_TEXT_COLOR, false);
     }
 
-    private void renderAnchorList(GuiGraphics graphics) {
+    private void renderAnchorList(GuiGraphicsExtractor graphics) {
         List<GlobalPos> anchors = visibleAnchors();
         if (anchors.isEmpty()) {
             Component hint = menu.getAnchors().isEmpty()
                     ? Component.translatable("gui.useless_mod.wireless_logistics.empty")
                     : Component.translatable("gui.useless_mod.wireless_logistics.search_no_match");
-            graphics.drawString(font, hint, CONTENT_LEFT + 2, LIST_FIRST_ROW_Y,
+            graphics.text(font, hint, CONTENT_LEFT + 2, LIST_FIRST_ROW_Y,
                     MachineScreenStyle.MUTED_TEXT_COLOR, false);
             return;
         }
@@ -1721,7 +1723,7 @@ public final class StaffLinkScreen extends AbstractContainerScreen<StaffLinkMenu
             } else {
                 glyphColor = 0xFF3B6EA5;
             }
-            graphics.drawString(font, glyph, LIST_GLYPH_X, y, glyphColor, false);
+            graphics.text(font, glyph, LIST_GLYPH_X, y, glyphColor, false);
 
             // 应力线路上行尾还要放一个「这一台自己」的应力量，名字预算里先给它留出位置。
             // 用紧凑写法（8.2k）—— 13px 高的行放不下长数字。
@@ -1740,22 +1742,22 @@ public final class StaffLinkScreen extends AbstractContainerScreen<StaffLinkMenu
                     CONTENT_WIDTH - LIST_TEXT_SHIFT - LIST_UNBIND_WIDTH - 16 - 8 - valueWidth
                             - font.width(coord));
             String name = font.plainSubstrByWidth(anchorDisplayName(anchor).getString(), nameBudget);
-            graphics.drawString(font, name, LIST_NAME_X, y, MachineScreenStyle.TEXT_COLOR, false);
-            graphics.drawString(font, coord, LIST_NAME_X + font.width(name) + 4, y,
+            graphics.text(font, name, LIST_NAME_X, y, MachineScreenStyle.TEXT_COLOR, false);
+            graphics.text(font, coord, LIST_NAME_X + font.width(name) + 4, y,
                     MachineScreenStyle.MUTED_TEXT_COLOR, false);
             if (stress != null) {
                 // 一行一台、各看各的：源看「这一台提供了多少」，目标看「这一台需要多少」。
                 // 整条线路的合计在配置区的状态行里，两处分工不同。
                 String value = formatStressCompact(stress.local().supplied());
-                graphics.drawString(font, value,
+                graphics.text(font, value,
                         CONTENT_RIGHT - LIST_UNBIND_WIDTH - 8 - 4 - font.width(value), y,
                         MachineScreenStyle.MUTED_TEXT_COLOR, false);
             }
             if (isMulti) {
-                graphics.drawString(font, "✓", CONTENT_RIGHT - LIST_UNBIND_WIDTH - 8, y,
+                graphics.text(font, "✓", CONTENT_RIGHT - LIST_UNBIND_WIDTH - 8, y,
                         MULTI_SELECT_TEXT_COLOR, false);
             }
-            graphics.drawString(font, "x", CONTENT_RIGHT - LIST_UNBIND_WIDTH + 3, y,
+            graphics.text(font, "x", CONTENT_RIGHT - LIST_UNBIND_WIDTH + 3, y,
                     MachineScreenStyle.ERROR_TEXT_COLOR, false);
         }
     }
@@ -1765,8 +1767,8 @@ public final class StaffLinkScreen extends AbstractContainerScreen<StaffLinkMenu
      *
      * <p>用 ▲ / ▼ 文字字形而不是自绘三角：默认字体带了 unicode 回退，行尾的批量 ✓ 就是这么画的。</p>
      */
-    private void drawMoveButton(GuiGraphics graphics, int x, int y, boolean up, boolean enabled) {
-        graphics.drawString(font, up ? "▲" : "▼", x, y,
+    private void drawMoveButton(GuiGraphicsExtractor graphics, int x, int y, boolean up, boolean enabled) {
+        graphics.text(font, up ? "▲" : "▼", x, y,
                 enabled ? MachineScreenStyle.TEXT_COLOR : MachineScreenStyle.MUTED_TEXT_COLOR, false);
     }
 
@@ -1882,14 +1884,14 @@ public final class StaffLinkScreen extends AbstractContainerScreen<StaffLinkMenu
         return override == null ? spec.hint() : override.hint();
     }
 
-    private void renderNumericLabels(GuiGraphics graphics) {
+    private void renderNumericLabels(GuiGraphicsExtractor graphics) {
         for (NumericSpec spec : numericFields) {
             if (!spec.field().visible) {
                 continue;
             }
             Component label = numericLabel(spec);
             int labelX = spec.field().getX() - leftPos - font.width(label) - 4;
-            graphics.drawString(font, label, labelX, ROW_FOURTH_Y + 4,
+            graphics.text(font, label, labelX, ROW_FOURTH_Y + 4,
                     MachineScreenStyle.MUTED_TEXT_COLOR, false);
             if (!spec.field().active) {
                 // 不生效的输入框压一层暗色，一眼能看出来它不可编辑。
@@ -1904,7 +1906,7 @@ public final class StaffLinkScreen extends AbstractContainerScreen<StaffLinkMenu
             Component direction = Component.translatable(
                     "gui.useless_mod.wireless_logistics.stress.direction_label");
             int labelX = stressDirectionButton.getX() - leftPos - font.width(direction) - 4;
-            graphics.drawString(font, direction, labelX, ROW_FOURTH_Y + 4,
+            graphics.text(font, direction, labelX, ROW_FOURTH_Y + 4,
                     MachineScreenStyle.MUTED_TEXT_COLOR, false);
         }
     }
@@ -1917,7 +1919,7 @@ public final class StaffLinkScreen extends AbstractContainerScreen<StaffLinkMenu
      *
      * <p>第二行只在出问题时才换成醒目的琥珀色：玩家最需要一眼看到的就是「为什么没转」。</p>
      */
-    private void renderStressStatus(GuiGraphics graphics) {
+    private void renderStressStatus(GuiGraphicsExtractor graphics) {
         StaffLinkRoute config = menu.getSelectedConfig();
         GlobalPos anchor = menu.getSelectedAnchor();
         if (config == null || anchor == null || config.medium().family() != ResourceFamily.STRESS) {
@@ -1929,7 +1931,7 @@ public final class StaffLinkScreen extends AbstractContainerScreen<StaffLinkMenu
             // 线路关着的时候服务端根本不会为它记状态（桥只跑已启用的线路），快照里自然没有它。
             // 这时补一句「已关闭」——否则玩家看到一片空白，很容易以为功能坏了。
             if (!config.enabled()) {
-                graphics.drawString(font, Component.translatable(
+                graphics.text(font, Component.translatable(
                                 "gui.useless_mod.wireless_logistics.stress.status",
                                 Component.translatable(
                                         "gui.useless_mod.wireless_logistics.stress.state.disabled")),
@@ -1948,12 +1950,12 @@ public final class StaffLinkScreen extends AbstractContainerScreen<StaffLinkMenu
                 formatStress(entry.local().supplied()),
                 formatStress(entry.line().supplied()),
                 formatStress(entry.line().extra()));
-        graphics.drawString(font, numbers, CONTENT_LEFT, STRESS_STATUS_Y,
+        graphics.text(font, numbers, CONTENT_LEFT, STRESS_STATUS_Y,
                 MachineScreenStyle.MUTED_TEXT_COLOR, false);
 
         Component state = Component.translatable("gui.useless_mod.wireless_logistics.stress.status",
                 stressStateName(entry.state()));
-        graphics.drawString(font, state, CONTENT_LEFT, STRESS_STATUS_Y + 9,
+        graphics.text(font, state, CONTENT_LEFT, STRESS_STATUS_Y + 9,
                 isStressWarning(entry.state()) ? STRESS_WARN_COLOR : MachineScreenStyle.MUTED_TEXT_COLOR, false);
     }
 
@@ -2005,16 +2007,16 @@ public final class StaffLinkScreen extends AbstractContainerScreen<StaffLinkMenu
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         if (filterPanelOpen) {
             // 先骨架渲染：super.render() 里除了底层界面，还负责触发 JEI 的
             // ContainerScreenEvent.Render.Background / Foreground —— JEI 的原料侧栏就在那两处画。
             // 之前这里直接 return，等于把 JEI 整个跳过，侧栏自然不显示（也没法往过滤格里拖）。
-            super.render(graphics, mouseX, mouseY, partialTick);
+            super.extractRenderState(graphics, mouseX, mouseY, partialTick);
             renderFilterOverlay(graphics, mouseX, mouseY);
             return;
         }
-        super.render(graphics, mouseX, mouseY, partialTick);
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
         // 过滤格住在覆盖层面板里，`filterSlotScreenX/Y` 给的是**屏幕坐标**，面板关着时那些
         // 坐标指向的是主界面别的控件。所以这里**不能**再画过滤格物品——否则关掉面板后，
         // 标记会孤零零地停在一级菜单的容器列表上（用户实测反馈过）。
@@ -2034,7 +2036,7 @@ public final class StaffLinkScreen extends AbstractContainerScreen<StaffLinkMenu
         renderNumericTooltip(graphics, mouseX, mouseY);
         renderNetworkTooltip(graphics, mouseX, mouseY);
         renderRouteTooltip(graphics, mouseX, mouseY);
-        renderTooltip(graphics, mouseX, mouseY);
+        extractTooltip(graphics, mouseX, mouseY);
     }
 
     /**
@@ -2058,31 +2060,29 @@ public final class StaffLinkScreen extends AbstractContainerScreen<StaffLinkMenu
      * 四块矩形与背包 / 侧栏的边界会露出一道道硬边，看着很乱（用户反馈「压暗层乱七八糟的」）。
      * 面板本身是 {@code drawPanel} 的不透明底，不压暗也照样能看清。</p>
      */
-    private void renderFilterOverlay(GuiGraphics graphics, int mouseX, int mouseY) {
+    private void renderFilterOverlay(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         // 底层已入批的内容先落地，之后画的面板才能稳定压在上面。
-        graphics.flush();
-        graphics.pose().pushPose();
-        graphics.pose().translate(0.0F, 0.0F, FILTER_PANEL_Z);
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(0.0F, 0.0F);
         renderFilterPanel(graphics, mouseX, mouseY);
-        graphics.pose().popPose();
+        graphics.pose().popMatrix();
         // 详细面板再抬一层 z，压过滤面板。
         if (detailPanelOpen) {
-            graphics.pose().pushPose();
-            graphics.pose().translate(0.0F, 0.0F, DETAIL_PANEL_Z);
+            graphics.pose().pushMatrix();
+            graphics.pose().translate(0.0F, 0.0F);
             renderDetailPanel(graphics, mouseX, mouseY);
-            graphics.pose().popPose();
+            graphics.pose().popMatrix();
         }
         // 收尾再 flush 一次，保证面板立刻定型，不会被本帧后面的内容盖掉。
-        graphics.flush();
         // 背包槽的悬停提示：它本来由 super.render() 画，但那时还没画面板，会被盖住。
         // 面板开着时从背包取物品是常规操作，提示必须在最上面重画一遍。
         if (inventorySlotAt(mouseX, mouseY) != null) {
-            super.renderTooltip(graphics, mouseX, mouseY);
+            super.extractTooltip(graphics, mouseX, mouseY);
         }
         // 一次性提示（比如「模式非法」）本来画在主界面标题行，被面板整个盖住了 —— 面板开着时
         // 在这里再画一遍，否则玩家完全看不到反馈，只会觉得「输入了没反应 / 存不上」。
         if (notice != null) {
-            graphics.drawString(font, notice, (width - font.width(notice)) / 2, 6, NOTICE_COLOR, true);
+            graphics.text(font, notice, (width - font.width(notice)) / 2, 6, NOTICE_COLOR, true);
         }
         // 光标上拿着的物品同理：vanilla 只在 super.render() 里画它（z 也低于面板），
         // 从背包拿起物品来标记时会被面板整个盖住、看不见手上是什么。这里抬到最上面重画。
@@ -2090,18 +2090,18 @@ public final class StaffLinkScreen extends AbstractContainerScreen<StaffLinkMenu
     }
 
     /** 把「光标上拿着的物品」画在覆盖层最上面（含堆叠数字）。 */
-    private void renderCarriedItem(GuiGraphics graphics, int mouseX, int mouseY) {
+    private void renderCarriedItem(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         ItemStack carried = menu.getCarried();
         if (carried.isEmpty()) {
             return;
         }
         int x = mouseX - 8;
         int y = mouseY - 8;
-        graphics.pose().pushPose();
-        graphics.pose().translate(0.0F, 0.0F, CARRIED_ITEM_Z);
-        graphics.renderItem(carried, x, y);
-        graphics.renderItemDecorations(font, carried, x, y);
-        graphics.pose().popPose();
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(0.0F, 0.0F);
+        graphics.item(carried, x, y);
+        graphics.itemDecorations(font, carried, x, y);
+        graphics.pose().popMatrix();
     }
 
     /**
@@ -2110,23 +2110,23 @@ public final class StaffLinkScreen extends AbstractContainerScreen<StaffLinkMenu
      * <p>跟过滤面板同一套约定：底板不透明、控件手动 render（它们只进了 children，
      * 进 renderables 会被 {@code super.render()} 画到下面去）。</p>
      */
-    private void renderDetailPanel(GuiGraphics graphics, int mouseX, int mouseY) {
+    private void renderDetailPanel(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         int panelX = detailPanelX();
         int panelY = detailPanelY();
         MachineScreenStyle.drawPanel(graphics, panelX, panelY, DETAIL_PANEL_WIDTH, DETAIL_PANEL_HEIGHT);
 
         LinkFilterSlot slot = currentFilterSlot(detailIndex);
-        graphics.drawString(font, Component.translatable(
+        graphics.text(font, Component.translatable(
                         "gui.useless_mod.wireless_logistics.filter_slot_title", detailIndex + 1),
                 panelX + DETAIL_PANEL_PAD, panelY + DETAIL_TITLE_Y,
                 MachineScreenStyle.TEXT_COLOR, false);
 
         // 输出端 / 输入端 标签
-        graphics.drawString(font, Component.translatable(
+        graphics.text(font, Component.translatable(
                         "gui.useless_mod.wireless_logistics.filter_cond_out_label"),
                 panelX + DETAIL_LABEL_X, panelY + DETAIL_OUT_ROW_Y + 5,
                 MachineScreenStyle.MUTED_TEXT_COLOR, false);
-        graphics.drawString(font, Component.translatable(
+        graphics.text(font, Component.translatable(
                         "gui.useless_mod.wireless_logistics.filter_cond_in_label"),
                 panelX + DETAIL_LABEL_X, panelY + DETAIL_IN_ROW_Y + 5,
                 MachineScreenStyle.MUTED_TEXT_COLOR, false);
@@ -2139,29 +2139,27 @@ public final class StaffLinkScreen extends AbstractContainerScreen<StaffLinkMenu
                     MachineScreenStyle.SLOT_COLOR);
             graphics.fill(x, y, x + DETAIL_SLOT_SIZE, y + 1, MachineScreenStyle.SLOT_SHADOW_COLOR);
         }
-        graphics.flush();
 
         // A 槽内容 + 两个 B 槽内容
         renderDetailMarker(graphics, detailSlotScreenX(0), detailSlotScreenY(0), slot);
         renderDetailControl(graphics, detailSlotScreenX(1), detailSlotScreenY(1), slot.outCond());
         renderDetailControl(graphics, detailSlotScreenX(2), detailSlotScreenY(2), slot.inCond());
-        graphics.flush();
 
         // 控件手动 render（覆盖层阶段不在 super.render() 的渲染序列里）
-        detailPatternField.render(graphics, mouseX, mouseY, 0.0F);
-        detailOutValueField.render(graphics, mouseX, mouseY, 0.0F);
-        detailInValueField.render(graphics, mouseX, mouseY, 0.0F);
-        detailExcludeButton.render(graphics, mouseX, mouseY, 0.0F);
-        detailOutOpButton.render(graphics, mouseX, mouseY, 0.0F);
-        detailInOpButton.render(graphics, mouseX, mouseY, 0.0F);
-        detailCloseButton.render(graphics, mouseX, mouseY, 0.0F);
+        detailPatternField.extractRenderState(graphics, mouseX, mouseY, 0.0F);
+        detailOutValueField.extractRenderState(graphics, mouseX, mouseY, 0.0F);
+        detailInValueField.extractRenderState(graphics, mouseX, mouseY, 0.0F);
+        detailExcludeButton.extractRenderState(graphics, mouseX, mouseY, 0.0F);
+        detailOutOpButton.extractRenderState(graphics, mouseX, mouseY, 0.0F);
+        detailInOpButton.extractRenderState(graphics, mouseX, mouseY, 0.0F);
+        detailCloseButton.extractRenderState(graphics, mouseX, mouseY, 0.0F);
 
         // 面板自己的一套悬停提示
         renderDetailTooltip(graphics, mouseX, mouseY);
     }
 
     /** A 标记槽的内容：模式字形 / 流体贴图 / 物品图标。 */
-    private void renderDetailMarker(GuiGraphics graphics, int x, int y, LinkFilterSlot slot) {
+    private void renderDetailMarker(GuiGraphicsExtractor graphics, int x, int y, LinkFilterSlot slot) {
         if (slot.isEmpty()) {
             return;
         }
@@ -2170,28 +2168,28 @@ public final class StaffLinkScreen extends AbstractContainerScreen<StaffLinkMenu
         } else if (slot.isFluid()) {
             renderFluidMarker(graphics, x, y, slot.fluid());
         } else {
-            graphics.renderItem(slot.item(), x, y);
+            graphics.item(slot.item(), x, y);
         }
     }
 
     /** B 控制材料槽的内容：留空画「自身」，否则画物品 / 流体。 */
-    private void renderDetailControl(GuiGraphics graphics, int x, int y, LinkFilterCondition cond) {
+    private void renderDetailControl(GuiGraphicsExtractor graphics, int x, int y, LinkFilterCondition cond) {
         if (cond.isOff()) {
             return;
         }
         if (cond.isSelf()) {
-            graphics.drawString(font, Component.translatable(
+            graphics.text(font, Component.translatable(
                             "gui.useless_mod.wireless_logistics.filter_cond_self"),
                     x, y + 5, MachineScreenStyle.MUTED_TEXT_COLOR, false);
         } else if (cond.isFluidControl()) {
             renderFluidMarker(graphics, x, y, cond.fluid());
         } else if (cond.isItemControl()) {
-            graphics.renderItem(cond.item(), x, y);
+            graphics.item(cond.item(), x, y);
         }
     }
 
     /** 详细面板的悬停提示：三个槽位 + 模式框 + 两个按钮。 */
-    private void renderDetailTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
+    private void renderDetailTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         List<Component> lines = null;
         if (inDetailSlot(mouseX, mouseY, 0)) {
             lines = List.of(Component.translatable(
@@ -2210,7 +2208,7 @@ public final class StaffLinkScreen extends AbstractContainerScreen<StaffLinkMenu
                     "gui.useless_mod.wireless_logistics.filter_exclude_hint"));
         }
         if (lines != null) {
-            graphics.renderTooltip(font, lines, Optional.empty(), mouseX, mouseY);
+            graphics.setTooltipForNextFrame(font, lines, Optional.empty(), mouseX, mouseY);
         }
     }
 
@@ -2233,7 +2231,7 @@ public final class StaffLinkScreen extends AbstractContainerScreen<StaffLinkMenu
      * <p>铺在按钮正下方，选项来自 {@link LinkMedium#supported()}：装了化学品 / 魔源 / 通量之后
      * 类型能到十种，一路轮换过去太费手，直接列出来点。</p>
      */
-    private void renderMediumMenu(GuiGraphics graphics, int mouseX, int mouseY) {
+    private void renderMediumMenu(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         if (mediumOptions.isEmpty()) {
             return;
         }
@@ -2242,18 +2240,17 @@ public final class StaffLinkScreen extends AbstractContainerScreen<StaffLinkMenu
 
         // 先把此前攒下的批处理内容落地。
         //
-        // GuiGraphics 是「按图层批处理、最后统一提交」的，不是按调用顺序即时绘制：
+        // GuiGraphicsExtractor 是「按图层批处理、最后统一提交」的，不是按调用顺序即时绘制：
         // 背包槽位、标签、输入框都在 super.render() 里进了同一批，即便我们在它之后才画，
         // 提交时仍会按图层顺序排到弹出层前面（表现就是物品和输入框盖在下拉菜单上）。
         // 先 flush 一次把它们定型，弹出层随后单独成一批。
-        graphics.flush();
 
         // 再整体抬 z。flush() 只解决「谁后画」，解决不了深度测试：
-        // 槽位物品画在 z=150、堆叠数字画在 z=200（见 GuiGraphics#renderItem 与
+        // 槽位物品画在 z=150、堆叠数字画在 z=200（见 GuiGraphicsExtractor#renderItem 与
         // #renderItemDecorations），下拉留在 z=0 会比它们都远，片段照样被丢掉。
         // 两者都要做：先 flush 定序，再抬 z 让深度测试放行。
-        graphics.pose().pushPose();
-        graphics.pose().translate(0.0F, 0.0F, MEDIUM_MENU_Z);
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(0.0F, 0.0F);
         MachineScreenStyle.drawPanel(graphics, x, y, MEDIUM_MENU_WIDTH,
                 mediumOptions.size() * MEDIUM_MENU_ROW_HEIGHT);
 
@@ -2271,14 +2268,13 @@ public final class StaffLinkScreen extends AbstractContainerScreen<StaffLinkMenu
                         rowY + MEDIUM_MENU_ROW_HEIGHT, MachineScreenStyle.SLOT_COLOR);
             }
             Component text = option.displayName();
-            graphics.drawString(font, text, x + (MEDIUM_MENU_WIDTH - font.width(text)) / 2,
+            graphics.text(font, text, x + (MEDIUM_MENU_WIDTH - font.width(text)) / 2,
                     rowY + 3,
                     option == current ? MachineScreenStyle.TEXT_COLOR : MachineScreenStyle.SUBTLE_TEXT_COLOR,
                     false);
         }
-        graphics.pose().popPose();
+        graphics.pose().popMatrix();
         // 再落一次地，让弹出层立刻定型——否则本帧后面还有内容入批时会重新排到它前面。
-        graphics.flush();
     }
 
     /** 命中的下拉项下标；没命中返回 -1。 */
@@ -2292,21 +2288,21 @@ public final class StaffLinkScreen extends AbstractContainerScreen<StaffLinkMenu
     }
 
     /** 悬停线路按钮行时说明 Ctrl+C / Ctrl+V 能整条复制粘贴配置——否则这个快捷键没人发现得了。 */
-    private void renderRouteTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
+    private void renderRouteTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         double localX = mouseX - leftPos;
         double localY = mouseY - topPos;
         if (localY < ROUTE_ROW_Y || localY > ROUTE_ROW_Y + ROW_HEIGHT
                 || localX < CONTENT_LEFT || localX > CONTENT_RIGHT) {
             return;
         }
-        graphics.renderTooltip(font,
+        graphics.setTooltipForNextFrame(font,
                 List.of(Component.translatable(
                         "gui.useless_mod.wireless_logistics.config_copy_hint",
                         menu.getSelectedRoute())),
                 Optional.empty(), mouseX, mouseY);
     }
 
-    private void renderFilterItems(GuiGraphics graphics) {
+    private void renderFilterItems(GuiGraphicsExtractor graphics) {
         if (!menu.isFilterActive()) {
             return;
         }
@@ -2324,7 +2320,7 @@ public final class StaffLinkScreen extends AbstractContainerScreen<StaffLinkMenu
                 renderFluidMarker(graphics, x, y, slot.fluid());
             } else {
                 // 槽位 18×18 就是原版槽位大小，物品正好填满、不用内缩。
-                graphics.renderItem(slot.item(), x, y);
+                graphics.item(slot.item(), x, y);
             }
         }
     }
@@ -2338,7 +2334,7 @@ public final class StaffLinkScreen extends AbstractContainerScreen<StaffLinkMenu
      * <p>标签<b>没被任何物品使用</b>时用错误色画：这是最常见的写法错误（少打一个 {@code s}、
      * 忘了 {@code c:} 前缀），不管的话过滤器会静默失效——什么都不搬，而玩家看不出为什么。</p>
      */
-    private void renderPatternMarker(GuiGraphics graphics, int x, int y, LinkFilterSlot slot) {
+    private void renderPatternMarker(GuiGraphicsExtractor graphics, int x, int y, LinkFilterSlot slot) {
         String text = slot.pattern();
         if (text == null) {
             return;
@@ -2349,11 +2345,11 @@ public final class StaffLinkScreen extends AbstractContainerScreen<StaffLinkMenu
                 : MachineScreenStyle.TEXT_COLOR;
         String glyph = parsed != null && parsed.isTag() ? "#" : "*";
         // 槽位只有 16px：字形贴左上、尾巴压在下面一行（字号不缩，16px 高度塞得下两行 9px 的字体）。
-        graphics.drawString(font, glyph, x + 1, y + 1, color, false);
+        graphics.text(font, glyph, x + 1, y + 1, color, false);
         // 井号右侧再点一下模式里的关键字，不然一堆格子全是「#」根本分不出哪个是哪个。
         String tail = patternTail(text);
         if (!tail.isEmpty()) {
-            graphics.drawString(font, tail, x, y + 8, color, false);
+            graphics.text(font, tail, x, y + 8, color, false);
         }
     }
 
@@ -2379,28 +2375,16 @@ public final class StaffLinkScreen extends AbstractContainerScreen<StaffLinkMenu
      * <p>刻意不画桶。槽里标记的就是这种流体，画个桶会让玩家以为过滤的是「水桶这个物品」——
      * 那正是这次要修掉的混淆。</p>
      */
-    private void renderFluidMarker(GuiGraphics graphics, int x, int y, FluidStack fluid) {
+    private void renderFluidMarker(GuiGraphicsExtractor graphics, int x, int y, FluidStack fluid) {
         if (fluid.isEmpty() || fluid.getFluid() == Fluids.EMPTY || minecraft == null) {
             return;
         }
-        IClientFluidTypeExtensions extensions = IClientFluidTypeExtensions.of(fluid.getFluid());
-        TextureAtlasSprite sprite = minecraft.getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
-                .apply(extensions.getStillTexture(fluid));
-
-        int tint = extensions.getTintColor(fluid);
-        float alpha = ((tint >> 24) & 0xFF) / 255.0F;
-        graphics.setColor(
-                ((tint >> 16) & 0xFF) / 255.0F,
-                ((tint >> 8) & 0xFF) / 255.0F,
-                (tint & 0xFF) / 255.0F,
-                alpha == 0.0F ? 1.0F : alpha);
         // 流体贴图是 16×16，槽位也是 16×16，直接铺满。
-        graphics.blit(x, y, 0, 16, 16, sprite);
-        graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+        FluidGuiRenderer.drawStill(graphics, RenderPipelines.GUI_TEXTURED, fluid, x, y, 16, 16);
     }
 
     /** 悬停锚点行时给出「维度 + 坐标」的完整信息，方便确认改名的到底是哪一个。 */
-    private void renderAnchorTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
+    private void renderAnchorTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         int row = anchorRowAt(mouseX - leftPos, mouseY - topPos);
         if (row < 0) {
             return;
@@ -2414,7 +2398,7 @@ public final class StaffLinkScreen extends AbstractContainerScreen<StaffLinkMenu
         List<Component> lines = new ArrayList<>(4);
         lines.add(anchorDisplayName(anchor));
         lines.add(Component.literal(
-                anchor.dimension().location() + " " + anchor.pos().toShortString()));
+                anchor.dimension().identifier() + " " + anchor.pos().toShortString()));
         lines.add(Component.translatable("gui.useless_mod.wireless_logistics.highlight_hint"));
         lines.add(Component.translatable("gui.useless_mod.wireless_logistics.multi_select_hint"));
         lines.add(Component.translatable("gui.useless_mod.wireless_logistics.anchor_order_hint"));
@@ -2422,11 +2406,11 @@ public final class StaffLinkScreen extends AbstractContainerScreen<StaffLinkMenu
             lines.add(Component.translatable(
                     "gui.useless_mod.wireless_logistics.multi_select_active"));
         }
-        graphics.renderTooltip(font, lines, Optional.empty(), mouseX, mouseY);
+        graphics.setTooltipForNextFrame(font, lines, Optional.empty(), mouseX, mouseY);
     }
 
     /** 过滤器槽的说明：标记的是资源本身（流体就是流体、物品就是物品），得讲清楚。 */
-    private void renderFilterTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
+    private void renderFilterTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         // 详细面板开着时它压在最上面，格子提示会被它盖掉一半（玩家实测反馈）。
         // 这时候由详细面板自己出提示，格子提示整个不画。
         if (!filterPanelOpen || detailPanelOpen || !menu.isFilterActive()) {
@@ -2469,7 +2453,7 @@ public final class StaffLinkScreen extends AbstractContainerScreen<StaffLinkMenu
         appendConditionLines(lines, marker);
         lines.add(Component.translatable("gui.useless_mod.wireless_logistics.filter_hint"));
         lines.add(Component.translatable("gui.useless_mod.wireless_logistics.filter_detail_hint"));
-        graphics.renderTooltip(font, lines, Optional.empty(), mouseX, mouseY);
+        graphics.setTooltipForNextFrame(font, lines, Optional.empty(), mouseX, mouseY);
     }
 
     /**
@@ -2510,7 +2494,7 @@ public final class StaffLinkScreen extends AbstractContainerScreen<StaffLinkMenu
      * <p>顺带讲清归属：网络挂在玩家（组队后是队伍）名下，和手上这把杖无关。玩家最容易
      * 误解的就是「换把杖、把杖放进箱子，网络还在不在」。</p>
      */
-    private void renderNetworkTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
+    private void renderNetworkTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         double localX = mouseX - leftPos;
         double localY = mouseY - topPos;
         if (localY < NETWORK_ROW_Y || localY > NETWORK_ROW_Y + SMALL_FIELD_HEIGHT) {
@@ -2522,7 +2506,7 @@ public final class StaffLinkScreen extends AbstractContainerScreen<StaffLinkMenu
         if (!overField && !overPrev && !overNext) {
             return;
         }
-        graphics.renderTooltip(font, List.of(
+        graphics.setTooltipForNextFrame(font, List.of(
                         Component.translatable(overField
                                 ? "gui.useless_mod.wireless_logistics.network_name_hint"
                                 : "gui.useless_mod.wireless_logistics.network_switch_hint"),
@@ -2531,7 +2515,7 @@ public final class StaffLinkScreen extends AbstractContainerScreen<StaffLinkMenu
     }
 
     /** 悬停数值框时给出完整含义与可填范围（英文标签是短名，靠这里补全）。 */
-    private void renderNumericTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
+    private void renderNumericTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         for (NumericSpec spec : numericFields) {
             if (!spec.field().visible || !spec.field().isMouseOver(mouseX, mouseY)) {
                 continue;
@@ -2555,12 +2539,12 @@ public final class StaffLinkScreen extends AbstractContainerScreen<StaffLinkMenu
                         : Component.translatable("gui.useless_mod.wireless_logistics.range",
                                 spec.min(), spec.max()));
             }
-            graphics.renderTooltip(font, lines, Optional.empty(), mouseX, mouseY);
+            graphics.setTooltipForNextFrame(font, lines, Optional.empty(), mouseX, mouseY);
             return;
         }
     }
 
-    private static void outline(GuiGraphics graphics, int x, int y, int width, int height, int color) {
+    private static void outline(GuiGraphicsExtractor graphics, int x, int y, int width, int height, int color) {
         graphics.fill(x, y, x + width, y + 1, color);
         graphics.fill(x, y + height - 1, x + width, y + height, color);
         graphics.fill(x, y, x + 1, y + height, color);
@@ -2570,7 +2554,10 @@ public final class StaffLinkScreen extends AbstractContainerScreen<StaffLinkMenu
     // ------------------------------------------------------------------ 交互
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+    public boolean keyPressed(KeyEvent event) {
+        int keyCode = event.key();
+        int scanCode = event.scancode();
+        int modifiers = event.modifiers();
         if (keyCode == GLFW.GLFW_KEY_ESCAPE && detailPanelOpen) {
             // ESC 逐层退：先关详细面板，再关过滤面板，最后才是整个界面。
             // 强关（ESC 是「退出」语义，模式非法也走人，提示已经弹过了）。
@@ -2598,7 +2585,7 @@ public final class StaffLinkScreen extends AbstractContainerScreen<StaffLinkMenu
         if (keyCode != GLFW.GLFW_KEY_ESCAPE) {
             for (EditBox field : fields()) {
                 if (field.isFocused()
-                        && (field.keyPressed(keyCode, scanCode, modifiers) || field.canConsumeInput())) {
+                        && (field.keyPressed(event) || field.canConsumeInput())) {
                     // 有输入框聚焦时 Ctrl+C/V 是「复制/粘贴文本」，轮不到配置剪贴板。
                     return true;
                 }
@@ -2609,7 +2596,7 @@ public final class StaffLinkScreen extends AbstractContainerScreen<StaffLinkMenu
             return true;
         }
         // 到这儿说明没有输入框在抢按键，Ctrl+C / Ctrl+V 才归配置剪贴板。
-        if (Screen.hasControlDown()) {
+        if (KeyModifiers.hasControlDown()) {
             if (keyCode == GLFW.GLFW_KEY_C) {
                 copyConfig();
                 return true;
@@ -2619,7 +2606,7 @@ public final class StaffLinkScreen extends AbstractContainerScreen<StaffLinkMenu
                 return true;
             }
         }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return super.keyPressed(event);
     }
 
     /**
@@ -2703,10 +2690,13 @@ public final class StaffLinkScreen extends AbstractContainerScreen<StaffLinkMenu
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double mouseX = event.x();
+        double mouseY = event.y();
+        int button = event.button();
         // 面板占满整个窗口，打开时它最优先：底层界面一个控件也不该收到这一下。
         if (filterPanelOpen) {
-            return handleFilterPanelClick(mouseX, mouseY, button);
+            return handleFilterPanelClick(event, doubleClick);
         }
 
         double localX = mouseX - leftPos;
@@ -2743,9 +2733,9 @@ public final class StaffLinkScreen extends AbstractContainerScreen<StaffLinkMenu
                 if (localX >= CONTENT_RIGHT - LIST_UNBIND_WIDTH) {
                     menu.detach(anchor);
                     clampScroll();
-                } else if (Screen.hasShiftDown() && lastClickedAnchor != null) {
+                } else if (KeyModifiers.hasShiftDown() && lastClickedAnchor != null) {
                     selectRange(anchor);
-                } else if (Screen.hasControlDown()) {
+                } else if (KeyModifiers.hasControlDown()) {
                     // Ctrl + 点击：把这一台加进 / 移出批量编辑的集合。
                     menu.toggleMultiSelection(anchor);
                     menu.setSelection(anchor, menu.getSelectedRoute());
@@ -2766,7 +2756,7 @@ public final class StaffLinkScreen extends AbstractContainerScreen<StaffLinkMenu
         if (!isOverAnyField(mouseX, mouseY) && anyFieldFocused()) {
             applyEdits();
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(event, doubleClick);
     }
 
     /**
@@ -2775,19 +2765,22 @@ public final class StaffLinkScreen extends AbstractContainerScreen<StaffLinkMenu
      * <p>顺序有讲究：先给详细面板（它压在最上面），再给过滤面板的两个按钮（它们只进了 children，
      * 得手动转发），然后是玩家背包槽（要能从这里取物品来标记），最后才是 18 格。</p>
      */
-    private boolean handleFilterPanelClick(double mouseX, double mouseY, int button) {
+    private boolean handleFilterPanelClick(MouseButtonEvent event, boolean doubleClick) {
+        double mouseX = event.x();
+        double mouseY = event.y();
+        int button = event.button();
         if (detailPanelOpen) {
-            return handleDetailPanelClick(mouseX, mouseY, button);
+            return handleDetailPanelClick(event, doubleClick);
         }
-        if (closeFilterButton.mouseClicked(mouseX, mouseY, button)
-                || clearFilterButton.mouseClicked(mouseX, mouseY, button)) {
+        if (closeFilterButton.mouseClicked(event, false)
+                || clearFilterButton.mouseClicked(event, false)) {
             return true;
         }
 
         // 玩家背包槽：面板开着时也允许正常「拿起 / 放下」——不然只能靠 JEI 拖，或者先把物品
         // 拿在手上再开面板。转发给框架走标准的槽位点击（拾取到手、放下、右键分半等）。
         if (inventorySlotAt(mouseX, mouseY) != null) {
-            return super.mouseClicked(mouseX, mouseY, button);
+            return super.mouseClicked(event, doubleClick);
         }
 
         int filterIndex = filterSlotAt(mouseX, mouseY);
@@ -2890,20 +2883,26 @@ public final class StaffLinkScreen extends AbstractContainerScreen<StaffLinkMenu
     }
 
     @Override
-    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+    public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
+        double mouseX = event.x();
+        double mouseY = event.y();
+        int button = event.button();
         // 面板开着时框选文本全靠这里：跳过 super，就得自己转发，否则框里的选区永远拖不出来。
         if (filterPanelOpen) {
             EditBox focused = focusedField();
             if (focused != null && focused.canConsumeInput()) {
-                return focused.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+                return focused.mouseDragged(event, dragX, dragY);
             }
             return true;
         }
-        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+        return super.mouseDragged(event, dragX, dragY);
     }
 
     @Override
-    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+    public boolean mouseReleased(MouseButtonEvent event) {
+        double mouseX = event.x();
+        double mouseY = event.y();
+        int button = event.button();
         // 面板按钮只进了 children，事件得手动转发，不然按下去会一直停在「按下」的视觉状态。
         if (closeFilterButton != null) {
             closeFilterButton.releaseVisualState();
@@ -2916,7 +2915,7 @@ public final class StaffLinkScreen extends AbstractContainerScreen<StaffLinkMenu
             // 否则拖了一半的文本选区不会收尾。
             EditBox focused = focusedField();
             if (filterPanelOpen && focused != null) {
-                focused.mouseReleased(mouseX, mouseY, button);
+                focused.mouseReleased(event);
             }
         }
         flowButton.releaseVisualState();
@@ -2933,7 +2932,7 @@ public final class StaffLinkScreen extends AbstractContainerScreen<StaffLinkMenu
         for (PressableAE2Button routeButton : routeButtons) {
             routeButton.releaseVisualState();
         }
-        return super.mouseReleased(mouseX, mouseY, button);
+        return super.mouseReleased(event);
     }
 
     @Override

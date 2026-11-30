@@ -10,7 +10,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -31,7 +31,7 @@ import java.util.UUID;
 public record StaffLinkCyclePacket(int delta) implements CustomPacketPayload {
 
     public static final Type<StaffLinkCyclePacket> TYPE = new Type<>(
-            ResourceLocation.fromNamespaceAndPath(UselessMod.MODID, "staff_link_cycle"));
+            Identifier.fromNamespaceAndPath(UselessMod.MODID, "staff_link_cycle"));
     public static final StreamCodec<RegistryFriendlyByteBuf, StaffLinkCyclePacket> STREAM_CODEC =
             StreamCodec.of(
                     (buffer, packet) -> buffer.writeVarInt(packet.delta()),
@@ -56,16 +56,16 @@ public record StaffLinkCyclePacket(int delta) implements CustomPacketPayload {
             }
 
             // 先并一次队，免得刚组队时这里先给他新建一张空网络（看着像配置全丢了）。
-            StaffLinkManager.mergePersonalIntoTeam(player.server, player);
+            StaffLinkManager.mergePersonalIntoTeam(player.level().getServer(), player);
             UUID ownerId = StaffLinkManager.ownerIdOf(player);
-            if (!StaffLinkManager.cycleActive(player.server, ownerId, packet.delta())) {
+            if (!StaffLinkManager.cycleActive(player.level().getServer(), ownerId, packet.delta())) {
                 return;
             }
 
-            List<UUID> ids = StaffLinkManager.networkIds(player.server, ownerId);
-            int index = Math.floorMod(StaffLinkManager.activeIndex(player.server, ownerId),
+            List<UUID> ids = StaffLinkManager.networkIds(player.level().getServer(), ownerId);
+            int index = Math.floorMod(StaffLinkManager.activeIndex(player.level().getServer(), ownerId),
                     Math.max(1, ids.size()));
-            StaffLinkNetwork network = StaffLinkManager.activeNetwork(player.server, ownerId);
+            StaffLinkNetwork network = StaffLinkManager.activeNetwork(player.level().getServer(), ownerId);
             if (network != null) {
                 // 界面开着时要跟着换一张网络，否则后续的编辑还是打到旧网络上。
                 // 服务端菜单也必须换：所有编辑包都按菜单里的 networkId 寻址。
@@ -73,9 +73,9 @@ public record StaffLinkCyclePacket(int delta) implements CustomPacketPayload {
                     menu.setNetworkId(network.id());
                 }
                 PacketDistributor.sendToPlayer(player,
-                        StaffLinkSyncPacket.of(player.server, ownerId, network));
+                        StaffLinkSyncPacket.of(player.level().getServer(), ownerId, network));
             }
-            player.displayClientMessage(Component.translatable(
+            player.sendSystemMessage(Component.translatable(
                     "gui.useless_mod.wireless_logistics.network_switched",
                     index + 1, ids.size(), displayName(network)), true);
         });

@@ -7,7 +7,7 @@ import com.sorrowmist.useless.content.recipe.AdvancedAlloyFurnaceRecipe;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.LongSizedFluidIngredient;
 import com.sorrowmist.useless.content.recipe.RecipeSourceIds;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -45,7 +45,7 @@ public final class LatexProcessingUnitRecipeAdapter
     @Override
     public List<RecipeHolder<IndustrialForegoingSyntheticRecipe>> getGeneratedRecipes(Level level) {
         if (level == null) return List.of();
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(
+        Identifier id = Identifier.fromNamespaceAndPath(
                 RecipeSourceIds.INDUSTRIAL_FOREGOING, "latex_processing_unit");
         AdvancedAlloyFurnaceRecipe recipe = new AdvancedAlloyFurnaceRecipe(
                 id, List.of(), List.of(
@@ -58,7 +58,7 @@ public final class LatexProcessingUnitRecipeAdapter
                         LatexProcessingUnitConfig.powerPerTick,
                         LatexProcessingUnitConfig.maxProgress),
                 IndustrialForegoingRecipeAdapterUtils.positive(LatexProcessingUnitConfig.maxProgress),
-                Ingredient.EMPTY, 0,
+                Ingredient.of(), 0,
                 List.of(Ingredient.of(new ItemStack(ModuleCore.LATEX_PROCESSING.getBlock()))),
                 AlloyFurnaceMode.NORMAL);
         return IndustrialForegoingRecipeAdapterUtils.holders(List.of(recipe));

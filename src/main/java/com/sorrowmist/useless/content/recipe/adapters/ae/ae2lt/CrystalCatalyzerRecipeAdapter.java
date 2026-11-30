@@ -16,7 +16,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -63,7 +63,7 @@ public class CrystalCatalyzerRecipeAdapter implements IRecipeAdapter<CrystalCata
         ItemStack baseOutput = resolveOutput(recipe, BASE_OUTPUT_MULTIPLIER);
         if (baseOutput.isEmpty()) return List.of();
 
-        ResourceLocation baseId = AdapterUtils.convertedId(holder.id());
+        Identifier baseId = AdapterUtils.convertedId(holder.id());
         AdvancedAlloyFurnaceRecipe base = createRecipe(
                 baseId, baseOutput, waterInput, keyInputs, baseMolds, recipe);
         List<AdvancedAlloyFurnaceRecipe> result = new ArrayList<>();
@@ -72,7 +72,7 @@ public class CrystalCatalyzerRecipeAdapter implements IRecipeAdapter<CrystalCata
         ItemStack matrixOutput = resolveOutput(recipe, MATRIX_OUTPUT_MULTIPLIER);
         if (matrixOutput.isEmpty()) return List.of();
         result.add(createRecipe(
-                ResourceLocation.fromNamespaceAndPath(
+                Identifier.fromNamespaceAndPath(
                         baseId.getNamespace(), baseId.getPath() + "_with_collapse_matrix"),
                 matrixOutput, waterInput, keyInputs, matrixMolds, recipe));
         return List.copyOf(result);
@@ -89,9 +89,9 @@ public class CrystalCatalyzerRecipeAdapter implements IRecipeAdapter<CrystalCata
             @Nullable ItemStack mold) {
         if (level == null || mold == null || mold.isEmpty() || !matchesMold(mold)) return List.of();
 
-        RecipeManager recipeManager = level.getRecipeManager();
+        RecipeManager recipeManager = (RecipeManager) level.recipeAccess();
         List<RecipeHolder<CrystalCatalyzerRecipe>> recipes =
-                (List<RecipeHolder<CrystalCatalyzerRecipe>>) (List<?>) recipeManager.getAllRecipesFor(
+                (List<RecipeHolder<CrystalCatalyzerRecipe>>) (List<?>) recipeManager.recipeMap().byType(
                         ModRecipeTypes.CRYSTAL_CATALYZER_TYPE.get());
 
         List<RecipeHolder<CrystalCatalyzerRecipe>> matches = new ArrayList<>();
@@ -118,7 +118,7 @@ public class CrystalCatalyzerRecipeAdapter implements IRecipeAdapter<CrystalCata
     }
 
     private static AdvancedAlloyFurnaceRecipe createRecipe(
-            ResourceLocation id,
+            Identifier id,
             ItemStack output,
             FluidStack waterInput,
             List<GenericStack> keyInputs,
@@ -134,7 +134,7 @@ public class CrystalCatalyzerRecipeAdapter implements IRecipeAdapter<CrystalCata
                 List.of(),
                 Math.max(1, source.energyPerCycle()),
                 BASE_PROCESS_TIME,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 molds,
                 AlloyFurnaceMode.NORMAL);

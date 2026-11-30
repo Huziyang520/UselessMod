@@ -19,6 +19,7 @@ import org.slf4j.Logger;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.world.item.crafting.RecipeManager;
 
 /** Converts Create fan blasting without registering smoking or smelting recipes. */
 public final class CreateBlastingRecipeAdapter implements IRecipeAdapter<BlastingRecipe> {
@@ -45,7 +46,7 @@ public final class CreateBlastingRecipeAdapter implements IRecipeAdapter<Blastin
         if (holder == null || holder.value() == null) return List.of();
         BlastingRecipe source = holder.value();
         if (source.getType() != RecipeType.BLASTING) return List.of();
-        List<CountedIngredient> inputs = AdapterUtils.mergeIngredients(source.getIngredients());
+        List<CountedIngredient> inputs = AdapterUtils.mergeIngredients(source.placementInfo().ingredients());
         ItemStack output = source.getResultItem(level == null ? null : level.registryAccess());
         Ingredient fanMold = CreateRecipeAdapterUtils.blockMold(
                 CreateRecipeAdapterUtils.createBlock("encased_fan"));
@@ -69,7 +70,7 @@ public final class CreateBlastingRecipeAdapter implements IRecipeAdapter<Blastin
                 List.of(),
                 AdapterUtils.DEFAULT_ENERGY,
                 processTime,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 List.of(fanMold),
                 AlloyFurnaceMode.NORMAL);
@@ -84,7 +85,7 @@ public final class CreateBlastingRecipeAdapter implements IRecipeAdapter<Blastin
             @Nullable ItemStack mold) {
         if (level == null || !matchesMold(mold)) return List.of();
         List<RecipeHolder<BlastingRecipe>> result = new ArrayList<>();
-        for (RecipeHolder<?> holder : level.getRecipeManager().getRecipes()) {
+        for (RecipeHolder<?> holder : (RecipeManager) level.recipeAccess().getRecipes()) {
             if (!(holder.value() instanceof BlastingRecipe blasting)
                     || blasting.getType() != RecipeType.BLASTING) continue;
             RecipeHolder<BlastingRecipe> typed = (RecipeHolder<BlastingRecipe>) (RecipeHolder<?>) holder;

@@ -11,9 +11,8 @@ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -24,6 +23,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
@@ -31,6 +31,7 @@ import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 
 /**
  * 按住连锁键期间，把本次连锁将波及的全部方块描上边框。
@@ -100,10 +101,7 @@ public final class ChainMiningHighlightRenderer {
     }
 
     @SubscribeEvent
-    public static void onRenderStage(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL) {
-            return;
-        }
+    public static void onRenderStage(RenderLevelStageEvent.AfterLevel event) {
 
         Minecraft minecraft = Minecraft.getInstance();
         LocalPlayer player = minecraft.player;
@@ -128,17 +126,17 @@ public final class ChainMiningHighlightRenderer {
             return;
         }
 
-        Camera camera = event.getCamera();
-        Vec3 cameraPos = camera.getPosition();
+        CameraRenderState camera = event.getLevelRenderState().cameraRenderState;
+        Vec3 cameraPos = camera.pos;
         PoseStack pose = event.getPoseStack();
         MultiBufferSource.BufferSource buffer = minecraft.renderBuffers().bufferSource();
 
-        // 视锥取自本帧渲染流程，已按当前相机完成计算；为空时退化为不做视锥剔除。
-        Frustum frustum = minecraft.levelRenderer.getFrustum();
+        // 视锥取自本帧渲染状态，已按当前相机完成计算；为空时退化为不做视锥剔除。
+        Frustum frustum = camera.cullFrustum;
 
         pose.pushPose();
-        pose.mulPose(new Quaternionf(camera.rotation()).invert());
-        VertexConsumer lines = buffer.getBuffer(RenderType.lines());
+        pose.mulPose(new Quaternionf(camera.orientation).invert());
+        VertexConsumer lines = buffer.getBuffer(RenderTypes.LINES);
 
         BlockPos origin = data.getCachedPos();
 
@@ -201,13 +199,11 @@ public final class ChainMiningHighlightRenderer {
 
         // 原点绘制完整边框。它与相邻方块之间的公共面已由相邻方块跳过，此处不会再有重叠。
         if (originVisible) {
-            AABB box = new AABB(origin).inflate(EDGE_INFLATE).move(-cameraPos.x, -cameraPos.y, -cameraPos.z);
-            LevelRenderer.renderLineBox(pose, lines, box,
-                    ORIGIN_RED, ORIGIN_GREEN, ORIGIN_BLUE, 0.95F);
+            drawOriginBox(matrix, lines, origin, cameraPos);
         }
 
         pose.popPose();
-        buffer.endBatch(RenderType.lines());
+        buffer.endBatch(RenderTypes.LINES);
     }
 
     /**
@@ -339,6 +335,46 @@ public final class ChainMiningHighlightRenderer {
                 edge(matrix, lines, cameraPos, face, x2, y1, z2, x2, y1, z1);
             }
         }
+    }
+
+    /** 原点框：12 条棱各自成对提交，几何与逐面边框一致。 */
+    private static void drawOriginBox(Matrix4f matrix, VertexConsumer lines, BlockPos origin, Vec3 cameraPos) {
+        double x1 = origin.getX() - EDGE_INFLATE;
+        double y1 = origin.getY() - EDGE_INFLATE;
+        double z1 = origin.getZ() - EDGE_INFLATE;
+        double x2 = origin.getX() + 1.0 + EDGE_INFLATE;
+        double y2 = origin.getY() + 1.0 + EDGE_INFLATE;
+        double z2 = origin.getZ() + 1.0 + EDGE_INFLATE;
+        originEdge(matrix, lines, cameraPos, x1, y1, z1, x2, y1, z1);
+        originEdge(matrix, lines, cameraPos, x1, y2, z1, x2, y2, z1);
+        originEdge(matrix, lines, cameraPos, x1, y1, z2, x2, y1, z2);
+        originEdge(matrix, lines, cameraPos, x1, y2, z2, x2, y2, z2);
+        originEdge(matrix, lines, cameraPos, x1, y1, z1, x1, y1, z2);
+        originEdge(matrix, lines, cameraPos, x1, y2, z1, x1, y2, z2);
+        originEdge(matrix, lines, cameraPos, x2, y1, z1, x2, y1, z2);
+        originEdge(matrix, lines, cameraPos, x2, y2, z1, x2, y2, z2);
+        originEdge(matrix, lines, cameraPos, x1, y1, z1, x1, y2, z1);
+        originEdge(matrix, lines, cameraPos, x2, y1, z1, x2, y2, z1);
+        originEdge(matrix, lines, cameraPos, x1, y1, z2, x1, y2, z2);
+        originEdge(matrix, lines, cameraPos, x2, y1, z2, x2, y2, z2);
+    }
+
+    private static void originEdge(Matrix4f matrix, VertexConsumer lines, Vec3 cameraPos,
+                                   double ax, double ay, double az, double bx, double by, double bz) {
+        originVertex(matrix, lines, cameraPos, ax, ay, az);
+        originVertex(matrix, lines, cameraPos, bx, by, bz);
+    }
+
+    private static void originVertex(Matrix4f matrix, VertexConsumer lines, Vec3 cameraPos,
+                                     double worldX, double worldY, double worldZ) {
+        Vector3f vertex = VERTEX_SCRATCH;
+        vertex.set((float) (worldX - cameraPos.x),
+                   (float) (worldY - cameraPos.y),
+                   (float) (worldZ - cameraPos.z));
+        matrix.transformPosition(vertex);
+        lines.addVertex(vertex.x, vertex.y, vertex.z)
+                .setColor(ORIGIN_RED, ORIGIN_GREEN, ORIGIN_BLUE, 0.95F)
+                .setNormal(0.0F, 1.0F, 0.0F);
     }
 
     /** 提交一条棱的两个端点，法线取所属面的朝向。 */

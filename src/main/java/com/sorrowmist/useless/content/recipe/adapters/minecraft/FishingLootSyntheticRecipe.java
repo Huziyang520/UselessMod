@@ -1,13 +1,17 @@
 package com.sorrowmist.useless.content.recipe.adapters.minecraft;
 
 import com.sorrowmist.useless.content.recipe.AdvancedAlloyFurnaceRecipe;
-import net.minecraft.core.HolderLookup;
+import com.sorrowmist.useless.init.ModRecipeSerializers;
+import com.sorrowmist.useless.init.ModRecipeTypes;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.PlacementInfo;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeBookCategory;
 import net.minecraft.world.item.crafting.RecipeInput;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.item.crafting.RecipeManager;
 
 /** 原版钓鱼战利品表不是 RecipeManager 配方，这里用合成配方承载转换结果。 */
 public final class FishingLootSyntheticRecipe implements Recipe<RecipeInput> {
@@ -27,27 +31,43 @@ public final class FishingLootSyntheticRecipe implements Recipe<RecipeInput> {
     }
 
     @Override
-    public ItemStack assemble(RecipeInput input, HolderLookup.Provider registries) {
-        return convertedRecipe == null ? ItemStack.EMPTY : convertedRecipe.assemble(input, registries);
+    public ItemStack assemble(RecipeInput input) {
+        return convertedRecipe == null ? ItemStack.EMPTY : convertedRecipe.assemble(input);
     }
 
     @Override
-    public boolean canCraftInDimensions(int width, int height) {
-        return convertedRecipe != null && convertedRecipe.canCraftInDimensions(width, height);
+    public PlacementInfo placementInfo() {
+        return convertedRecipe == null ? PlacementInfo.NOT_PLACEABLE : convertedRecipe.placementInfo();
     }
 
     @Override
-    public ItemStack getResultItem(HolderLookup.Provider registries) {
-        return convertedRecipe == null ? ItemStack.EMPTY : convertedRecipe.getResultItem(registries);
+    public RecipeBookCategory recipeBookCategory() {
+        return convertedRecipe == null
+                ? ModRecipeTypes.ADVANCED_ALLOY_FURNACE_CATEGORY
+                : convertedRecipe.recipeBookCategory();
     }
 
     @Override
-    public RecipeSerializer<?> getSerializer() {
-        return convertedRecipe == null ? null : convertedRecipe.getSerializer();
+    public String group() {
+        return convertedRecipe == null ? "" : convertedRecipe.group();
     }
 
     @Override
-    public RecipeType<?> getType() {
-        return convertedRecipe == null ? null : convertedRecipe.getType();
+    public boolean showNotification() {
+        return false;
+    }
+
+    @Override
+    public RecipeSerializer<? extends Recipe<RecipeInput>> getSerializer() {
+        return convertedRecipe == null
+                ? (RecipeSerializer<? extends Recipe<RecipeInput>>) ModRecipeSerializers.ADVANCED_ALLOY_FURNACE_SERIALIZER.get()
+                : convertedRecipe.getSerializer();
+    }
+
+    @Override
+    public RecipeType<? extends Recipe<RecipeInput>> getType() {
+        return convertedRecipe == null
+                ? ModRecipeTypes.ADVANCED_ALLOY_FURNACE_TYPE.get()
+                : convertedRecipe.getType();
     }
 }

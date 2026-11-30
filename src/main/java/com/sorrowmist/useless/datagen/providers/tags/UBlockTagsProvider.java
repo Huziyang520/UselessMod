@@ -12,16 +12,14 @@ import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.common.data.BlockTagsProvider;
-import net.neoforged.neoforge.common.data.ExistingFileHelper;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.concurrent.CompletableFuture;
 
 public class UBlockTagsProvider extends BlockTagsProvider {
 
-    public UBlockTagsProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> registries,
-                              ExistingFileHelper existingFileHelper) {
-        super(output, registries, UselessMod.MODID, existingFileHelper);
+    public UBlockTagsProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
+        super(output, registries, UselessMod.MODID);
     }
 
     @Override

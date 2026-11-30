@@ -18,7 +18,7 @@ import mekanism.common.registries.MekanismBlocks;
 import mekanism.common.registries.MekanismChemicals;
 import mekanism.common.util.HeatUtils;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.Level;
@@ -50,7 +50,7 @@ public final class BoilerRecipeAdapter extends MekanismSyntheticRecipeAdapter {
         double waterToSteamHeatNecessary = WATER_AMOUNT * HeatUtils.getWaterThermalEnthalpy()
                 / HeatUtils.getSteamEnergyEfficiency();
         ChemicalStack steam = MekanismChemicals.STEAM.asStack(WATER_AMOUNT);
-        ResourceLocation waterId = Mekanism.rl("water");
+        Identifier waterId = Mekanism.rl("water");
         addRecipe(result, waterId, water.getFirst(), null, steam, ChemicalStack.EMPTY);
 
         for (Map.Entry<ResourceKey<Chemical>, HeatedCoolant> entry : MekanismAPI.CHEMICAL_REGISTRY
@@ -82,7 +82,7 @@ public final class BoilerRecipeAdapter extends MekanismSyntheticRecipeAdapter {
 
     private static final int WATER_AMOUNT = 1;
 
-    private void addRecipe(List<RecipeHolder<MekanismSyntheticRecipe>> result, ResourceLocation sourceId,
+    private void addRecipe(List<RecipeHolder<MekanismSyntheticRecipe>> result, Identifier sourceId,
                            SizedFluidIngredient water, @Nullable ChemicalStack coolant,
                            ChemicalStack steam, ChemicalStack cooledCoolant) {
         GenericStack steamKey = MekanismChemicalRecipeSupport.key(steam);
@@ -96,7 +96,7 @@ public final class BoilerRecipeAdapter extends MekanismSyntheticRecipeAdapter {
         chemicalOutputs.add(steamKey);
         if (cooledKey != null) chemicalOutputs.add(cooledKey);
         String suffix = "boiler_" + (coolant == null ? "water" : id(coolant));
-        ResourceLocation id = MekanismChemicalRecipeSupport.variantId(sourceId, suffix);
+        Identifier id = MekanismChemicalRecipeSupport.variantId(sourceId, suffix);
         AdvancedAlloyFurnaceRecipe converted = MekanismChemicalRecipeSupport.recipe(
                 id, List.of(), List.of(water), chemicalInputs, List.of(), List.of(), chemicalOutputs,
                 0L,
@@ -105,7 +105,7 @@ public final class BoilerRecipeAdapter extends MekanismSyntheticRecipeAdapter {
     }
 
     private static String id(ChemicalStack stack) {
-        var id = stack.getChemicalHolder().getKey().location();
+        var id = stack.getChemicalHolder().getKey().identifier();
         return id.getNamespace() + "_" + id.getPath().replace('/', '_');
     }
 

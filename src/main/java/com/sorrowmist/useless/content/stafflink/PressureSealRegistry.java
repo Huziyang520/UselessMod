@@ -28,7 +28,7 @@ import java.util.Map;
  * <h2>线程与生命周期</h2>
  *
  * <p>只在<b>服务端线程</b>读写：重建由 {@link StaffLinkEngine#tick} 驱动，查询来自服务端方块实体 tick。
- * mixin 侧先判 {@code level.isClientSide} 再碰本类，保证客户端线程（单人存档下与服务端不同线程）
+ * mixin 侧先判 {@code level.isClientSide()} 再碰本类，保证客户端线程（单人存档下与服务端不同线程）
  * 永远不会读到正在被重建的集合。</p>
  */
 public final class PressureSealRegistry {

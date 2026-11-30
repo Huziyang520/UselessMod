@@ -7,10 +7,12 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
+import com.sorrowmist.useless.utils.NbtSavedData;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -42,18 +44,21 @@ public final class AeConnectLinkSavedData extends SavedData {
 
     private final Set<Link> links = new LinkedHashSet<>();
 
+    private static final SavedDataType<AeConnectLinkSavedData> TYPE = new SavedDataType<>(
+            Identifier.parse(DATA_NAME),
+            level -> new AeConnectLinkSavedData(),
+            level -> NbtSavedData.codec(level.registryAccess(),
+                    (tag, registries) -> load(tag), AeConnectLinkSavedData::save));
+
     public static AeConnectLinkSavedData get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(
-                new Factory<>(AeConnectLinkSavedData::new,
-                        (tag, registries) -> load(tag)),
-                DATA_NAME);
+        return server.overworld().getDataStorage().computeIfAbsent(TYPE);
     }
 
     private static AeConnectLinkSavedData load(CompoundTag tag) {
         AeConnectLinkSavedData data = new AeConnectLinkSavedData();
-        ListTag list = tag.getList(TAG_LINKS, Tag.TAG_COMPOUND);
+        ListTag list = tag.getListOrEmpty(TAG_LINKS);
         for (int i = 0; i < list.size(); i++) {
-            Link link = readLink(list.getCompound(i));
+            Link link = readLink(list.getCompoundOrEmpty(i));
             if (link != null) {
                 data.links.add(link);
             }
@@ -63,19 +68,19 @@ public final class AeConnectLinkSavedData extends SavedData {
 
     @Nullable
     private static Link readLink(CompoundTag entry) {
-        ResourceKey<Level> machineDimension = readDimension(entry.getString(TAG_MACHINE_DIMENSION));
-        ResourceKey<Level> accessPointDimension = readDimension(entry.getString(TAG_ACCESS_POINT_DIMENSION));
+        ResourceKey<Level> machineDimension = readDimension(entry.getStringOr(TAG_MACHINE_DIMENSION, ""));
+        ResourceKey<Level> accessPointDimension = readDimension(entry.getStringOr(TAG_ACCESS_POINT_DIMENSION, ""));
         if (machineDimension == null || accessPointDimension == null) {
             return null;
         }
         return new Link(machineDimension, accessPointDimension,
-                BlockPos.of(entry.getLong(TAG_ACCESS_POINT)),
-                BlockPos.of(entry.getLong(TAG_MACHINE)));
+                BlockPos.of(entry.getLongOr(TAG_ACCESS_POINT, 0L)),
+                BlockPos.of(entry.getLongOr(TAG_MACHINE, 0L)));
     }
 
     @Nullable
     private static ResourceKey<Level> readDimension(String value) {
-        ResourceLocation id = ResourceLocation.tryParse(value);
+        Identifier id = Identifier.tryParse(value);
         return id == null ? null : ResourceKey.create(Registries.DIMENSION, id);
     }
 
@@ -135,14 +140,17 @@ public final class AeConnectLinkSavedData extends SavedData {
         }
     }
 
-    @Override
-    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+    private static CompoundTag save(AeConnectLinkSavedData data, HolderLookup.Provider registries) {
+        return data.save(new CompoundTag(), registries);
+    }
+
+    private CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         tag.putInt(TAG_VERSION, CURRENT_VERSION);
         ListTag list = new ListTag();
         for (Link link : links) {
             CompoundTag entry = new CompoundTag();
-            entry.putString(TAG_MACHINE_DIMENSION, link.machineDimension().location().toString());
-            entry.putString(TAG_ACCESS_POINT_DIMENSION, link.accessPointDimension().location().toString());
+            entry.putString(TAG_MACHINE_DIMENSION, link.machineDimension().identifier().toString());
+            entry.putString(TAG_ACCESS_POINT_DIMENSION, link.accessPointDimension().identifier().toString());
             entry.putLong(TAG_ACCESS_POINT, link.accessPoint().asLong());
             entry.putLong(TAG_MACHINE, link.machine().asLong());
             list.add(entry);

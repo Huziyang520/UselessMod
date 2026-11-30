@@ -28,8 +28,11 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
@@ -65,7 +68,6 @@ public class CompactL9BlockEntity extends ECOStorageSystemBlockEntity
     private static final int DRIVE_COLUMNS = 11;
     private static final int DRIVE_ROWS = 3;
     /** ECO 的 INFINITE_COMPONENT_REQUIRED。 */
-    private static final int INFINITE_COMPONENTS = 64;
     /** 等待网格就绪的最大重试次数。 */
     private static final int ANNOUNCE_MAX_ATTEMPTS = 100;
 
@@ -190,11 +192,6 @@ public class CompactL9BlockEntity extends ECOStorageSystemBlockEntity
     }
 
     @Override
-    protected int getBuiltInInfiniteComponentCount() {
-        return INFINITE_COMPONENTS;
-    }
-
-    @Override
     public Set<Direction> getGridConnectableSides(BlockOrientation orientation) {
         return formed ? EnumSet.allOf(Direction.class) : EnumSet.noneOf(Direction.class);
     }
@@ -234,10 +231,10 @@ public class CompactL9BlockEntity extends ECOStorageSystemBlockEntity
     }
 
     private void installBuiltInDrives(NEStorageCluster cluster) {
-        var block = (ECODriveBlock) BuiltInRegistries.BLOCK.get(
-                ResourceLocation.fromNamespaceAndPath("neoecoae", "eco_drive"));
+        var block = (ECODriveBlock) BuiltInRegistries.BLOCK.getValue(
+                Identifier.fromNamespaceAndPath("neoecoae", "eco_drive"));
         ItemStack cell = NeoEcoCompactRegistry.neoEcoStack("eco_item_storage_cell_256m");
-        ChunkPos chunk = new ChunkPos(worldPosition);
+        ChunkPos chunk = ChunkPos.containing(worldPosition);
         for (int row = 0; row < DRIVE_ROWS; row++) {
             for (int column = 0; column < DRIVE_COLUMNS; column++) {
                 cluster.addBlockEntity(new ShadowStorageDriveBlockEntity(block.getBlockEntityType(),
@@ -250,7 +247,7 @@ public class CompactL9BlockEntity extends ECOStorageSystemBlockEntity
         var data = stack.get(DataComponents.CUSTOM_DATA);
         if (data == null) return null;
         CompoundTag tag = data.copyTag();
-        return tag.hasUUID(DOMAIN_TAG) ? tag.getUUID(DOMAIN_TAG) : null;
+        return tag.read(DOMAIN_TAG, UUIDUtil.CODEC).orElse(null);
     }
 
     // ------------------------------------------------ 通讯接口界面（影子接口）入口
@@ -277,15 +274,15 @@ public class CompactL9BlockEntity extends ECOStorageSystemBlockEntity
     }
 
     @Override
-    public void saveAdditional(CompoundTag data, HolderLookup.Provider registries) {
-        super.saveAdditional(data, registries);
-        compactInterface.save(registries, data);
+    public void saveAdditional(ValueOutput data) {
+        super.saveAdditional(data);
+        compactInterface.save(data);
     }
 
     @Override
-    public void loadTag(CompoundTag data, HolderLookup.Provider registries) {
-        super.loadTag(data, registries);
-        compactInterface.load(registries, data);
+    public void loadTag(ValueInput data) {
+        super.loadTag(data);
+        compactInterface.load(data);
     }
 
     @Override

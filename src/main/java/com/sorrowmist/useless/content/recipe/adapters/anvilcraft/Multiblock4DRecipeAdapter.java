@@ -14,7 +14,7 @@ import dev.dubhe.anvilcraft.recipe.multiblock.MultiblockUtil;
 import dev.dubhe.anvilcraft.api.block.BlockPlacementRules;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -80,12 +80,12 @@ public final class Multiblock4DRecipeAdapter implements IRecipeAdapter<Multibloc
                 List.of(source.getResult().copy()), List.of(), List.of(),
                 AdapterUtils.energyForProcessTime(AdapterUtils.DEFAULT_PROCESS_TIME),
                 AdapterUtils.DEFAULT_PROCESS_TIME,
-                Ingredient.EMPTY, 0, molds, AlloyFurnaceMode.NORMAL));
+                Ingredient.of(), 0, molds, AlloyFurnaceMode.NORMAL));
     }
 
     static Ingredient mold(String path) {
-        Item item = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("anvilcraft", path));
-        return item == Items.AIR ? Ingredient.EMPTY : Ingredient.of(item);
+        Item item = BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("anvilcraft", path));
+        return item == Items.AIR ? Ingredient.of() : Ingredient.of(item);
     }
 
     static List<Ingredient> multiblockMolds(String... additionalMolds) {
@@ -100,15 +100,15 @@ public final class Multiblock4DRecipeAdapter implements IRecipeAdapter<Multibloc
 
     static Ingredient blockIngredient(@Nullable BlockStatePredicate predicate) {
         if (predicate == null || predicate.requiresBlockEntity() || !predicate.getProperties().isEmpty()) {
-            return Ingredient.EMPTY;
+            return Ingredient.of();
         }
         List<ItemStack> items = new ArrayList<>();
         for (Holder<Block> block : predicate.getBlocks()) {
             Item item = block.value().asItem();
-            if (item == Items.AIR) return Ingredient.EMPTY;
+            if (item == Items.AIR) return Ingredient.of();
             items.add(new ItemStack(item));
         }
-        return items.isEmpty() ? Ingredient.EMPTY : Ingredient.of(items.toArray(ItemStack[]::new));
+        return items.isEmpty() ? Ingredient.of() : Ingredient.of(items.toArray(ItemStack[]::new));
     }
 
     static boolean addBlockMaterial(Map<Ingredient, Long> materials, @Nullable BlockStatePredicate predicate, Level level) {

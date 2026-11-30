@@ -6,11 +6,12 @@ import com.sorrowmist.useless.UselessMod;
 import com.sorrowmist.useless.content.items.BeefToolVariants;
 import com.sorrowmist.useless.content.items.EndlessBeafItem;
 import com.sorrowmist.useless.network.StaffLinkHighlightRequestPacket;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.ShapeRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.InteractionHand;
@@ -22,11 +23,14 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.joml.Quaternionf;
 
 import java.util.List;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 
 /**
  * 手持造化杖且开着「无线物流」模式时，把当前网络里绑定的容器全画上边框，按流向分色。
@@ -87,28 +91,25 @@ public final class StaffLinkHighlightRenderer {
             return;
         }
         tickCounter = 0;
-        PacketDistributor.sendToServer(new StaffLinkHighlightRequestPacket());
+        ClientPacketDistributor.sendToServer(new StaffLinkHighlightRequestPacket());
     }
 
     @SubscribeEvent
-    public static void onRenderStage(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL) {
-            return;
-        }
+    public static void onRenderStage(RenderLevelStageEvent.AfterLevel event) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.level == null
                 || (releaseAnchors.isEmpty() && absorbAnchors.isEmpty() && disabledAnchors.isEmpty())) {
             return;
         }
 
-        Camera camera = event.getCamera();
-        Vec3 cameraPos = camera.getPosition();
+        CameraRenderState camera = event.getLevelRenderState().cameraRenderState;
+        Vec3 cameraPos = camera.pos;
         PoseStack pose = event.getPoseStack();
         MultiBufferSource.BufferSource buffer = minecraft.renderBuffers().bufferSource();
 
         pose.pushPose();
-        pose.mulPose(new Quaternionf(camera.rotation()).invert());
-        VertexConsumer lines = buffer.getBuffer(RenderType.lines());
+        pose.mulPose(new Quaternionf(camera.orientation).invert());
+        VertexConsumer lines = buffer.getBuffer(RenderTypes.LINES);
 
         ResourceKey<Level> dimension = minecraft.level.dimension();
         drawAll(pose, lines, cameraPos, dimension, releaseAnchors,
@@ -119,7 +120,7 @@ public final class StaffLinkHighlightRenderer {
                 DISABLED_RED, DISABLED_GREEN, DISABLED_BLUE);
 
         pose.popPose();
-        buffer.endBatch(RenderType.lines());
+        buffer.endBatch(RenderTypes.LINES);
     }
 
     private static void drawAll(PoseStack pose, VertexConsumer lines, Vec3 cameraPos,
@@ -136,7 +137,7 @@ public final class StaffLinkHighlightRenderer {
             }
             AABB box = new AABB(anchor.pos()).inflate(0.0025)
                     .move(-cameraPos.x, -cameraPos.y, -cameraPos.z);
-            LevelRenderer.renderLineBox(pose, lines, box, red, green, blue, LINE_ALPHA);
+            ShapeRenderer.renderShape(pose, lines, Shapes.create(box), 0.0, 0.0, 0.0, (0xFF << 24) | ((int)(red * 255) << 16) | ((int)(green * 255) << 8) | (int)(blue * 255), LINE_ALPHA);
         }
     }
 

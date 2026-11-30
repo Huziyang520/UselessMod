@@ -1,11 +1,7 @@
 package com.sorrowmist.useless.client.gui;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexFormat;
+import net.minecraft.client.renderer.RenderPipelines;
+
 import com.sorrowmist.useless.UselessMod;
 import com.sorrowmist.useless.api.enums.FurnaceFace;
 import com.sorrowmist.useless.api.enums.FurnaceFaceMode;
@@ -26,13 +22,14 @@ import com.sorrowmist.useless.network.RedstoneControlPacket;
 import com.sorrowmist.useless.network.TankClearPacket;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.inventory.Slot;
@@ -40,7 +37,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.fml.ModList;
-import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.NotNull;
@@ -52,12 +48,14 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import org.joml.Matrix4f;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import net.minecraft.client.renderer.texture.TextureAtlas;
 
 public class AdvancedAlloyFurnaceScreen extends AbstractContainerScreen<AdvancedAlloyFurnaceMenu> {
 
     // UI背景纹理（从locate_picture.png抠取）
-    private static final ResourceLocation TEXTURE =
-            ResourceLocation.fromNamespaceAndPath(UselessMod.MODID, "textures/gui/locate_picture.png");
+    private static final Identifier TEXTURE =
+            Identifier.fromNamespaceAndPath(UselessMod.MODID, "textures/gui/locate_picture.png");
 
     // UI尺寸：243*260
     private static final int DISPLAY_WIDTH = 243;
@@ -262,9 +260,7 @@ public class AdvancedAlloyFurnaceScreen extends AbstractContainerScreen<Advanced
     // Cache both successful and failed pattern display lookups for this screen instance.
 
     public AdvancedAlloyFurnaceScreen(AdvancedAlloyFurnaceMenu menu, Inventory playerInventory, Component title) {
-        super(menu, playerInventory, title);
-        this.imageWidth = DISPLAY_WIDTH;
-        this.imageHeight = DISPLAY_HEIGHT;
+        super(menu, playerInventory, title, DISPLAY_WIDTH, DISPLAY_HEIGHT);
         // 不显示标题和玩家背包标签
         this.titleLabelX = 0;
         this.titleLabelY = 0;
@@ -275,7 +271,7 @@ public class AdvancedAlloyFurnaceScreen extends AbstractContainerScreen<Advanced
     /**
      * 渲染自动输入输出配置的覆盖图。
      */
-    private void renderAutoIOOverlays(GuiGraphics guiGraphics, int x, int y) {
+    private void renderAutoIOOverlays(GuiGraphicsExtractor guiGraphics, int x, int y) {
         if (this.menu.getBlockEntity() == null) return;
 
         // 自动输出
@@ -300,7 +296,7 @@ public class AdvancedAlloyFurnaceScreen extends AbstractContainerScreen<Advanced
     /**
      * 渲染红石控制模式的覆盖图。
      */
-    private void renderRedstoneControlOverlay(GuiGraphics guiGraphics, int x, int y) {
+    private void renderRedstoneControlOverlay(GuiGraphicsExtractor guiGraphics, int x, int y) {
         if (this.menu.getBlockEntity() == null) return;
         RedstoneControlMode mode = this.menu.getBlockEntity().getRedstoneControlMode();
         if (!mode.hasOverlay()) return;
@@ -311,7 +307,7 @@ public class AdvancedAlloyFurnaceScreen extends AbstractContainerScreen<Advanced
     /**
      * 渲染取消AE任务按钮。
      */
-    private void renderCancelAeButton(GuiGraphics guiGraphics, int x, int y) {
+    private void renderCancelAeButton(GuiGraphicsExtractor guiGraphics, int x, int y) {
         AlloyFurnaceControlIcons.drawCancel(
                 guiGraphics, x + CANCEL_AE_X, y + CANCEL_AE_Y, cancelAePressed);
     }
@@ -319,7 +315,7 @@ public class AdvancedAlloyFurnaceScreen extends AbstractContainerScreen<Advanced
     /**
      * 渲染产物回AE切换按钮。
      */
-    private void renderAeReturnButton(GuiGraphics guiGraphics, int x, int y) {
+    private void renderAeReturnButton(GuiGraphicsExtractor guiGraphics, int x, int y) {
         boolean isOn = this.menu.isReturnOutputToAe();
         int u = isOn ? AE_RETURN_ON_U : AE_RETURN_OFF_U;
         guiGraphics.blit(TEXTURE,
@@ -330,15 +326,15 @@ public class AdvancedAlloyFurnaceScreen extends AbstractContainerScreen<Advanced
     }
 
     @Override
-    public void render(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        this.renderBackground(guiGraphics, mouseX, mouseY, partialTick);
-        super.render(guiGraphics, mouseX, mouseY, partialTick);
-        this.renderTooltip(guiGraphics, mouseX, mouseY);
+    public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+        this.extractBackground(guiGraphics, mouseX, mouseY, partialTick);
+        super.extractRenderState(guiGraphics, mouseX, mouseY, partialTick);
     }
 
     @Override
-    protected void renderTooltip(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY) {
-        super.renderTooltip(guiGraphics, mouseX, mouseY);
+
+    public void extractTooltip(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
+        super.extractTooltip(guiGraphics, mouseX, mouseY);
 
         int x = (this.width - this.imageWidth) / 2;
         int y = (this.height - this.imageHeight) / 2;
@@ -358,7 +354,7 @@ public class AdvancedAlloyFurnaceScreen extends AbstractContainerScreen<Advanced
     }
 
     @Override
-    protected void renderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY) {
+    public void extractLabels(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
         // 不渲染任何标签
     }
 
@@ -366,7 +362,7 @@ public class AdvancedAlloyFurnaceScreen extends AbstractContainerScreen<Advanced
      * 重写槽位渲染，支持自定义槽位的背景图标
      */
     @Override
-    protected void renderSlot(GuiGraphics guiGraphics, @NotNull Slot slot) {
+    public void extractSlot(GuiGraphicsExtractor guiGraphics, Slot slot, int mouseX, int mouseY) {
         int x = slot.x;
         int y = slot.y;
         ItemStack stack = slot.getItem();
@@ -379,11 +375,8 @@ public class AdvancedAlloyFurnaceScreen extends AbstractContainerScreen<Advanced
                 return;
             }
             var icon = patternSlot.getIcon();
-            if ((patternSlot.renderIconWithItem() || stack.isEmpty()) && patternSlot.isSlotEnabled() && icon != null) {
-                icon.getBlitter()
-                        .dest(x, y)
-                        .opacity(patternSlot.getOpacityOfIcon())
-                        .blit(guiGraphics);
+            if ((patternSlot.renderIconWithItem() || stack.isEmpty()) && patternSlot.isSlotEnabled()) {
+                AeIconRenderer.blit(guiGraphics, icon, x, y, patternSlot.getOpacityOfIcon());
             }
         }
 
@@ -393,16 +386,16 @@ public class AdvancedAlloyFurnaceScreen extends AbstractContainerScreen<Advanced
             return;
         }
 
-        guiGraphics.renderItem(stack, x, y, slot.x + slot.y * this.imageWidth);
+        guiGraphics.item(stack, x, y, slot.x + slot.y * this.imageWidth);
 
         if (slot.index < AdvancedAlloyFurnaceLayout.TOTAL_SLOTS && !stack.isEmpty() && stack.getCount() > 1) {
             this.renderCustomItemCount(guiGraphics, stack, x, y);
         } else {
-            guiGraphics.renderItemDecorations(this.font, stack, x, y, null);
+            guiGraphics.itemDecorations(this.font, stack, x, y, null);
         }
     }
 
-    private void renderCustomItemCount(GuiGraphics guiGraphics, ItemStack stack, int x, int y) {
+    private void renderCustomItemCount(GuiGraphicsExtractor guiGraphics, ItemStack stack, int x, int y) {
         int count = stack.getCount();
         if (count <= 1) return;
 
@@ -410,28 +403,24 @@ public class AdvancedAlloyFurnaceScreen extends AbstractContainerScreen<Advanced
 
         final float scaleFactor = 0.666f;
 
-        guiGraphics.pose().pushPose();
-        guiGraphics.pose().translate(0.0F, 0.0F, 200.0F);
-        guiGraphics.pose().scale(scaleFactor, scaleFactor, scaleFactor);
+        guiGraphics.pose().pushMatrix();
+        guiGraphics.pose().translate(x, y);
+        guiGraphics.pose().scale(scaleFactor, scaleFactor);
 
-        renderSizeLabel(guiGraphics.pose().last().pose(), this.font, x, y, text);
+        renderSizeLabel(guiGraphics, this.font, text);
 
-        guiGraphics.pose().popPose();
+        guiGraphics.pose().popMatrix();
     }
 
-    private void renderSizeLabel(Matrix4f matrix, Font font, float xPos, float yPos, String text) {
+    private void renderSizeLabel(GuiGraphicsExtractor guiGraphics, Font font, String text) {
         final float scaleFactor = 0.666f;
         final float inverseScaleFactor = 1.0f / scaleFactor;
         final int offset = -1;
 
-        RenderSystem.disableBlend();
-        final int X = (int) ((xPos + offset + 16.0f + 2.0f - font.width(text) * scaleFactor) * inverseScaleFactor);
-        final int Y = (int) ((yPos + offset + 16.0f - 5.0f * scaleFactor) * inverseScaleFactor);
-        var buffer = Minecraft.getInstance().renderBuffers().bufferSource();
-        font.drawInBatch(text, X + 1, Y + 1, 0x413f54, false, matrix, buffer, Font.DisplayMode.NORMAL, 0, 15728880);
-        font.drawInBatch(text, X, Y, 0xffffff, false, matrix, buffer, Font.DisplayMode.NORMAL, 0, 15728880);
-        buffer.endBatch();
-        RenderSystem.enableBlend();
+        final int X = (int) ((offset + 16.0f + 2.0f - font.width(text) * scaleFactor) * inverseScaleFactor);
+        final int Y = (int) ((offset + 16.0f - 5.0f * scaleFactor) * inverseScaleFactor);
+        guiGraphics.text(font, text, X + 1, Y + 1, 0x413f54, false);
+        guiGraphics.text(font, text, X, Y, 0xffffff, false);
     }
 
     private String formatAeCount(int count) {
@@ -460,8 +449,7 @@ public class AdvancedAlloyFurnaceScreen extends AbstractContainerScreen<Advanced
     }
 
     @Override
-    protected void renderBg(GuiGraphics guiGraphics, float partialTick, int mouseX, int mouseY) {
-        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+    public void extractContents(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
         int x = (this.width - this.imageWidth) / 2;
         int y = (this.height - this.imageHeight) / 2;
 
@@ -506,7 +494,7 @@ public class AdvancedAlloyFurnaceScreen extends AbstractContainerScreen<Advanced
      * 渲染进度条
      * 根据合成进度从上到下渲染
      */
-    private void renderProgressBar(GuiGraphics guiGraphics, int x, int y) {
+    private void renderProgressBar(GuiGraphicsExtractor guiGraphics, int x, int y) {
         int progress = this.menu.getProgress();
         int maxProgress = this.menu.getMaxProgress();
 
@@ -533,7 +521,7 @@ public class AdvancedAlloyFurnaceScreen extends AbstractContainerScreen<Advanced
      * 渲染能量槽
      * 根据电量百分比从左到右渲染
      */
-    private void renderEnergyBar(GuiGraphics guiGraphics, int x, int y) {
+    private void renderEnergyBar(GuiGraphicsExtractor guiGraphics, int x, int y) {
         long energyStored = this.menu.getEnergy();
         long maxEnergy = this.menu.getMaxEnergy();
 
@@ -559,7 +547,7 @@ public class AdvancedAlloyFurnaceScreen extends AbstractContainerScreen<Advanced
     /**
      * 渲染流体槽
      */
-    private void renderFluidTanks(GuiGraphics guiGraphics, int x, int y, boolean isInput) {
+    private void renderFluidTanks(GuiGraphicsExtractor guiGraphics, int x, int y, boolean isInput) {
         if (this.menu.getBlockEntity() == null) return;
 
         int startX = isInput ? FLUID_INPUT_X : FLUID_OUTPUT_X;
@@ -583,78 +571,28 @@ public class AdvancedAlloyFurnaceScreen extends AbstractContainerScreen<Advanced
     /**
      * 渲染单个流体槽
      */
-    private void renderFluidTank(GuiGraphics guiGraphics, int x, int y, FluidStack fluidStack, int capacity) {
+    private void renderFluidTank(GuiGraphicsExtractor guiGraphics, int x, int y, FluidStack fluidStack, int capacity) {
         if (fluidStack.isEmpty() || capacity <= 0) return;
 
         Fluid fluid = fluidStack.getFluid();
         if (fluid == Fluids.EMPTY) return;
 
-        IClientFluidTypeExtensions fluidTypeExtensions = IClientFluidTypeExtensions.of(fluid);
-        ResourceLocation stillTexture = fluidTypeExtensions.getStillTexture(fluidStack);
-
-        TextureAtlasSprite sprite = null;
-        if (this.minecraft != null) {
-            sprite = this.minecraft.getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(stillTexture);
-        }
-        if (sprite == null) return;
-
         int fluidHeight = (int) ((float) fluidStack.getAmount() / capacity * FLUID_TANK_HEIGHT);
         if (fluidHeight <= 0) return;
 
-        int fluidColor = fluidTypeExtensions.getTintColor(fluidStack);
-
-        guiGraphics.pose().pushPose();
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-
-        float r = ((fluidColor >> 16) & 0xFF) / 255.0F;
-        float g = ((fluidColor >> 8) & 0xFF) / 255.0F;
-        float b = (fluidColor & 0xFF) / 255.0F;
-        float a = ((fluidColor >> 24) & 0xFF) / 255.0F;
-        if (a == 0) a = 1.0F;
-
-        RenderSystem.setShaderColor(r, g, b, a);
-
+        // 贴图按 16 像素一块竖向平铺，颜色取流体自身的染色。
         int remainingHeight = fluidHeight;
-        int currentY = y + FLUID_TANK_HEIGHT - fluidHeight; // 从底部开始填充
-        int tileSize = 16;
-
-        RenderSystem.setShaderTexture(0, sprite.atlasLocation());
-        RenderSystem.setShader(GameRenderer::getPositionTexShader);
-
-        Tesselator tesselator = Tesselator.getInstance();
-        BufferBuilder bufferBuilder = tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
-
+        int currentY = y + FLUID_TANK_HEIGHT - fluidHeight;
         while (remainingHeight > 0) {
-            int drawHeight = Math.min(tileSize, remainingHeight);
-
-            float u0 = sprite.getU0();
-            float v0 = sprite.getV0();
-            float u1 = sprite.getU1();
-            float v1 = sprite.getV((float) drawHeight / tileSize);
-
-            float x1 = x;
-            float x2 = x + FLUID_TANK_WIDTH;
-            float y1 = currentY;
-            float y2 = currentY + drawHeight;
-
-            bufferBuilder.addVertex(x1, y2, 0).setUv(u0, v1);
-            bufferBuilder.addVertex(x2, y2, 0).setUv(u1, v1);
-            bufferBuilder.addVertex(x2, y1, 0).setUv(u1, v0);
-            bufferBuilder.addVertex(x1, y1, 0).setUv(u0, v0);
-
+            int drawHeight = Math.min(16, remainingHeight);
+            FluidGuiRenderer.drawStill(guiGraphics, RenderPipelines.GUI_TEXTURED, fluidStack,
+                    x, currentY, FLUID_TANK_WIDTH, drawHeight);
             remainingHeight -= drawHeight;
             currentY += drawHeight;
         }
-
-        BufferUploader.drawWithShader(bufferBuilder.buildOrThrow());
-
-        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-        RenderSystem.disableBlend();
-        guiGraphics.pose().popPose();
     }
 
-    private void renderChemicalTanks(GuiGraphics guiGraphics, int x, int y, boolean isInput) {
+    private void renderChemicalTanks(GuiGraphicsExtractor guiGraphics, int x, int y, boolean isInput) {
         if (!this.menu.hasChemicalSupport()) return;
 
         int startX = isInput ? CHEMICAL_INPUT_X : CHEMICAL_OUTPUT_X;
@@ -668,57 +606,35 @@ public class AdvancedAlloyFurnaceScreen extends AbstractContainerScreen<Advanced
         }
     }
 
-    private void renderChemicalTank(GuiGraphics guiGraphics, int x, int y,
+    private void renderChemicalTank(GuiGraphicsExtractor guiGraphics, int x, int y,
                                     ChemicalStackView chemical, long capacity) {
         if (chemical == null || chemical.isEmpty() || capacity <= 0L) return;
 
         int fillHeight = (int) Math.min(FLUID_TANK_HEIGHT,
                 Math.max(1L, Math.min((long) FLUID_TANK_HEIGHT,
                         (long) ((double) chemical.amount() / (double) capacity * FLUID_TANK_HEIGHT))));
-        ResourceLocation icon = chemical.icon();
-        TextureAtlasSprite sprite = icon == null || this.minecraft == null ? null
-                : this.minecraft.getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(icon);
+        Identifier icon = chemical.icon();
+        if (icon == null || this.minecraft == null) return;
+        TextureAtlasSprite sprite = this.minecraft.getAtlasManager()
+                .getAtlasOrThrow(TextureAtlas.LOCATION_BLOCKS).getSprite(icon);
         if (sprite == null) return;
 
-        int color = chemical.tintColor();
-        float r = ((color >> 16) & 0xFF) / 255.0F;
-        float g = ((color >> 8) & 0xFF) / 255.0F;
-        float b = (color & 0xFF) / 255.0F;
-
-        guiGraphics.pose().pushPose();
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.setShaderColor(r, g, b, 1.0F);
-        RenderSystem.setShaderTexture(0, sprite.atlasLocation());
-        RenderSystem.setShader(GameRenderer::getPositionTexShader);
-
+        int argb = (0xFF << 24) | (chemical.tintColor() & 0xFFFFFF);
         int remainingHeight = fillHeight;
         int currentY = y + FLUID_TANK_HEIGHT - fillHeight;
-        Tesselator tesselator = Tesselator.getInstance();
-        BufferBuilder bufferBuilder = tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
         while (remainingHeight > 0) {
             int drawHeight = Math.min(16, remainingHeight);
-            float u0 = sprite.getU0();
-            float v0 = sprite.getV0();
-            float u1 = sprite.getU1();
-            float v1 = sprite.getV((float) drawHeight / 16.0F);
-            bufferBuilder.addVertex(x, currentY + drawHeight, 0).setUv(u0, v1);
-            bufferBuilder.addVertex(x + FLUID_TANK_WIDTH, currentY + drawHeight, 0).setUv(u1, v1);
-            bufferBuilder.addVertex(x + FLUID_TANK_WIDTH, currentY, 0).setUv(u1, v0);
-            bufferBuilder.addVertex(x, currentY, 0).setUv(u0, v0);
+            guiGraphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite,
+                    x, currentY, FLUID_TANK_WIDTH, drawHeight, argb);
             remainingHeight -= drawHeight;
             currentY += drawHeight;
         }
-        BufferUploader.drawWithShader(bufferBuilder.buildOrThrow());
-        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-        RenderSystem.disableBlend();
-        guiGraphics.pose().popPose();
     }
 
     /**
      * 渲染指示灯
      */
-    private void renderIndicators(GuiGraphics guiGraphics, int x, int y) {
+    private void renderIndicators(GuiGraphicsExtractor guiGraphics, int x, int y) {
         int currentParallel = this.menu.getCurrentParallel();
 
         // 催化剂指示灯：当并行数大于1时亮起
@@ -751,7 +667,7 @@ public class AdvancedAlloyFurnaceScreen extends AbstractContainerScreen<Advanced
     /**
      * 渲染翻页按钮和页码提示
      */
-    private void renderPageButtons(GuiGraphics guiGraphics, int x, int y) {
+    private void renderPageButtons(GuiGraphicsExtractor guiGraphics, int x, int y) {
         int currentPage = this.menu.getPatternPage();
         int maxPage = this.menu.getMaxPatternPage();
 
@@ -788,7 +704,7 @@ public class AdvancedAlloyFurnaceScreen extends AbstractContainerScreen<Advanced
                 (NEXT_PAGE_BUTTON_X - PREV_PAGE_BUTTON_X - PREV_PAGE_BUTTON_WIDTH) / 2;
         int textX = centerX - textWidth / 2;
         int textY = y + PREV_PAGE_BUTTON_Y + 1;
-        guiGraphics.drawString(this.font, pageText, textX, textY, 0xFFFFFF, false);
+        guiGraphics.text(this.font, pageText, textX, textY, 0xFFFFFF, false);
     }
 
     /**
@@ -797,7 +713,7 @@ public class AdvancedAlloyFurnaceScreen extends AbstractContainerScreen<Advanced
      * <p>
      * 纹理坐标：U从FurnaceFaceMode.getOverlayU()取，V=265，尺寸11*12。
      */
-    private void renderFaceModeOverlays(GuiGraphics guiGraphics, int x, int y) {
+    private void renderFaceModeOverlays(GuiGraphicsExtractor guiGraphics, int x, int y) {
         if (this.menu.getBlockEntity() == null) return;
         FurnaceFaceMode[] modes = this.menu.getBlockEntity().getFaceModes();
         for (int faceIdx = 0; faceIdx < FurnaceFace.COUNT; faceIdx++) {
@@ -815,7 +731,10 @@ public class AdvancedAlloyFurnaceScreen extends AbstractContainerScreen<Advanced
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double mouseX = event.x();
+        double mouseY = event.y();
+        int button = event.button();
         int x = (this.width - this.imageWidth) / 2;
         int y = (this.height - this.imageHeight) / 2;
 
@@ -829,15 +748,18 @@ public class AdvancedAlloyFurnaceScreen extends AbstractContainerScreen<Advanced
         if (this.handleCancelAeClick(mouseX, mouseY, x, y)) return true;
         if (this.handleAeReturnClick(mouseX, mouseY, x, y)) return true;
 
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(event, doubleClick);
     }
 
     @Override
-    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+    public boolean mouseReleased(MouseButtonEvent event) {
+        double mouseX = event.x();
+        double mouseY = event.y();
+        int button = event.button();
         this.prevPageButtonPressed = false;
         this.nextPageButtonPressed = false;
         this.cancelAePressed = false;
-        return super.mouseReleased(mouseX, mouseY, button);
+        return super.mouseReleased(event);
     }
 
     /**
@@ -855,7 +777,7 @@ public class AdvancedAlloyFurnaceScreen extends AbstractContainerScreen<Advanced
             int newPage = currentPage - 1;
             this.menu.setPatternPage(newPage);
             this.updatePatternSlotVisibility();
-            PacketDistributor.sendToServer(new PatternPageChangePacket(newPage));
+            ClientPacketDistributor.sendToServer(new PatternPageChangePacket(newPage));
             return true;
         }
 
@@ -867,7 +789,7 @@ public class AdvancedAlloyFurnaceScreen extends AbstractContainerScreen<Advanced
             int newPage = currentPage + 1;
             this.menu.setPatternPage(newPage);
             this.updatePatternSlotVisibility();
-            PacketDistributor.sendToServer(new PatternPageChangePacket(newPage));
+            ClientPacketDistributor.sendToServer(new PatternPageChangePacket(newPage));
             return true;
         }
 
@@ -878,7 +800,7 @@ public class AdvancedAlloyFurnaceScreen extends AbstractContainerScreen<Advanced
         if (isInArea(mouseX, mouseY, x + CANCEL_AE_X, y + CANCEL_AE_Y,
                 CANCEL_AE_WIDTH, CANCEL_AE_HEIGHT)) {
             this.cancelAePressed = true;
-            PacketDistributor.sendToServer(new AECancelPacket(
+            ClientPacketDistributor.sendToServer(new AECancelPacket(
                     this.menu.getBlockEntity().getBlockPos()));
             return true;
         }
@@ -889,7 +811,7 @@ public class AdvancedAlloyFurnaceScreen extends AbstractContainerScreen<Advanced
         if (isInArea(mouseX, mouseY, x + AE_RETURN_X, y + AE_RETURN_Y,
                 AE_RETURN_WIDTH, AE_RETURN_HEIGHT)) {
             if (this.menu.getBlockEntity() != null) {
-                PacketDistributor.sendToServer(new AEReturnOutputTogglePacket(
+                ClientPacketDistributor.sendToServer(new AEReturnOutputTogglePacket(
                         this.menu.getBlockEntity().getBlockPos()));
             }
             return true;
@@ -925,7 +847,7 @@ public class AdvancedAlloyFurnaceScreen extends AbstractContainerScreen<Advanced
             if (isInArea(mouseX, mouseY, tankX, tankY, FLUID_TANK_WIDTH, FLUID_TANK_HEIGHT)) {
                 FluidStack fluid = this.menu.getInputFluidTank(i).getFluid();
                 if (!fluid.isEmpty()) {
-                    PacketDistributor.sendToServer(new TankClearPacket(
+                    ClientPacketDistributor.sendToServer(new TankClearPacket(
                             this.menu.getBlockEntity().getBlockPos(), i, true));
                 }
                 return true;
@@ -940,7 +862,7 @@ public class AdvancedAlloyFurnaceScreen extends AbstractContainerScreen<Advanced
             if (isInArea(mouseX, mouseY, tankX, tankY, FLUID_TANK_WIDTH, FLUID_TANK_HEIGHT)) {
                 FluidStack fluid = this.menu.getOutputFluidTank(i).getFluid();
                 if (!fluid.isEmpty()) {
-                    PacketDistributor.sendToServer(new TankClearPacket(
+                    ClientPacketDistributor.sendToServer(new TankClearPacket(
                             this.menu.getBlockEntity().getBlockPos(), i, false));
                 }
                 return true;
@@ -958,7 +880,7 @@ public class AdvancedAlloyFurnaceScreen extends AbstractContainerScreen<Advanced
             if (isInArea(mouseX, mouseY, tankX, y + FLUID_INPUT_Y,
                     FLUID_TANK_WIDTH, FLUID_TANK_HEIGHT)) {
                 if (!this.menu.getInputChemical(i).isEmpty()) {
-                    PacketDistributor.sendToServer(new TankClearPacket(
+                    ClientPacketDistributor.sendToServer(new TankClearPacket(
                             this.menu.getBlockEntity().getBlockPos(), i, true, true));
                 }
                 return true;
@@ -970,7 +892,7 @@ public class AdvancedAlloyFurnaceScreen extends AbstractContainerScreen<Advanced
             if (isInArea(mouseX, mouseY, tankX, y + FLUID_OUTPUT_Y,
                     FLUID_TANK_WIDTH, FLUID_TANK_HEIGHT)) {
                 if (!this.menu.getOutputChemical(i).isEmpty()) {
-                    PacketDistributor.sendToServer(new TankClearPacket(
+                    ClientPacketDistributor.sendToServer(new TankClearPacket(
                             this.menu.getBlockEntity().getBlockPos(), i, false, true));
                 }
                 return true;
@@ -997,7 +919,7 @@ public class AdvancedAlloyFurnaceScreen extends AbstractContainerScreen<Advanced
                 FurnaceFaceMode newMode = reverse ? currentMode.previous() : currentMode.next();
                 this.menu.getBlockEntity().setFaceMode(face, newMode);
                 // 发送网络包到服务器
-                PacketDistributor.sendToServer(new FaceModeChangePacket(
+                ClientPacketDistributor.sendToServer(new FaceModeChangePacket(
                         this.menu.getBlockEntity().getBlockPos(), faceIdx, reverse));
                 return true;
             }
@@ -1016,7 +938,7 @@ public class AdvancedAlloyFurnaceScreen extends AbstractContainerScreen<Advanced
                 AUTO_OUTPUT_WIDTH, AUTO_OUTPUT_HEIGHT)) {
             boolean newState = !this.menu.getBlockEntity().isAutoOutputEnabled();
             this.menu.getBlockEntity().setAutoOutputEnabled(newState);
-            PacketDistributor.sendToServer(new AutoIOChangePacket(
+            ClientPacketDistributor.sendToServer(new AutoIOChangePacket(
                     this.menu.getBlockEntity().getBlockPos(), true));
             return true;
         }
@@ -1026,7 +948,7 @@ public class AdvancedAlloyFurnaceScreen extends AbstractContainerScreen<Advanced
                 AUTO_INPUT_WIDTH, AUTO_INPUT_HEIGHT)) {
             boolean newState = !this.menu.getBlockEntity().isAutoInputEnabled();
             this.menu.getBlockEntity().setAutoInputEnabled(newState);
-            PacketDistributor.sendToServer(new AutoIOChangePacket(
+            ClientPacketDistributor.sendToServer(new AutoIOChangePacket(
                     this.menu.getBlockEntity().getBlockPos(), false));
             return true;
         }
@@ -1044,7 +966,7 @@ public class AdvancedAlloyFurnaceScreen extends AbstractContainerScreen<Advanced
                 REDSTONE_CONTROL_WIDTH, REDSTONE_CONTROL_HEIGHT)) {
             RedstoneControlMode newMode = this.menu.getBlockEntity().getRedstoneControlMode().next();
             this.menu.getBlockEntity().setRedstoneControlMode(newMode);
-            PacketDistributor.sendToServer(new RedstoneControlPacket(
+            ClientPacketDistributor.sendToServer(new RedstoneControlPacket(
                     this.menu.getBlockEntity().getBlockPos()));
             return true;
         }
@@ -1072,7 +994,7 @@ public class AdvancedAlloyFurnaceScreen extends AbstractContainerScreen<Advanced
         return mouseX >= areaX && mouseX < areaX + width && mouseY >= areaY && mouseY < areaY + height;
     }
 
-    private void renderFluidTankTooltip(GuiGraphics guiGraphics, int mouseX, int mouseY, int x, int y,
+    private void renderFluidTankTooltip(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, int x, int y,
                                         boolean isInput) {
         int startX = isInput ? FLUID_INPUT_X : FLUID_OUTPUT_X;
         int startY = isInput ? FLUID_INPUT_Y : FLUID_OUTPUT_Y;
@@ -1096,14 +1018,14 @@ public class AdvancedAlloyFurnaceScreen extends AbstractContainerScreen<Advanced
                         String.format("%,d", fluid.getAmount()),
                         String.format("%,d", capacity));
 
-                guiGraphics.renderTooltip(this.font, List.of(fluidName, amountText),
+                guiGraphics.setTooltipForNextFrame(this.font, List.of(fluidName, amountText),
                         Optional.empty(), mouseX, mouseY);
             }
             break;
         }
     }
 
-    private void renderChemicalTankTooltip(GuiGraphics guiGraphics, int mouseX, int mouseY,
+    private void renderChemicalTankTooltip(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY,
                                            int x, int y, boolean isInput) {
         if (!this.menu.hasChemicalSupport()) return;
         int startX = isInput ? CHEMICAL_INPUT_X : CHEMICAL_OUTPUT_X;
@@ -1119,7 +1041,7 @@ public class AdvancedAlloyFurnaceScreen extends AbstractContainerScreen<Advanced
                 Component amountText = Component.translatable(
                         "gui.useless_mod.advanced_alloy_furnace.chemical_amount",
                         formatLong(chemical.amount()), formatLong(this.menu.getChemicalTankCapacity()));
-                guiGraphics.renderTooltip(this.font,
+                guiGraphics.setTooltipForNextFrame(this.font,
                         List.of(chemical.displayName(), amountText), Optional.empty(), mouseX, mouseY);
             }
             break;
@@ -1130,7 +1052,7 @@ public class AdvancedAlloyFurnaceScreen extends AbstractContainerScreen<Advanced
         return String.format("%,d", amount);
     }
 
-    private void renderEnergyTooltip(GuiGraphics guiGraphics, int mouseX, int mouseY, int x, int y) {
+    private void renderEnergyTooltip(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, int x, int y) {
         if (!isInArea(mouseX, mouseY,
                 x + ENERGY_BAR_X, y + ENERGY_BAR_Y,
                 ENERGY_BAR_WIDTH, ENERGY_BAR_HEIGHT)) {
@@ -1145,10 +1067,10 @@ public class AdvancedAlloyFurnaceScreen extends AbstractContainerScreen<Advanced
                 .withStyle(ChatFormatting.GOLD));
         tooltip.add(Component.translatable("tooltip.useless_mod.furnace_upgrade_hint"));
         tooltip.add(Component.translatable("tooltip.useless_mod.furnace_upgrade_effect"));
-        guiGraphics.renderTooltip(this.font, tooltip, Optional.empty(), mouseX, mouseY);
+        guiGraphics.setTooltipForNextFrame(this.font, tooltip, Optional.empty(), mouseX, mouseY);
     }
 
-    private void renderProgressTooltip(GuiGraphics guiGraphics, int mouseX, int mouseY, int x, int y) {
+    private void renderProgressTooltip(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, int x, int y) {
         if (!isInArea(mouseX, mouseY,
                 x + PROGRESS_BAR_X, y + PROGRESS_BAR_Y,
                 PROGRESS_BAR_WIDTH, PROGRESS_BAR_HEIGHT)) {
@@ -1229,7 +1151,7 @@ public class AdvancedAlloyFurnaceScreen extends AbstractContainerScreen<Advanced
         tooltip.add(Component.translatable("gui.useless_mod.advanced_alloy_furnace.view_recipes")
                 .withStyle(ChatFormatting.AQUA));
 
-        guiGraphics.renderTooltip(this.font, tooltip, Optional.empty(), mouseX, mouseY);
+        guiGraphics.setTooltipForNextFrame(this.font, tooltip, Optional.empty(), mouseX, mouseY);
     }
 
     private Component createTaskDetailComponent(String statusDetail) {
@@ -1239,7 +1161,7 @@ public class AdvancedAlloyFurnaceScreen extends AbstractContainerScreen<Advanced
         return Component.literal(statusDetail);
     }
 
-    private void renderTipsTooltip(GuiGraphics guiGraphics, int mouseX, int mouseY, int x, int y) {
+    private void renderTipsTooltip(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, int x, int y) {
         if (!isInArea(mouseX, mouseY,
                 x + TIPS_AREA_X, y + TIPS_AREA_Y,
                 TIPS_AREA_SIZE, TIPS_AREA_SIZE)) {
@@ -1285,10 +1207,10 @@ public class AdvancedAlloyFurnaceScreen extends AbstractContainerScreen<Advanced
         tooltip.add(Component.translatable("gui.useless_mod.advanced_alloy_furnace.catalyst_warning")
                 .withStyle(ChatFormatting.RED));
 
-        guiGraphics.renderTooltip(this.font, tooltip, Optional.empty(), mouseX, mouseY);
+        guiGraphics.setTooltipForNextFrame(this.font, tooltip, Optional.empty(), mouseX, mouseY);
     }
 
-    private void renderFaceModeTooltip(GuiGraphics guiGraphics, int mouseX, int mouseY, int x, int y) {
+    private void renderFaceModeTooltip(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, int x, int y) {
         if (this.menu.getBlockEntity() == null) return;
 
         for (int faceIdx = 0; faceIdx < FurnaceFace.COUNT; faceIdx++) {
@@ -1302,12 +1224,12 @@ public class AdvancedAlloyFurnaceScreen extends AbstractContainerScreen<Advanced
             Component faceName = Component.translatable("gui.useless_mod.advanced_alloy_furnace.face." + face.name().toLowerCase());
             Component modeName = Component.translatable("gui.useless_mod.advanced_alloy_furnace.face_mode." + mode.name().toLowerCase());
 
-            guiGraphics.renderTooltip(this.font, List.of(faceName, modeName), Optional.empty(), mouseX, mouseY);
+            guiGraphics.setTooltipForNextFrame(this.font, List.of(faceName, modeName), Optional.empty(), mouseX, mouseY);
             break;
         }
     }
 
-    private void renderAutoIOTooltip(GuiGraphics guiGraphics, int mouseX, int mouseY, int x, int y) {
+    private void renderAutoIOTooltip(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, int x, int y) {
         if (this.menu.getBlockEntity() == null) return;
 
         // 自动输出
@@ -1317,7 +1239,7 @@ public class AdvancedAlloyFurnaceScreen extends AbstractContainerScreen<Advanced
             Component status = this.menu.getBlockEntity().isAutoOutputEnabled()
                     ? Component.translatable("gui.useless_mod.enabled")
                     : Component.translatable("gui.useless_mod.disabled");
-            guiGraphics.renderTooltip(this.font, List.of(title, status), Optional.empty(), mouseX, mouseY);
+            guiGraphics.setTooltipForNextFrame(this.font, List.of(title, status), Optional.empty(), mouseX, mouseY);
             return;
         }
 
@@ -1328,11 +1250,11 @@ public class AdvancedAlloyFurnaceScreen extends AbstractContainerScreen<Advanced
             Component status = this.menu.getBlockEntity().isAutoInputEnabled()
                     ? Component.translatable("gui.useless_mod.enabled")
                     : Component.translatable("gui.useless_mod.disabled");
-            guiGraphics.renderTooltip(this.font, List.of(title, status), Optional.empty(), mouseX, mouseY);
+            guiGraphics.setTooltipForNextFrame(this.font, List.of(title, status), Optional.empty(), mouseX, mouseY);
         }
     }
 
-    private void renderRedstoneControlTooltip(GuiGraphics guiGraphics, int mouseX, int mouseY, int x, int y) {
+    private void renderRedstoneControlTooltip(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, int x, int y) {
         if (this.menu.getBlockEntity() == null) return;
 
         if (isInArea(mouseX, mouseY, x + REDSTONE_CONTROL_X, y + REDSTONE_CONTROL_Y,
@@ -1340,20 +1262,20 @@ public class AdvancedAlloyFurnaceScreen extends AbstractContainerScreen<Advanced
             RedstoneControlMode mode = this.menu.getBlockEntity().getRedstoneControlMode();
             Component title = Component.translatable("gui.useless_mod.advanced_alloy_furnace.redstone_control");
             Component status = Component.translatable("gui.useless_mod.advanced_alloy_furnace.redstone_control." + mode.name().toLowerCase());
-            guiGraphics.renderTooltip(this.font, List.of(title, status), Optional.empty(), mouseX, mouseY);
+            guiGraphics.setTooltipForNextFrame(this.font, List.of(title, status), Optional.empty(), mouseX, mouseY);
         }
     }
 
-    private void renderCancelAeTooltip(GuiGraphics guiGraphics, int mouseX, int mouseY, int x, int y) {
+    private void renderCancelAeTooltip(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, int x, int y) {
         if (isInArea(mouseX, mouseY, x + CANCEL_AE_X, y + CANCEL_AE_Y,
                 CANCEL_AE_WIDTH, CANCEL_AE_HEIGHT)) {
             Component title = Component.translatable("gui.useless_mod.advanced_alloy_furnace.cancel_ae_tasks");
             Component desc = Component.translatable("gui.useless_mod.advanced_alloy_furnace.cancel_ae_tasks.desc");
-            guiGraphics.renderTooltip(this.font, List.of(title, desc), Optional.empty(), mouseX, mouseY);
+            guiGraphics.setTooltipForNextFrame(this.font, List.of(title, desc), Optional.empty(), mouseX, mouseY);
         }
     }
 
-    private void renderAeReturnTooltip(GuiGraphics guiGraphics, int mouseX, int mouseY, int x, int y) {
+    private void renderAeReturnTooltip(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, int x, int y) {
         if (!isInArea(mouseX, mouseY, x + AE_RETURN_X, y + AE_RETURN_Y,
                 AE_RETURN_WIDTH, AE_RETURN_HEIGHT)) {
             return;
@@ -1363,6 +1285,6 @@ public class AdvancedAlloyFurnaceScreen extends AbstractContainerScreen<Advanced
         Component status = this.menu.getBlockEntity().isReturnOutputToAe()
                 ? Component.translatable("gui.useless_mod.enabled")
                 : Component.translatable("gui.useless_mod.disabled");
-        guiGraphics.renderTooltip(this.font, List.of(title, status), Optional.empty(), mouseX, mouseY);
+        guiGraphics.setTooltipForNextFrame(this.font, List.of(title, status), Optional.empty(), mouseX, mouseY);
     }
 }

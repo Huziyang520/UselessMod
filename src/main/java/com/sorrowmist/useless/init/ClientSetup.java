@@ -3,6 +3,7 @@ package com.sorrowmist.useless.init;
 import appeng.api.stacks.AEItemKey;
 import appeng.crafting.pattern.AEProcessingPattern;
 import com.sorrowmist.useless.UselessMod;
+import com.sorrowmist.useless.client.color.TemperatureBlockTintSource;
 import com.sorrowmist.useless.api.enums.EnumColor;
 import com.sorrowmist.useless.client.gui.AdvancedAlloyFurnaceScreen;
 import com.sorrowmist.useless.client.gui.PatternAssemblyScreen;
@@ -15,16 +16,13 @@ import com.sorrowmist.useless.client.gui.StaffLinkScreen;
 import com.sorrowmist.useless.client.render.ctm.CtmModelRegistrar;
 import com.sorrowmist.useless.client.render.supervisor.SupervisorModelLoader;
 import com.sorrowmist.useless.compat.jei.JEIPlugin;
-import com.sorrowmist.useless.content.blockentities.ThermostatBlockEntity;
 import com.sorrowmist.useless.content.blocks.GlowPlasticBlock;
-import com.sorrowmist.useless.content.blocks.TemperatureRegulatorBlock;
 import com.sorrowmist.useless.content.items.EndlessBeafItem;
 import com.sorrowmist.useless.client.gui.PatternConverterScreen;
 import com.sorrowmist.useless.content.machines.advanced_alloy_furnace.ae.OmniversalPatternEncoding;
 import com.sorrowmist.useless.content.recipe.AlloyFurnaceRecipeCatalog;
 import com.sorrowmist.useless.core.component.OmniversalPatternData;
 import com.sorrowmist.useless.core.component.UComponents;
-import com.sorrowmist.useless.utils.TemperatureColors;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -33,13 +31,14 @@ import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.event.RecipesUpdatedEvent;
+import net.neoforged.neoforge.client.event.RecipesReceivedEvent;
 import net.neoforged.neoforge.event.TagsUpdatedEvent;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.color.block.BlockTintSources;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.Level;
@@ -62,50 +61,22 @@ public class ClientSetup {
     }
 
     @SubscribeEvent
-    public static void registerGeometryLoaders(ModelEvent.RegisterGeometryLoaders event) {
+    public static void registerModelLoaders(ModelEvent.RegisterLoaders event) {
         event.register(UselessMod.id("supervisor"), SupervisorModelLoader.INSTANCE);
     }
 
+    /**
+     * 方块着色改为数据化：每个方块注册一串 {@code BlockTintSource}，下标即 tintindex。
+     * 物品着色不在此处注册，改由 {@code assets/useless_mod/items/*.json} 的 tints 声明。
+     */
     @SubscribeEvent
-    public static void onItemColor(RegisterColorHandlersEvent.Item event) {
-        for (var itemMap : GlowPlasticBlock.ALL_BLOCK_ITEM_MAPS) {
-            for (EnumColor color : EnumColor.valuesInOrder()) {
-                var item = itemMap.get(color).get();
-                event.register((stack, tintIndex) -> tintIndex == 0 ? color.getRgb() : 0xFFFFFFFF,
-                        item);
-            }
-        }
-        // 温度调节器物品：无 BE，固定按默认温度（300K = 白色）着色。
-        event.register((stack, tintIndex) -> tintIndex == 0
-                        ? TemperatureColors.forTemperature(ThermostatBlockEntity.DEFAULT_TEMPERATURE)
-                        : 0xFFFFFFFF,
-                ModItems.TEMPERATURE_REGULATOR.get());
-    }
-
-    @SubscribeEvent
-    public static void onBlockColor(RegisterColorHandlersEvent.Block event) {
+    public static void onBlockColor(RegisterColorHandlersEvent.BlockTintSources event) {
         for (var blockMap : GlowPlasticBlock.ALL_BLOCK_MAPS) {
             for (EnumColor color : EnumColor.valuesInOrder()) {
-                var block = blockMap.get(color).get();
-                event.register((state, world, pos, tintIndex) -> tintIndex == 0 ? color.getRgb() : 0xFFFFFFFF,
-                        block);
+                event.register(List.of(BlockTintSources.constant(color.getRgb())), blockMap.get(color).get());
             }
         }
-        // 温度调节器：内板（tintindex 0）按温度染色，公式移植自气动工艺压缩铁块。
-        //
-        // \u26d4 \u8fd9\u91cc\u53ea\u80fd\u8bfb BlockState\uff0c**\u4e0d\u80fd\u53bb\u67e5 BlockEntity**\uff1a
-        // \u533a\u5757\u7f51\u683c\u662f\u5728 RenderChunkRegion \u4e0a\u70d8\u7119\u7684\uff0c\u5b83\u7684 getBlockEntity \u6052\u4e3a null\uff0c
-        // \u5728\u8fd9\u91cc\u67e5 BE \u53ea\u4f1a\u6c38\u8fdc\u843d\u5230\u9ed8\u8ba4\u6e29\u5ea6\uff08\u75c7\u72b6\uff1a\u4e0d\u7ba1\u8bbe\u591a\u5c11\u5ea6\u989c\u8272\u90fd\u4e00\u6837\uff09\u3002
-        // \u6e29\u5ea6\u5df2\u7531 ThermostatBlockEntity \u91cf\u5316\u6210\u6863\u4f4d\u5199\u8fdb\u72b6\u6001\u3002
-        event.register((state, world, pos, tintIndex) -> {
-            if (tintIndex != 0 || !state.getValue(TemperatureRegulatorBlock.ENABLED)) {
-                // \u672a\u5f00\u542f\uff1a\u4e0d\u7740\u8272\uff0c\u4fdd\u7559\u8d34\u56fe\u539f\u8272\u3002
-                return 0xFFFFFFFF;
-            }
-            long kelvin = TemperatureRegulatorBlock.temperatureForLevel(
-                    state.getValue(TemperatureRegulatorBlock.TEMPERATURE_LEVEL));
-            return TemperatureColors.forTemperature(kelvin);
-        }, ModBlocks.TEMPERATURE_REGULATOR.get());
+        event.register(List.of(new TemperatureBlockTintSource()), ModBlocks.TEMPERATURE_REGULATOR.get());
     }
 
     @SubscribeEvent
@@ -122,7 +93,7 @@ public class ClientSetup {
     }
 
     @SubscribeEvent
-    public static void onRecipesUpdated(RecipesUpdatedEvent event) {
+    public static void onRecipesUpdated(RecipesReceivedEvent event) {
         // 只登记待刷新，不在此处直接重建：登录路径中本事件、标签包事件与首次进入世界会在极短时间内
         // 连续触发；若分别执行重建，会重复完整构建同一份目录。
         RECIPE_CATALOG_STATE.onClientRecipesReceived();
@@ -138,7 +109,7 @@ public class ClientSetup {
         Minecraft minecraft = Minecraft.getInstance();
         Level level = minecraft.level;
         // 同一连接内切换维度时沿用配方管理器。连接退出或更换时仅清理原客户端目录。
-        RecipeManager recipeManager = level == null ? null : level.getRecipeManager();
+        RecipeManager recipeManager = level == null ? null : (RecipeManager) level.recipeAccess();
         if (observedClientRecipeManager != recipeManager) {
             if (observedClientRecipeManager != null) {
                 AlloyFurnaceRecipeCatalog.discardSnapshot(observedClientRecipeManager);
@@ -237,7 +208,7 @@ public class ClientSetup {
 
     private static void appendMoldTagTooltips(
             ItemTooltipEvent event, List<OmniversalPatternData.MoldTagInputSlot> moldTags) {
-        Map<ResourceLocation, Integer> tagCounts = new LinkedHashMap<>();
+        Map<Identifier, Integer> tagCounts = new LinkedHashMap<>();
         for (var moldTag : moldTags) {
             tagCounts.merge(moldTag.tag().location(), 1, Integer::sum);
         }
@@ -294,7 +265,7 @@ public class ClientSetup {
         }
     }
 
-    static Component createRecipeTooltip(ResourceLocation recipeId) {
+    static Component createRecipeTooltip(Identifier recipeId) {
         return Component.translatable(
                 "tooltip.useless_mod.omniversal_pattern.recipe", recipeId.toString())
                 .withStyle(ChatFormatting.DARK_GRAY);

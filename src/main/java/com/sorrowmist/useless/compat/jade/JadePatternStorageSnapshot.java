@@ -4,8 +4,6 @@ import com.sorrowmist.useless.content.blockentities.AdvancedAlloyFurnaceBlockEnt
 import com.sorrowmist.useless.content.blockentities.RecoverableItemStackHandler;
 import com.sorrowmist.useless.content.blockentities.multiblock.MePatternAssemblyBlockEntity;
 import com.sorrowmist.useless.content.blockentities.multiblock.PassiveCraftingHatchBlockEntity;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.items.IItemHandler;
 import snownee.jade.addon.universal.ItemStorageProvider;
@@ -36,21 +34,6 @@ public final class JadePatternStorageSnapshot {
         Object target = accessor.getTarget();
         CachedSnapshot snapshot = getSnapshot(target);
         return snapshot == null ? null : snapshot.groups;
-    }
-
-    /** Writes the same Jade payload as the universal provider and tells the caller to stop. */
-    public static boolean writeData(Accessor<?> accessor) {
-        Object target = accessor.getTarget();
-        CachedSnapshot snapshot = getSnapshot(target);
-        if (snapshot == null) {
-            return false;
-        }
-
-        CompoundTag serverData = accessor.getServerData();
-        serverData.remove("JadeItemStorage");
-        serverData.remove("JadeItemStorageUid");
-        serverData.merge(snapshot.serialized(accessor));
-        return true;
     }
 
     @Nullable
@@ -123,43 +106,11 @@ public final class JadePatternStorageSnapshot {
         private final long revision;
         private final int slotCount;
         private final List<ViewGroup<ItemStack>> groups;
-        @Nullable
-        private CompoundTag serializedData;
 
         private CachedSnapshot(long revision, int slotCount, List<ViewGroup<ItemStack>> groups) {
             this.revision = revision;
             this.slotCount = slotCount;
             this.groups = groups;
-        }
-
-        private CompoundTag serialized(Accessor<?> accessor) {
-            if (serializedData == null) {
-                CompoundTag data = new CompoundTag();
-                ViewGroup.saveList(data, "JadeItemStorage", groups,
-                        stack -> serializeStack(accessor, stack));
-                if (!groups.isEmpty()) {
-                    data.putString("JadeItemStorageUid",
-                            ItemStorageProvider.Extension.INSTANCE.getUid().toString());
-                }
-                serializedData = data;
-            }
-            return serializedData.copy();
-        }
-
-        private static CompoundTag serializeStack(Accessor<?> accessor, ItemStack original) {
-            int count = original.getCount();
-            ItemStack stack = count > original.getMaxStackSize()
-                    ? original.copyWithCount(1)
-                    : original;
-            CompoundTag result = asCompound(stack.save(accessor.getLevel().registryAccess()));
-            if (count > original.getMaxStackSize()) {
-                result.putInt("NewCount", count);
-            }
-            return result;
-        }
-
-        private static CompoundTag asCompound(Tag tag) {
-            return tag instanceof CompoundTag compound ? compound : new CompoundTag();
         }
     }
 }

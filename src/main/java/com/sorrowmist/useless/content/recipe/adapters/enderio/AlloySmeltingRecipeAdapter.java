@@ -51,7 +51,7 @@ public final class AlloySmeltingRecipeAdapter implements IRecipeAdapter<AlloySme
         }
         return List.of(new AdvancedAlloyFurnaceRecipe(
                 AdapterUtils.convertedId(holder.id()), inputs, List.of(), List.of(output.copy()), List.of(),
-                source.energy(), AdapterUtils.DEFAULT_PROCESS_TIME, Ingredient.EMPTY, 0,
+                source.energy(), AdapterUtils.DEFAULT_PROCESS_TIME, Ingredient.of(), 0,
                 AdapterUtils.toMoldIngredient(getMoldItem()), AlloyFurnaceMode.NORMAL));
     }
 
@@ -63,8 +63,8 @@ public final class AlloySmeltingRecipeAdapter implements IRecipeAdapter<AlloySme
             return List.of();
         }
         List<RecipeHolder<AlloySmeltingRecipe>> matches = new ArrayList<>();
-        RecipeManager manager = level.getRecipeManager();
-        for (RecipeHolder<AlloySmeltingRecipe> holder : manager.getAllRecipesFor(
+        RecipeManager manager = (RecipeManager) level.recipeAccess();
+        for (RecipeHolder<AlloySmeltingRecipe> holder : manager.recipeMap().byType(
                 EIORecipes.ALLOY_SMELTING.type().get())) {
             AlloySmeltingRecipe source = holder.value();
             List<CountedIngredient> inputs = EnderIOAdapterUtils.counted(source.inputs());

@@ -201,7 +201,7 @@ public interface CraftingTaskContext {
 
     static String describeRequiredMold(Ingredient ingredient) {
         if (ingredient == null || ingredient.isEmpty()) return "";
-        for (ItemStack candidate : ingredient.getItems()) {
+        for (ItemStack candidate : AdapterUtils.itemStacks(ingredient)) {
             if (!candidate.isEmpty()) return candidate.getHoverName().getString();
         }
         return "";

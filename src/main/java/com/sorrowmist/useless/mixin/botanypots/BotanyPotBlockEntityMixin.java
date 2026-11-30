@@ -46,7 +46,7 @@ public abstract class BotanyPotBlockEntityMixin {
         if (mul <= 1) return;
 
         // 客户端 tickrate 补偿
-        float tickRateCompensation = level.isClientSide ? level.tickRateManager().tickrate() / 20.0F : 1.0F;
+        float tickRateCompensation = level.isClientSide() ? level.tickRateManager().tickrate() / 20.0F : 1.0F;
         float effectiveAdd = tickRateCompensation * mul; // 本 tick 要加的生长量
 
         // 获取作物和土壤

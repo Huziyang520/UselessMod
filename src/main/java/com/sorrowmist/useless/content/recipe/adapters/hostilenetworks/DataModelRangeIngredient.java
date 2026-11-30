@@ -11,7 +11,7 @@ import dev.shadowsoffire.hostilenetworks.data.ModelTier;
 import dev.shadowsoffire.hostilenetworks.data.ModelTierRegistry;
 import dev.shadowsoffire.hostilenetworks.item.DataModelItem;
 import dev.shadowsoffire.placebo.reload.DynamicHolder;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.neoforged.neoforge.common.crafting.ICustomIngredient;
@@ -43,7 +43,7 @@ public final class DataModelRangeIngredient implements ICustomIngredient {
 
     public static final MapCodec<DataModelRangeIngredient> CODEC = RecordCodecBuilder.mapCodec(instance ->
             instance.group(
-                    ResourceLocation.CODEC.fieldOf("model")
+                    Identifier.CODEC.fieldOf("model")
                             .forGetter(DataModelRangeIngredient::modelId),
                     Codec.INT.fieldOf("min_data")
                             .forGetter(DataModelRangeIngredient::minData),
@@ -53,11 +53,11 @@ public final class DataModelRangeIngredient implements ICustomIngredient {
 
     public static final IngredientType<DataModelRangeIngredient> TYPE = new IngredientType<>(CODEC);
 
-    private final ResourceLocation modelId;
+    private final Identifier modelId;
     private final int minData;
     private final int maxData;
 
-    DataModelRangeIngredient(ResourceLocation modelId, int minData, int maxData) {
+    DataModelRangeIngredient(Identifier modelId, int minData, int maxData) {
         if (modelId == null) {
             throw new IllegalArgumentException("数据模型区间原料必须指定模型 id");
         }
@@ -72,7 +72,7 @@ public final class DataModelRangeIngredient implements ICustomIngredient {
     /** 用指定品级构造区间原料；模型或品级不可用时返回 null。 */
     static Ingredient of(DataModel model, ModelTier tier) {
         if (model == null || tier == null) return null;
-        ResourceLocation id = DataModelRegistry.INSTANCE.getKey(model);
+        Identifier id = DataModelRegistry.INSTANCE.getKey(model);
         if (id == null) return null;
         int min = Math.max(0, model.getRequiredData(tier));
         int max = tierUpperBound(model, tier);
@@ -89,7 +89,7 @@ public final class DataModelRangeIngredient implements ICustomIngredient {
         return next <= 0 ? UNBOUNDED : next - 1;
     }
 
-    ResourceLocation modelId() {
+    Identifier modelId() {
         return this.modelId;
     }
 

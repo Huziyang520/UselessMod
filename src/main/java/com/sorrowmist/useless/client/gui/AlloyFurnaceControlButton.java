@@ -1,7 +1,8 @@
 package com.sorrowmist.useless.client.gui;
 
 import com.sorrowmist.useless.api.enums.RedstoneControlMode;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
 
@@ -35,8 +36,11 @@ final class AlloyFurnaceControlButton extends Button {
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        boolean handled = super.mouseClicked(mouseX, mouseY, button);
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double mouseX = event.x();
+        double mouseY = event.y();
+        int button = event.button();
+        boolean handled = super.mouseClicked(event, doubleClick);
         if (handled && cancel) {
             pressed = true;
         }
@@ -48,7 +52,7 @@ final class AlloyFurnaceControlButton extends Button {
     }
 
     @Override
-    protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         if (cancel) {
             AlloyFurnaceControlIcons.drawCancel(graphics, getX(), getY(), pressed);
         } else {

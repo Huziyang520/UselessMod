@@ -6,6 +6,7 @@ import appeng.api.config.PowerUnit;
 import appeng.api.crafting.IPatternDetails;
 import appeng.api.crafting.PatternDetailsHelper;
 import appeng.api.implementations.blockentities.PatternContainerGroup;
+import appeng.api.inventories.BaseInternalInventory;
 import appeng.api.inventories.InternalInventory;
 import appeng.api.networking.GridFlags;
 import appeng.api.networking.GridHelper;
@@ -75,11 +76,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import com.sorrowmist.useless.utils.NbtValueIo;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
@@ -359,7 +363,7 @@ public class AdvancedAlloyFurnaceBlockEntity extends AEBaseBlockEntity implement
      */
     public static boolean isWrench(ItemStack stack) {
         return stack.is(ItemTags.create(
-                ResourceLocation.fromNamespaceAndPath("c", "tools/wrench")));
+                Identifier.fromNamespaceAndPath("c", "tools/wrench")));
     }
 
     /**
@@ -371,7 +375,7 @@ public class AdvancedAlloyFurnaceBlockEntity extends AEBaseBlockEntity implement
      * @param entity 方块实体实例
      */
     public static void tick(Level level, AdvancedAlloyFurnaceBlockEntity entity) {
-        if (level.isClientSide) return;
+        if (level.isClientSide()) return;
 
         if (!entity.deferredTasksLoaded) {
             // 配方目录由后台线程构建，未就绪时解码会把完好样板判为失效并退还材料，故在此重试。
@@ -548,7 +552,7 @@ public class AdvancedAlloyFurnaceBlockEntity extends AEBaseBlockEntity implement
     private void onChemicalStorageChanged() {
         this.markRecipeInputsChanged();
         this.setChanged();
-        if (this.level != null && !this.level.isClientSide) {
+        if (this.level != null && !this.level.isClientSide()) {
             this.level.sendBlockUpdated(this.worldPosition, this.getBlockState(), this.getBlockState(), 3);
         }
     }
@@ -597,7 +601,7 @@ public class AdvancedAlloyFurnaceBlockEntity extends AEBaseBlockEntity implement
         this.setChanged();
 
         // 同步数据到客户端，确保界面立即更新
-        if (this.level != null && !this.level.isClientSide) {
+        if (this.level != null && !this.level.isClientSide()) {
             this.level.sendBlockUpdated(this.worldPosition, this.getBlockState(), this.getBlockState(), 3);
         }
 
@@ -638,7 +642,7 @@ public class AdvancedAlloyFurnaceBlockEntity extends AEBaseBlockEntity implement
     }
 
     public void restoreInventory(CompoundTag inventoryTag, HolderLookup.Provider registries) {
-        this.itemHandler.deserializeNBT(registries, inventoryTag);
+        this.itemHandler.deserialize(NbtValueIo.input(registries, inventoryTag));
         this.itemStorageRevision++;
         this.markRecipeInputsChanged();
         this.updateMoldState();
@@ -894,7 +898,7 @@ public class AdvancedAlloyFurnaceBlockEntity extends AEBaseBlockEntity implement
     public void bindExternalInventory(@Nullable ExternalInventoryReference requested,
                                       @Nullable CompoundTag legacyInventory,
                                       HolderLookup.Provider registries) {
-        if (externalInventoryLoaded || level == null || level.isClientSide) return;
+        if (externalInventoryLoaded || level == null || level.isClientSide()) return;
         inventoryReference = ExternalInventoryStore.bindAt(
                 level, ExternalInventoryKind.FURNACE, requested, worldPosition,
                 itemHandler, legacyInventory, registries);
@@ -909,7 +913,7 @@ public class AdvancedAlloyFurnaceBlockEntity extends AEBaseBlockEntity implement
     }
 
     private void ensureExternalInventory() {
-        if (externalInventoryLoaded || level == null || level.isClientSide) return;
+        if (externalInventoryLoaded || level == null || level.isClientSide()) return;
         bindExternalInventory(
                 ExternalInventoryStore.getReference(this),
                 pendingLegacyInventory,
@@ -917,7 +921,7 @@ public class AdvancedAlloyFurnaceBlockEntity extends AEBaseBlockEntity implement
     }
 
     public void saveExternalInventory() {
-        if (level != null && !level.isClientSide && externalInventoryLoaded) {
+        if (level != null && !level.isClientSide() && externalInventoryLoaded) {
             ExternalInventoryStore.save(level, inventoryReference, itemHandler, level.registryAccess());
         }
     }
@@ -985,7 +989,7 @@ public class AdvancedAlloyFurnaceBlockEntity extends AEBaseBlockEntity implement
         this.autoIoController.wake();
         this.setChanged();
         // 同步到客户端
-        if (this.level != null && !this.level.isClientSide) {
+        if (this.level != null && !this.level.isClientSide()) {
             this.level.sendBlockUpdated(this.worldPosition, this.getBlockState(), this.getBlockState(), 3);
         }
         return next;
@@ -1034,7 +1038,7 @@ public class AdvancedAlloyFurnaceBlockEntity extends AEBaseBlockEntity implement
         this.autoInputEnabled = !this.autoInputEnabled;
         this.autoIoController.wake();
         this.setChanged();
-        if (this.level != null && !this.level.isClientSide) {
+        if (this.level != null && !this.level.isClientSide()) {
             this.level.sendBlockUpdated(this.worldPosition, this.getBlockState(), this.getBlockState(), 3);
         }
         return this.autoInputEnabled;
@@ -1047,7 +1051,7 @@ public class AdvancedAlloyFurnaceBlockEntity extends AEBaseBlockEntity implement
         this.autoOutputEnabled = !this.autoOutputEnabled;
         this.autoIoController.wake();
         this.setChanged();
-        if (this.level != null && !this.level.isClientSide) {
+        if (this.level != null && !this.level.isClientSide()) {
             this.level.sendBlockUpdated(this.worldPosition, this.getBlockState(), this.getBlockState(), 3);
         }
         return this.autoOutputEnabled;
@@ -1067,7 +1071,7 @@ public class AdvancedAlloyFurnaceBlockEntity extends AEBaseBlockEntity implement
     public RedstoneControlMode cycleRedstoneControlMode() {
         this.redstoneControlMode = this.redstoneControlMode.next();
         this.setChanged();
-        if (this.level != null && !this.level.isClientSide) {
+        if (this.level != null && !this.level.isClientSide()) {
             this.level.sendBlockUpdated(this.worldPosition, this.getBlockState(), this.getBlockState(), 3);
         }
         return this.redstoneControlMode;
@@ -1289,7 +1293,7 @@ public class AdvancedAlloyFurnaceBlockEntity extends AEBaseBlockEntity implement
                 AdvancedAlloyFurnaceBlockEntity.this.markRecipeInputsChanged();
                 AdvancedAlloyFurnaceBlockEntity.this.setChanged();
                 if (AdvancedAlloyFurnaceBlockEntity.this.level != null
-                        && !AdvancedAlloyFurnaceBlockEntity.this.level.isClientSide) {
+                        && !AdvancedAlloyFurnaceBlockEntity.this.level.isClientSide()) {
                     AdvancedAlloyFurnaceBlockEntity.this.level.sendBlockUpdated(
                             AdvancedAlloyFurnaceBlockEntity.this.worldPosition,
                             AdvancedAlloyFurnaceBlockEntity.this.getBlockState(),
@@ -1337,7 +1341,7 @@ public class AdvancedAlloyFurnaceBlockEntity extends AEBaseBlockEntity implement
         this.markRecipeInputsChanged();
         this.setChanged();
 
-        if (this.level != null && !this.level.isClientSide) {
+        if (this.level != null && !this.level.isClientSide()) {
             this.level.sendBlockUpdated(this.worldPosition, this.getBlockState(),
                                         this.getBlockState(), 3
             );
@@ -1355,37 +1359,39 @@ public class AdvancedAlloyFurnaceBlockEntity extends AEBaseBlockEntity implement
     }
 
     @Override
-    public void loadTag(CompoundTag tag, HolderLookup.@NotNull Provider registries) {
-        super.loadTag(tag, registries);
+    public void loadTag(ValueInput input) {
+        super.loadTag(input);
+        CompoundTag tag = NbtValueIo.toTag(input);
+        HolderLookup.Provider registries = input.lookup();
 
         // 加载阶级（必须在加载其他数据之前，因为会影响容量）
         if (tag.contains(NBTConstants.FURNACE_TIER)) {
-            this.setFurnaceTier(tag.getInt(NBTConstants.FURNACE_TIER));
+            this.setFurnaceTier(tag.getIntOr(NBTConstants.FURNACE_TIER, 0));
             this.updateCapacityByTier();
         }
 
         if (tag.contains(NBTConstants.INVENTORY)) {
-            this.pendingLegacyInventory = tag.getCompound(NBTConstants.INVENTORY).copy();
+            this.pendingLegacyInventory = tag.getCompoundOrEmpty(NBTConstants.INVENTORY).copy();
         }
 
         if (tag.contains(NBTConstants.ENERGY)) {
-            this.energyManager.setEnergyStored(tag.getLong(NBTConstants.ENERGY));
+            this.energyManager.setEnergyStored(tag.getLongOr(NBTConstants.ENERGY, 0L));
         }
 
-        this.progress = tag.getInt(NBTConstants.PROGRESS);
-        this.maxProgress = tag.getInt(NBTConstants.MAX_PROGRESS);
-        this.currentParallel = tag.getInt(NBTConstants.CURRENT_PARALLEL);
-        this.hasMold = tag.getBoolean(NBTConstants.HAS_MOLD);
-        this.cachedParallel = tag.getInt(NBTConstants.CACHED_PARALLEL);
+        this.progress = tag.getIntOr(NBTConstants.PROGRESS, 0);
+        this.maxProgress = tag.getIntOr(NBTConstants.MAX_PROGRESS, 0);
+        this.currentParallel = tag.getIntOr(NBTConstants.CURRENT_PARALLEL, 0);
+        this.hasMold = tag.getBooleanOr(NBTConstants.HAS_MOLD, false);
+        this.cachedParallel = tag.getIntOr(NBTConstants.CACHED_PARALLEL, 0);
         if (this.cachedParallel <= 0) this.cachedParallel = 1;
-        this.isUselessIngotRecipe = tag.getBoolean(NBTConstants.IS_USELESS_INGOT_RECIPE);
-        this.targetUselessIngotTier = tag.getInt(NBTConstants.TARGET_USELESS_INGOT_TIER);
-        this.accumulatedEnergy = tag.getLong(NBTConstants.ACCUMULATED_ENERGY);
+        this.isUselessIngotRecipe = tag.getBooleanOr(NBTConstants.IS_USELESS_INGOT_RECIPE, false);
+        this.targetUselessIngotTier = tag.getIntOr(NBTConstants.TARGET_USELESS_INGOT_TIER, 0);
+        this.accumulatedEnergy = tag.getLongOr(NBTConstants.ACCUMULATED_ENERGY, 0L);
 
         for (int i = 0; i < FLUID_TANK_COUNT; i++) {
             String inputFluidTag = NBTConstants.getInputFluidTag(i);
             if (tag.contains(inputFluidTag)) {
-                FluidStack fluid = FluidStack.parseOptional(registries, tag.getCompound(inputFluidTag));
+                FluidStack fluid = NbtValueIo.readFluid(registries, tag.getCompoundOrEmpty(inputFluidTag));
                 this.inputFluidTanks[i].setFluid(fluid);
             } else {
                 this.inputFluidTanks[i].setFluid(FluidStack.EMPTY);
@@ -1395,7 +1401,7 @@ public class AdvancedAlloyFurnaceBlockEntity extends AEBaseBlockEntity implement
         for (int i = 0; i < FLUID_TANK_COUNT; i++) {
             String outputFluidTag = NBTConstants.getOutputFluidTag(i);
             if (tag.contains(outputFluidTag)) {
-                FluidStack fluid = FluidStack.parseOptional(registries, tag.getCompound(outputFluidTag));
+                FluidStack fluid = NbtValueIo.readFluid(registries, tag.getCompoundOrEmpty(outputFluidTag));
                 this.outputFluidTanks[i].setFluid(fluid);
             } else {
                 this.outputFluidTanks[i].setFluid(FluidStack.EMPTY);
@@ -1407,29 +1413,29 @@ public class AdvancedAlloyFurnaceBlockEntity extends AEBaseBlockEntity implement
         this.markRecipeInputsChanged();
 
         // 加载AE网络节点数据
-        this.mainNode.loadFromNBT(tag);
+        this.mainNode.deserialize(input);
 
         // 加载面模式
-        this.faceModes[FurnaceFace.TOP.ordinal()] = FurnaceFaceMode.byIndex(tag.getInt("FaceModeTop"));
-        this.faceModes[FurnaceFace.BOTTOM.ordinal()] = FurnaceFaceMode.byIndex(tag.getInt("FaceModeBottom"));
-        this.faceModes[FurnaceFace.FRONT.ordinal()] = FurnaceFaceMode.byIndex(tag.getInt("FaceModeFront"));
-        this.faceModes[FurnaceFace.BACK.ordinal()] = FurnaceFaceMode.byIndex(tag.getInt("FaceModeBack"));
-        this.faceModes[FurnaceFace.LEFT.ordinal()] = FurnaceFaceMode.byIndex(tag.getInt("FaceModeLeft"));
-        this.faceModes[FurnaceFace.RIGHT.ordinal()] = FurnaceFaceMode.byIndex(tag.getInt("FaceModeRight"));
+        this.faceModes[FurnaceFace.TOP.ordinal()] = FurnaceFaceMode.byIndex(tag.getIntOr("FaceModeTop", 0));
+        this.faceModes[FurnaceFace.BOTTOM.ordinal()] = FurnaceFaceMode.byIndex(tag.getIntOr("FaceModeBottom", 0));
+        this.faceModes[FurnaceFace.FRONT.ordinal()] = FurnaceFaceMode.byIndex(tag.getIntOr("FaceModeFront", 0));
+        this.faceModes[FurnaceFace.BACK.ordinal()] = FurnaceFaceMode.byIndex(tag.getIntOr("FaceModeBack", 0));
+        this.faceModes[FurnaceFace.LEFT.ordinal()] = FurnaceFaceMode.byIndex(tag.getIntOr("FaceModeLeft", 0));
+        this.faceModes[FurnaceFace.RIGHT.ordinal()] = FurnaceFaceMode.byIndex(tag.getIntOr("FaceModeRight", 0));
 
         // 加载自动输入输出开关
-        this.autoInputEnabled = tag.getBoolean("AutoInputEnabled");
-        this.autoOutputEnabled = tag.getBoolean("AutoOutputEnabled");
+        this.autoInputEnabled = tag.getBooleanOr("AutoInputEnabled", false);
+        this.autoOutputEnabled = tag.getBooleanOr("AutoOutputEnabled", false);
 
         // 加载红石控制模式
-        this.redstoneControlMode = RedstoneControlMode.byIndex(tag.getInt("RedstoneControlMode"));
+        this.redstoneControlMode = RedstoneControlMode.byIndex(tag.getIntOr("RedstoneControlMode", 0));
 
         if (tag.contains("ReturnOutputToAe")) {
-            this.returnOutputToAe = tag.getBoolean("ReturnOutputToAe");
+            this.returnOutputToAe = tag.getBooleanOr("ReturnOutputToAe", false);
         }
 
         if (tag.contains("PatternPriority")) {
-            this.aeManager.setPatternPriority(tag.getInt("PatternPriority"));
+            this.aeManager.setPatternPriority(tag.getIntOr("PatternPriority", 0));
         }
 
         // 重新解析样板槽中的样板（必须在物品加载之后）
@@ -1441,8 +1447,10 @@ public class AdvancedAlloyFurnaceBlockEntity extends AEBaseBlockEntity implement
     }
 
     @Override
-    public void saveAdditional(@NotNull CompoundTag tag, HolderLookup.@NotNull Provider registries) {
-        super.saveAdditional(tag, registries);
+    public void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        CompoundTag tag = new CompoundTag();
+        HolderLookup.Provider registries = level == null ? null : level.registryAccess();
 
         tag.putInt(NBTConstants.FURNACE_TIER, this.furnaceTier);
         tag.putLong(NBTConstants.ENERGY, this.energyManager.getEnergyStoredLong());
@@ -1458,14 +1466,14 @@ public class AdvancedAlloyFurnaceBlockEntity extends AEBaseBlockEntity implement
         for (int i = 0; i < FLUID_TANK_COUNT; i++) {
             FluidStack fluid = this.inputFluidTanks[i].getFluid();
             if (!fluid.isEmpty()) {
-                tag.put(NBTConstants.getInputFluidTag(i), fluid.save(registries));
+                tag.put(NBTConstants.getInputFluidTag(i), NbtValueIo.writeFluid(registries, fluid));
             }
         }
 
         for (int i = 0; i < FLUID_TANK_COUNT; i++) {
             FluidStack fluid = this.outputFluidTanks[i].getFluid();
             if (!fluid.isEmpty()) {
-                tag.put(NBTConstants.getOutputFluidTag(i), fluid.save(registries));
+                tag.put(NBTConstants.getOutputFluidTag(i), NbtValueIo.writeFluid(registries, fluid));
             }
         }
 
@@ -1473,7 +1481,7 @@ public class AdvancedAlloyFurnaceBlockEntity extends AEBaseBlockEntity implement
         this.outputChemicalStorage.save(tag, "OutputChemical", registries);
 
         // 保存AE网络节点数据
-        this.mainNode.saveToNBT(tag);
+        this.mainNode.serialize(output);
 
         // 保存样板优先级
         tag.putInt("PatternPriority", this.aeManager.getPatternPriority());
@@ -1500,6 +1508,7 @@ public class AdvancedAlloyFurnaceBlockEntity extends AEBaseBlockEntity implement
         CompoundTag aeTasksTag = new CompoundTag();
         this.aeManager.saveTasks(aeTasksTag, registries);
         tag.put("AeTasks", aeTasksTag);
+        NbtValueIo.writeAll(output, tag);
     }
 
     @Nullable
@@ -1538,8 +1547,8 @@ public class AdvancedAlloyFurnaceBlockEntity extends AEBaseBlockEntity implement
     }
 
     @Override
-    public void handleUpdateTag(@NotNull CompoundTag tag, HolderLookup.@NotNull Provider registries) {
-        super.handleUpdateTag(tag, registries);
+    public void handleUpdateTag(ValueInput input) {
+        super.handleUpdateTag(input);
     }
 
     @Override
@@ -1878,7 +1887,7 @@ public class AdvancedAlloyFurnaceBlockEntity extends AEBaseBlockEntity implement
 
     @Override
     public void onPatternsRebuilt() {
-        if (this.level == null || this.level.isClientSide) {
+        if (this.level == null || this.level.isClientSide()) {
             return;
         }
         IManagedGridNode node = this.getMainNode();
@@ -2013,7 +2022,7 @@ public class AdvancedAlloyFurnaceBlockEntity extends AEBaseBlockEntity implement
      * 样板槽位的 InternalInventory 适配器
      * 将样板槽位包装成 AE2 的 InternalInventory 接口，用于样板管理终端访问
      */
-    private final InternalInventory patternInventory = new InternalInventory() {
+    private final InternalInventory patternInventory = new BaseInternalInventory() {
         @Override
         public int size() {
             return PATTERN_SLOTS_COUNT;

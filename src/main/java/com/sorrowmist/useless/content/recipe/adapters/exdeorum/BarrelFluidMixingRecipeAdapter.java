@@ -10,6 +10,7 @@ import com.sorrowmist.useless.content.recipe.RecipeSourceIds;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.fluids.FluidStack;
 import org.jetbrains.annotations.Nullable;
@@ -63,7 +64,7 @@ public final class BarrelFluidMixingRecipeAdapter implements IRecipeAdapter<Barr
 
         List<RecipeHolder<BarrelFluidMixingRecipe>> matches = new ArrayList<>();
         for (RecipeHolder<BarrelFluidMixingRecipe> holder : ExDeorumRecipeAdapterUtils.allOf(
-                level.getRecipeManager(), BarrelFluidMixingRecipe.class)) {
+                (RecipeManager) level.recipeAccess(), BarrelFluidMixingRecipe.class)) {
             BarrelFluidMixingRecipe recipe = holder.value();
             if (recipe == null) {
                 continue;
@@ -84,7 +85,7 @@ public final class BarrelFluidMixingRecipeAdapter implements IRecipeAdapter<Barr
         }
 
         BarrelFluidMixingRecipe recipe = holder.value();
-        ItemStack result = recipe.result();
+        ItemStack result = recipe.result().create();
         if (result == null || result.isEmpty()) {
             return List.of();
         }
@@ -101,7 +102,7 @@ public final class BarrelFluidMixingRecipeAdapter implements IRecipeAdapter<Barr
                 List.of(),
                 ExDeorumRecipeAdapterUtils.energyFor(processTime),
                 processTime,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 ExDeorumRecipeAdapterUtils.barrelMolds(),
                 AlloyFurnaceMode.NORMAL));

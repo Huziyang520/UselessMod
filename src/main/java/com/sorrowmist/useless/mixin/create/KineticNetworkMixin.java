@@ -1,6 +1,5 @@
 package com.sorrowmist.useless.mixin.create;
 
-import com.sorrowmist.useless.compat.create.StaffLinkStressState;
 import com.simibubi.create.content.kinetics.KineticNetwork;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;

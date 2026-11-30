@@ -73,7 +73,7 @@ public final class CookingPotRecipeAdapter implements IRecipeAdapter<CookingPotR
                 List.of(),
                 energy,
                 processTime,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 molds(source),
                 AlloyFurnaceMode.NORMAL
@@ -90,9 +90,9 @@ public final class CookingPotRecipeAdapter implements IRecipeAdapter<CookingPotR
             return List.of();
         }
 
-        RecipeManager recipeManager = level.getRecipeManager();
+        RecipeManager recipeManager = (RecipeManager) level.recipeAccess();
         List<RecipeHolder<CookingPotRecipe>> matches = new ArrayList<>();
-        for (RecipeHolder<CookingPotRecipe> holder : recipeManager.getAllRecipesFor(
+        for (RecipeHolder<CookingPotRecipe> holder : recipeManager.recipeMap().byType(
                 ModRecipeTypes.COOKING.get())) {
             Map<Ingredient, Long> requirements = ingredientRequirements(holder.value());
             if (!requirements.isEmpty() && AdapterUtils.matchesRequired(mergedInputs, requirements)) {
@@ -125,7 +125,7 @@ public final class CookingPotRecipeAdapter implements IRecipeAdapter<CookingPotR
             return List.of();
         }
 
-        List<Ingredient> ingredients = new ArrayList<>(recipe.getIngredients());
+        List<Ingredient> ingredients = new ArrayList<>(recipe.placementInfo().ingredients());
         ItemStack container = recipe.getOutputContainer();
         if (!DelightRecipeAdapterUtils.isBakingTray(container)
                 && container != null && !container.isEmpty() && container.getCount() > 0) {

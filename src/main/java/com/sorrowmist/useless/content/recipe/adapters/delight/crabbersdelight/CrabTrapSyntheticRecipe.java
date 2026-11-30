@@ -8,6 +8,7 @@ import net.minecraft.world.item.crafting.RecipeInput;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.item.crafting.RecipeManager;
 
 /** Holder payload for crab-trap loot tables, which are not RecipeManager recipes. */
 public final class CrabTrapSyntheticRecipe implements Recipe<RecipeInput> {

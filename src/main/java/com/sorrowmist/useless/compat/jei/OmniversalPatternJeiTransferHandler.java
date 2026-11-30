@@ -5,7 +5,6 @@ import appeng.api.stacks.AEItemKey;
 import appeng.api.stacks.GenericStack;
 import appeng.integration.modules.itemlists.EncodingHelper;
 import appeng.menu.me.items.PatternEncodingTermMenu;
-import com.sorrowmist.useless.compat.extendedae.ExtendedAEPlusJeiCompat;
 import com.sorrowmist.useless.content.recipe.AdapterUtils;
 import com.sorrowmist.useless.content.recipe.AdvancedAlloyFurnaceRecipe;
 import com.sorrowmist.useless.content.recipe.AlloyFurnaceRecipeCatalog;
@@ -31,6 +30,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 /**
  * Transfers an alloy furnace recipe from JEI into AE2's pattern encoding terminal.
@@ -169,7 +169,7 @@ public final class OmniversalPatternJeiTransferHandler<T extends PatternEncoding
 
         // Sent before the slot contents so the pick is on record by the time the server sees the
         // encoded pattern, including when a helper mod encodes it automatically on the same tick.
-        PacketDistributor.sendToServer(new SelectOmniversalPatternRecipePacket(
+        ClientPacketDistributor.sendToServer(new SelectOmniversalPatternRecipePacket(
                 menu.containerId,
                 recipe.id(),
                 AlloyFurnaceRecipeFingerprint.create(recipe, player.level().registryAccess()),
@@ -191,7 +191,7 @@ public final class OmniversalPatternJeiTransferHandler<T extends PatternEncoding
         for (CountedIngredient input : recipe.inputs()) {
             if (input == null || input.count() <= 0 || input.ingredient() == null) return null;
             List<GenericStack> options = new ArrayList<>();
-            for (ItemStack option : input.ingredient().getItems()) {
+            for (ItemStack option : AdapterUtils.itemStacks(input.ingredient())) {
                 if (option == null || option.isEmpty()) continue;
                 AEItemKey key = AEItemKey.of(option);
                 if (key != null) options.add(new GenericStack(key, input.count()));
@@ -205,7 +205,7 @@ public final class OmniversalPatternJeiTransferHandler<T extends PatternEncoding
             inputs.add(List.copyOf(options));
         }
         for (LongSizedFluidIngredient input : recipe.inputFluids()) {
-            if (input == null || input.ingredient() == null || input.ingredient().isEmpty()
+            if (input == null || input.ingredient() == null || input.ingredient().fluids().isEmpty()
                     || input.amount() <= 0) return null;
             List<GenericStack> options = new ArrayList<>();
             for (FluidStack option : input.getRepresentatives()) {

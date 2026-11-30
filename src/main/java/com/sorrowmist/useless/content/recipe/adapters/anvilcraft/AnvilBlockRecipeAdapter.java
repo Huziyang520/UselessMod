@@ -25,6 +25,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.world.item.crafting.RecipeManager;
 
 /** 转换铁砧触发的方块压合和方块粉碎配方。 */
 public final class AnvilBlockRecipeAdapter implements IRecipeAdapter<AbstractProcessRecipe<?>> {
@@ -86,7 +87,7 @@ public final class AnvilBlockRecipeAdapter implements IRecipeAdapter<AbstractPro
         return List.of(new AdvancedAlloyFurnaceRecipe(
                 AdapterUtils.convertedId(holder.id()), inputs, List.of(), List.of(),
                 scaled.get().outputs(), List.of(), List.of(), energy, time,
-                Ingredient.EMPTY, 0, List.of(Ingredient.of(Items.ANVIL)), AlloyFurnaceMode.NORMAL));
+                Ingredient.of(), 0, List.of(Ingredient.of(Items.ANVIL)), AlloyFurnaceMode.NORMAL));
     }
 
     @Override
@@ -96,7 +97,7 @@ public final class AnvilBlockRecipeAdapter implements IRecipeAdapter<AbstractPro
             @Nullable ItemStack mold) {
         if (level == null || mergedInputs == null || !matchesMold(mold)) return List.of();
         List<RecipeHolder<AbstractProcessRecipe<?>>> matches = new ArrayList<>();
-        for (RecipeHolder<?> candidate : level.getRecipeManager().getRecipes()) {
+        for (RecipeHolder<?> candidate : (RecipeManager) level.recipeAccess().getRecipes()) {
             if (!(candidate.value() instanceof BlockCrushRecipe)
                     && !(candidate.value() instanceof BlockCompressRecipe)) continue;
             RecipeHolder<AbstractProcessRecipe<?>> typed = (RecipeHolder<AbstractProcessRecipe<?>>) candidate;

@@ -2,7 +2,7 @@ package com.sorrowmist.useless.core.config;
 
 import com.sorrowmist.useless.data.BeefToolLayout;
 import com.sorrowmist.useless.data.BeefToolLayoutManager;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.Nullable;
@@ -113,7 +113,7 @@ public final class BeefToolProtectionManager {
     }
 
     /**
-     * 保存前语义校验：生物种类 ID 需是合法的 {@link ResourceLocation} 语法
+     * 保存前语义校验：生物种类 ID 需是合法的 {@link Identifier} 语法
      * （<b>不查实体注册表</b>，与 {@link ChainGroupManager#validateEntries} 的宽容语义一致），
      * 个体条目需是可解析的 UUID。
      */
@@ -124,7 +124,7 @@ public final class BeefToolProtectionManager {
                 throw new BeefToolLayout.LayoutException(BeefToolLayout.Error.LIMIT);
             }
             for (String type : types) {
-                if (type == null || ResourceLocation.tryParse(type) == null) {
+                if (type == null || Identifier.tryParse(type) == null) {
                     throw new BeefToolLayout.LayoutException(BeefToolLayout.Error.INVALID_STRUCTURE);
                 }
             }

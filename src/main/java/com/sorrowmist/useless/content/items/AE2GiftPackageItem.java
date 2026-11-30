@@ -5,15 +5,16 @@ import com.sorrowmist.useless.core.config.ConfigManager;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.NonNullList;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
 
 import net.neoforged.fml.ModList;
@@ -24,6 +25,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Date;
 import java.util.List;
+import java.util.function.Consumer;
 
 public class AE2GiftPackageItem extends Item {
     public AE2GiftPackageItem(Properties properties) {
@@ -31,10 +33,10 @@ public class AE2GiftPackageItem extends Item {
     }
 
     @Override
-    public @NotNull InteractionResultHolder<ItemStack> use(@NotNull Level level, @NotNull Player player, @NotNull InteractionHand hand) {
+    public @NotNull InteractionResult use(@NotNull Level level, @NotNull Player player, @NotNull InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             NonNullList<ItemStack> contents = createPackageContents();
             
             for (ItemStack content : contents) {
@@ -49,13 +51,13 @@ public class AE2GiftPackageItem extends Item {
             
             if (ModList.get().isLoaded("ae2")
                     && player instanceof ServerPlayer serverPlayer
-                    && serverPlayer.getServer() != null) {
+                    && serverPlayer.level().getServer() != null) {
                 CommandSourceStack source = serverPlayer.createCommandSourceStack();
-                serverPlayer.getServer().getCommands().performPrefixedCommand(source, "ae2 channelmode infinite");
+                serverPlayer.level().getServer().getCommands().performPrefixedCommand(source, "ae2 channelmode infinite");
             }
         }
         
-        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+        return level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER;
     }
 
     private NonNullList<ItemStack> createPackageContents() {
@@ -81,7 +83,7 @@ public class AE2GiftPackageItem extends Item {
             return;
         }
 
-        ResourceLocation itemId = ResourceLocation.tryParse(parts[0].trim());
+        Identifier itemId = Identifier.tryParse(parts[0].trim());
         if (itemId == null) {
             return;
         }
@@ -96,12 +98,12 @@ public class AE2GiftPackageItem extends Item {
             return;
         }
 
-        Item item = BuiltInRegistries.ITEM.get(itemId);
+        Item item = BuiltInRegistries.ITEM.getValue(itemId);
         if (item == Items.AIR) {
             return;
         }
 
-        if (itemId.equals(ResourceLocation.fromNamespaceAndPath("ae2", "quantum_entangled_singularity"))) {
+        if (itemId.equals(Identifier.fromNamespaceAndPath("ae2", "quantum_entangled_singularity"))) {
             while (count >= 2) {
                 contents.addAll(createEntangledSingularityPair(item));
                 count -= 2;
@@ -136,8 +138,8 @@ public class AE2GiftPackageItem extends Item {
     }
 
     @Override
-    public void appendHoverText(@NotNull ItemStack stack, @Nullable TooltipContext context, @NotNull List<Component> tooltipComponents, @NotNull TooltipFlag tooltipFlag) {
-        tooltipComponents.add(Component.translatable("tooltip.useless_mod.ae2_gift_package.description"));
-        super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
+    public void appendHoverText(@NotNull ItemStack stack, @Nullable TooltipContext context, TooltipDisplay display, @NotNull Consumer<Component> tooltipComponents, @NotNull TooltipFlag tooltipFlag) {
+        tooltipComponents.accept(Component.translatable("tooltip.useless_mod.ae2_gift_package.description"));
+        super.appendHoverText(stack, context, display, tooltipComponents, tooltipFlag);
     }
 }

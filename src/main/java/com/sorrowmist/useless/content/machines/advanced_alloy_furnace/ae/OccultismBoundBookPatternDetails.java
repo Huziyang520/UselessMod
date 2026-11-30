@@ -4,7 +4,7 @@ import appeng.api.crafting.IPatternDetails;
 import appeng.api.ids.AEComponents;
 import appeng.api.stacks.AEItemKey;
 import appeng.crafting.pattern.AECraftingPattern;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.Level;
 
 import java.util.Set;
@@ -12,9 +12,9 @@ import java.util.Set;
 /** AE crafting pattern whose Occultism spirit name is generated when it is assembled. */
 public final class OccultismBoundBookPatternDetails extends AECraftingPattern
         implements DynamicComponentPattern {
-    static final ResourceLocation RECIPE_ID = ResourceLocation.fromNamespaceAndPath(
+    static final Identifier RECIPE_ID = Identifier.fromNamespaceAndPath(
             "occultism", "crafting/bound_book_of_binding");
-    private static final Set<ResourceLocation> BOUND_BOOK_IDS = Set.of(
+    private static final Set<Identifier> BOUND_BOOK_IDS = Set.of(
             occultismItem("book_of_binding_bound_foliot"),
             occultismItem("book_of_binding_bound_djinni"),
             occultismItem("book_of_binding_bound_afrit"),
@@ -46,15 +46,15 @@ public final class OccultismBoundBookPatternDetails extends AECraftingPattern
                 || !(pattern.getOutputs().getFirst().what() instanceof AEItemKey output)) {
             return false;
         }
-        return isSupportedRecipeAndOutput(encoded.recipeId(), output.getId());
+        return isSupportedRecipeAndOutput(encoded.recipeId().identifier(), output.getId());
     }
 
-    static boolean isSupportedRecipeAndOutput(ResourceLocation recipeId, ResourceLocation outputId) {
+    static boolean isSupportedRecipeAndOutput(Identifier recipeId, Identifier outputId) {
         return RECIPE_ID.equals(recipeId) && BOUND_BOOK_IDS.contains(outputId);
     }
 
-    private static ResourceLocation occultismItem(String path) {
-        return ResourceLocation.fromNamespaceAndPath("occultism", path);
+    private static Identifier occultismItem(String path) {
+        return Identifier.fromNamespaceAndPath("occultism", path);
     }
 
     @Override

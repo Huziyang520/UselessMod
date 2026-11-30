@@ -1,5 +1,7 @@
 package com.sorrowmist.useless;
 
+import com.sorrowmist.useless.compat.constructionwand.ConstructionWandLogic;
+
 import com.mojang.logging.LogUtils;
 import com.sorrowmist.useless.command.UselessCommands;
 import com.sorrowmist.useless.content.blocks.GlowPlasticBlock;
@@ -8,7 +10,6 @@ import com.sorrowmist.useless.content.items.EndlessBeafItem;
 import com.sorrowmist.useless.content.items.BeefTimeAcceleration;
 import com.sorrowmist.useless.content.recipe.adapters.occultism.OccultismSpiritEggHandler;
 import com.sorrowmist.useless.utils.mining.RightClickChainer;
-import com.sorrowmist.useless.compat.constructionwand.ConstructionWandLogic;
 import com.sorrowmist.useless.compat.neoecoae.NeoEcoCompat;
 import com.sorrowmist.useless.compat.neoecoae.compact.NeoEcoCompactRegistry;
 import com.sorrowmist.useless.content.recipe.adapters.RecipeAdapterCompatRegistry;
@@ -28,7 +29,7 @@ import com.sorrowmist.useless.init.ModRecipeTypes;
 import com.sorrowmist.useless.init.ModSounds;
 import com.sorrowmist.useless.world.dimension.UselessDimensions;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.repository.Pack;
@@ -102,9 +103,9 @@ public class UselessMod {
         modContainer.registerConfig(ModConfig.Type.SERVER, ConfigManager.SERVER_SPEC, "useless_mod-server.toml");
     }
 
-    // 便捷 ResourceLocation 工具
-    public static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath(MODID, path);
+    // 便捷 Identifier 工具
+    public static Identifier id(String path) {
+        return Identifier.fromNamespaceAndPath(MODID, path);
     }
 
     private void commonSetup(FMLCommonSetupEvent event) {
@@ -118,7 +119,7 @@ public class UselessMod {
         if (event.getPackType() != PackType.CLIENT_RESOURCES) return;
 
         event.addPackFinders(
-                ResourceLocation.fromNamespaceAndPath(MODID, "xia"),
+                Identifier.fromNamespaceAndPath(MODID, "xia"),
                 PackType.CLIENT_RESOURCES,
                 Component.translatable("pack.useless_mod.xia.name"),
                 PackSource.BUILT_IN,
@@ -157,7 +158,7 @@ public class UselessMod {
                 }
             }
             event.setCanceled(true);
-            event.setCancellationResult(InteractionResult.sidedSuccess(event.getLevel().isClientSide()));
+            event.setCancellationResult((event.getLevel().isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER));
             return;
         }
 

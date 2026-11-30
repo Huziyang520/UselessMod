@@ -1,7 +1,7 @@
 package com.sorrowmist.useless.content.machines.advanced_alloy_furnace.chemical;
 
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -39,7 +39,7 @@ public interface ChemicalStackView {
         }
 
         @Override
-        public @Nullable ResourceLocation icon() {
+        public @Nullable Identifier icon() {
             return null;
         }
 
@@ -61,7 +61,7 @@ public interface ChemicalStackView {
 
     /** Optional client-side icon. */
     @Nullable
-    default ResourceLocation icon() {
+    default Identifier icon() {
         return null;
     }
 

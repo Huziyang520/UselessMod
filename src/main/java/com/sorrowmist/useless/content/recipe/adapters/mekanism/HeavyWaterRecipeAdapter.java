@@ -3,7 +3,7 @@ package com.sorrowmist.useless.content.recipe.adapters.mekanism;
 import com.sorrowmist.useless.content.recipe.AdvancedAlloyFurnaceRecipe;
 import mekanism.common.registries.MekanismFluids;
 import mekanism.common.registries.MekanismItems;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.Level;
@@ -15,7 +15,7 @@ import java.util.List;
 
 /** Synthetic water -> heavy water recipe using Mekanism's filter upgrade as a mold. */
 public final class HeavyWaterRecipeAdapter extends MekanismSyntheticRecipeAdapter {
-    private static final ResourceLocation RECIPE_ID = ResourceLocation.fromNamespaceAndPath(
+    private static final Identifier RECIPE_ID = Identifier.fromNamespaceAndPath(
             "useless_mod", "mekanism/heavy_water_filter_upgrade");
     private static final int PROCESS_TICKS = 200;
     private static final long ENERGY = 10_000L;

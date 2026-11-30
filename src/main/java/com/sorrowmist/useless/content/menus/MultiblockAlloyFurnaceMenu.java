@@ -36,7 +36,7 @@ public final class MultiblockAlloyFurnaceMenu extends AbstractContainerMenu {
         // no-op). A client menu must always expose a writable buffer so the
         // container sync packets can populate it, even when the client-side
         // block entity is already present.
-        boolean clientSide = inventory.player.level().isClientSide;
+        boolean clientSide = inventory.player.level().isClientSide();
         data = createMenuData(clientSide,
                 !clientSide && core != null ? core.getMenuData() : null);
         addDataSlots(data);

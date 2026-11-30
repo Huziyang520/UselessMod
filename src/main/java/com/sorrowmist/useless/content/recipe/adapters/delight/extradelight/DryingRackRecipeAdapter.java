@@ -7,11 +7,11 @@ import com.sorrowmist.useless.content.recipe.AdvancedAlloyFurnaceRecipe;
 import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.RecipeSourceIds;
-import com.sorrowmist.useless.content.recipe.adapters.delight.DelightRecipeAdapterUtils;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.fluids.FluidStack;
 import org.jetbrains.annotations.Nullable;
@@ -21,8 +21,8 @@ import java.util.List;
 import java.util.Map;
 
 public final class DryingRackRecipeAdapter implements IRecipeAdapter<DryingRackRecipe> {
-    private static final ResourceLocation MOLD_ID =
-            ResourceLocation.fromNamespaceAndPath("extradelight", "drying_rack_item");
+    private static final Identifier MOLD_ID =
+            Identifier.fromNamespaceAndPath("extradelight", "drying_rack_item");
 
     @Override
     public String sourceId() {
@@ -55,7 +55,7 @@ public final class DryingRackRecipeAdapter implements IRecipeAdapter<DryingRackR
                 AdapterUtils.convertedId(holder.id()),
                 List.of(new CountedIngredient(source.getInput(), 1L)), List.of(), List.of(),
                 List.of(output.copy()), List.of(), List.of(), ExtraDelightRecipeAdapterUtils.energy(time), time,
-                Ingredient.EMPTY, 0, List.of(AdapterUtils.toMoldIngredient(getMoldItem())),
+                Ingredient.of(), 0, List.of(AdapterUtils.toMoldIngredient(getMoldItem())),
                 AlloyFurnaceMode.NORMAL));
     }
 
@@ -67,10 +67,8 @@ public final class DryingRackRecipeAdapter implements IRecipeAdapter<DryingRackR
             return List.of();
         }
         List<RecipeHolder<DryingRackRecipe>> matches = new ArrayList<>();
-        for (RecipeHolder<DryingRackRecipe> holder : DelightRecipeAdapterUtils.allOf(
-                level.getRecipeManager(), DryingRackRecipe.class)) {
+                (RecipeManager) level.recipeAccess(), DryingRackRecipe.class)) {
             Ingredient input = holder.value().getInput();
-            if (!input.isEmpty() && DelightRecipeAdapterUtils.matchesItems(
                     List.of(new CountedIngredient(input, 1L)), mergedInputs, List.of())) {
                 matches.add(holder);
             }

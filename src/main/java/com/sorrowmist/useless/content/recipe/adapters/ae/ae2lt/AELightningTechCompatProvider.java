@@ -7,7 +7,7 @@ import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.RecipeConversionUtils;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -32,10 +32,10 @@ import static com.moakiee.ae2lt.registry.ModRecipeTypes.OVERLOAD_PROCESSING_TYPE
 
 /** The only entry point that links optional AE2 Lightning Tech recipe types. */
 public final class AELightningTechCompatProvider {
-    private static final ResourceLocation ANNIHILATION_PLANE_ID =
-            ResourceLocation.fromNamespaceAndPath("ae2", "annihilation_plane");
-    private static final ResourceLocation OVERLOAD_TNT_ID =
-            ResourceLocation.fromNamespaceAndPath("ae2lt", "overload_tnt");
+    private static final Identifier ANNIHILATION_PLANE_ID =
+            Identifier.fromNamespaceAndPath("ae2", "annihilation_plane");
+    private static final Identifier OVERLOAD_TNT_ID =
+            Identifier.fromNamespaceAndPath("ae2lt", "overload_tnt");
     private static final int MATERIAL_WATER_AMOUNT = 1;
     private static final long MATERIAL_ENERGY = 2000L;
     private static final int MATERIAL_PROCESS_TIME = 200;
@@ -88,12 +88,12 @@ public final class AELightningTechCompatProvider {
                     Ingredient.of(annihilationPlane));
 
             recipes.add(createMaterialRecipe(
-                    ResourceLocation.fromNamespaceAndPath(
+                    Identifier.fromNamespaceAndPath(
                             "ae2lt", "firmament_dust_from_end_stone"),
                     new ItemStack(ModItems.FIRMAMENT_DUST.get()),
                     firmamentDustMolds));
             recipes.add(createMaterialRecipe(
-                    ResourceLocation.fromNamespaceAndPath(
+                    Identifier.fromNamespaceAndPath(
                             "ae2lt", "floating_matter_from_shulker_spawn_egg"),
                     new ItemStack(ModItems.FLOATING_MATTER.get()),
                     floatingMatterMolds));
@@ -102,7 +102,7 @@ public final class AELightningTechCompatProvider {
         Item overloadTnt = BuiltInRegistries.ITEM.getOptional(OVERLOAD_TNT_ID).orElse(null);
         if (overloadTnt != null && overloadTnt != Items.AIR) {
             recipes.add(createItemRecipe(
-                    ResourceLocation.fromNamespaceAndPath(
+                    Identifier.fromNamespaceAndPath(
                             "ae2lt", "research_note_from_lightning_collapse_matrix"),
                     List.of(
                             new CountedIngredient(
@@ -115,7 +115,7 @@ public final class AELightningTechCompatProvider {
     }
 
     private static AdvancedAlloyFurnaceRecipe createMaterialRecipe(
-            ResourceLocation id, ItemStack output, List<Ingredient> molds) {
+            Identifier id, ItemStack output, List<Ingredient> molds) {
         return new AdvancedAlloyFurnaceRecipe(
                 id,
                 List.of(),
@@ -126,14 +126,14 @@ public final class AELightningTechCompatProvider {
                 List.of(),
                 MATERIAL_ENERGY,
                 MATERIAL_PROCESS_TIME,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 molds,
                 AlloyFurnaceMode.NORMAL);
     }
 
     private static AdvancedAlloyFurnaceRecipe createItemRecipe(
-            ResourceLocation id, List<CountedIngredient> inputs,
+            Identifier id, List<CountedIngredient> inputs,
             ItemStack output) {
         return new AdvancedAlloyFurnaceRecipe(
                 id,
@@ -145,7 +145,7 @@ public final class AELightningTechCompatProvider {
                 List.of(),
                 MATERIAL_ENERGY,
                 MATERIAL_PROCESS_TIME,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 List.of(),
                 AlloyFurnaceMode.NORMAL);
@@ -157,7 +157,7 @@ public final class AELightningTechCompatProvider {
             RecipeType<T> recipeType,
             IRecipeAdapter<T> adapter,
             Level level) {
-        for (RecipeHolder<T> holder : recipeManager.getAllRecipesFor(recipeType)) {
+        for (RecipeHolder<T> holder : recipeManager.recipeMap().byType(recipeType)) {
             convertedRecipes.addAll(RecipeConversionUtils.convertAll(adapter, holder, level));
         }
     }

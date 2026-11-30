@@ -59,7 +59,7 @@ public final class VoidFavorRecipeAdapter implements IRecipeAdapter<VoidFavorRec
                 List.of(),
                 AdapterUtils.DEFAULT_ENERGY,
                 PROCESS_TIME,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 AdapterUtils.toMoldIngredient(getMoldItem()),
                 AlloyFurnaceMode.NORMAL
@@ -75,9 +75,9 @@ public final class VoidFavorRecipeAdapter implements IRecipeAdapter<VoidFavorRec
             return List.of();
         }
 
-        RecipeManager recipeManager = level.getRecipeManager();
+        RecipeManager recipeManager = (RecipeManager) level.recipeAccess();
         List<RecipeHolder<VoidFavorRecipe>> matches = new ArrayList<>();
-        for (RecipeHolder<VoidFavorRecipe> holder : recipeManager.getAllRecipesFor(
+        for (RecipeHolder<VoidFavorRecipe> holder : recipeManager.recipeMap().byType(
                 MalumRecipeTypes.VOID_FAVOR.get())) {
             VoidFavorRecipe source = holder.value();
             if (source != null && source.input != null && !source.input.isEmpty()

@@ -3,7 +3,9 @@ package com.sorrowmist.useless.client.gui;
 import com.sorrowmist.useless.content.menus.OreGeneratorMenu;
 import com.sorrowmist.useless.network.OreGeneratorOutputTogglePacket;
 import com.sorrowmist.useless.network.OreGeneratorSettingsPacket;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
@@ -14,6 +16,7 @@ import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
 import java.util.Optional;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 public final class OreGeneratorScreen extends AbstractContainerScreen<OreGeneratorMenu> {
     private static final int PANEL_WIDTH = 250;
@@ -32,9 +35,7 @@ public final class OreGeneratorScreen extends AbstractContainerScreen<OreGenerat
     private boolean rateDirty;
 
     public OreGeneratorScreen(OreGeneratorMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title);
-        imageWidth = PANEL_WIDTH;
-        imageHeight = PANEL_HEIGHT;
+        super(menu, inventory, title, PANEL_WIDTH, PANEL_HEIGHT);
         inventoryLabelX = 44;
         inventoryLabelY = 242;
         titleLabelX = 8;
@@ -108,7 +109,7 @@ public final class OreGeneratorScreen extends AbstractContainerScreen<OreGenerat
         rate = Math.max(1L, rate);
         setRateFieldValue(rate);
         lastSyncedRate = rate;
-        PacketDistributor.sendToServer(new OreGeneratorSettingsPacket(
+        ClientPacketDistributor.sendToServer(new OreGeneratorSettingsPacket(
                 menu.containerId, menu.getBlockPos(), rate));
     }
 
@@ -134,7 +135,7 @@ public final class OreGeneratorScreen extends AbstractContainerScreen<OreGenerat
     }
 
     private void toggleAeOutput() {
-        PacketDistributor.sendToServer(new OreGeneratorOutputTogglePacket(
+        ClientPacketDistributor.sendToServer(new OreGeneratorOutputTogglePacket(
                 menu.containerId, menu.getBlockPos()));
     }
 
@@ -163,7 +164,10 @@ public final class OreGeneratorScreen extends AbstractContainerScreen<OreGenerat
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+    public boolean keyPressed(KeyEvent event) {
+        int keyCode = event.key();
+        int scanCode = event.scancode();
+        int modifiers = event.modifiers();
         if ((keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER)
                 && rateField != null && rateField.isFocused()) {
             sendRate();
@@ -171,10 +175,10 @@ public final class OreGeneratorScreen extends AbstractContainerScreen<OreGenerat
             return true;
         }
         if (keyCode != GLFW.GLFW_KEY_ESCAPE && rateField != null
-                && (rateField.keyPressed(keyCode, scanCode, modifiers) || rateField.canConsumeInput())) {
+                && (rateField.keyPressed(event) || rateField.canConsumeInput())) {
             return true;
         }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return super.keyPressed(event);
     }
 
     @Override
@@ -184,19 +188,22 @@ public final class OreGeneratorScreen extends AbstractContainerScreen<OreGenerat
     }
 
     @Override
-    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+    public boolean mouseReleased(MouseButtonEvent event) {
+        double mouseX = event.x();
+        double mouseY = event.y();
+        int button = event.button();
         previousPageButton.releaseVisualState();
         nextPageButton.releaseVisualState();
         rateDown.releaseVisualState();
         rateUp.releaseVisualState();
         applyButton.releaseVisualState();
         aeButton.releaseVisualState();
-        return super.mouseReleased(mouseX, mouseY, button);
+        return super.mouseReleased(event);
     }
 
     @Override
-    protected void renderSlot(GuiGraphics graphics, Slot slot) {
-        super.renderSlot(graphics, slot);
+    public void extractSlot(GuiGraphicsExtractor graphics, Slot slot, int mouseX, int mouseY) {
+        super.extractSlot(graphics, slot, mouseX, mouseY);
         int sampleSlot = menu.getSampleSlotIndex(slot);
         if (sampleSlot < 0 || sampleSlot < menu.getActiveSlots()) return;
 
@@ -206,7 +213,7 @@ public final class OreGeneratorScreen extends AbstractContainerScreen<OreGenerat
     }
 
     @Override
-    protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
+    public void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         MachineScreenStyle.drawPanel(graphics, leftPos, topPos, imageWidth, imageHeight);
         MachineScreenStyle.drawInset(graphics,
                 leftPos + 172, topPos + 18, leftPos + 246, topPos + 142);
@@ -219,46 +226,46 @@ public final class OreGeneratorScreen extends AbstractContainerScreen<OreGenerat
     }
 
     @Override
-    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
-        graphics.drawString(font, title, titleLabelX, titleLabelY,
+    public void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+        graphics.text(font, title, titleLabelX, titleLabelY,
                 MachineScreenStyle.TEXT_COLOR, false);
         String page = (menu.getPage() + 1) + "/" + menu.getPageCount();
-        graphics.drawString(font, page, 126 - font.width(page), 6,
+        graphics.text(font, page, 126 - font.width(page), 6,
                 menu.isRecoveryPage() ? MachineScreenStyle.ERROR_TEXT_COLOR
                         : MachineScreenStyle.MUTED_TEXT_COLOR, false);
-        graphics.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY,
+        graphics.text(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY,
                 MachineScreenStyle.TEXT_COLOR, false);
 
-        graphics.drawString(font, Component.translatable("gui.useless_mod.ore_generator.rate"),
+        graphics.text(font, Component.translatable("gui.useless_mod.ore_generator.rate"),
                 177, 22, MachineScreenStyle.TEXT_COLOR, false);
-        graphics.drawString(font, Component.translatable("gui.useless_mod.ore_generator.rate_unit"),
+        graphics.text(font, Component.translatable("gui.useless_mod.ore_generator.rate_unit"),
                 177, 94, MachineScreenStyle.MUTED_TEXT_COLOR, false);
         Component aeState = Component.translatable(menu.isAeOnline()
                 ? "gui.useless_mod.ore_generator.ae_online"
                 : "gui.useless_mod.ore_generator.ae_offline");
-        graphics.drawString(font, aeState, 177, 101,
+        graphics.text(font, aeState, 177, 101,
                 menu.isAeOnline() ? 0xFF2E7D32 : MachineScreenStyle.ERROR_TEXT_COLOR, false);
-        graphics.drawString(font, Component.translatable(
+        graphics.text(font, Component.translatable(
                         "gui.useless_mod.ore_generator.countdown", menu.getCountdownTicks()),
                 8, 204, MachineScreenStyle.MUTED_TEXT_COLOR, false);
-        graphics.drawString(font, Component.translatable(
+        graphics.text(font, Component.translatable(
                         "gui.useless_mod.ore_generator.active_slots",
                         menu.getActiveSlots(), menu.getConfiguredSlots()),
                 8, 215, MachineScreenStyle.MUTED_TEXT_COLOR, false);
-        graphics.drawString(font, Component.translatable(
+        graphics.text(font, Component.translatable(
                         menu.isOutputToAe() ? "gui.useless_mod.ore_generator.ae_enabled"
                                 : "gui.useless_mod.ore_generator.ae_disabled"),
                 177, 136, MachineScreenStyle.TEXT_COLOR, false);
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        super.render(graphics, mouseX, mouseY, partialTick);
-        renderTooltip(graphics, mouseX, mouseY);
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        extractTooltip(graphics, mouseX, mouseY);
         int sampleSlot = menu.getSampleSlotIndex(hoveredSlot);
         if (hoveredSlot != null && sampleSlot >= menu.getActiveSlots()
                 && hoveredSlot.getItem().isEmpty()) {
-            graphics.renderTooltip(font,
+            graphics.setTooltipForNextFrame(font,
                     List.of(Component.translatable("gui.useless_mod.ore_generator.locked_slot")),
                     Optional.empty(), mouseX, mouseY);
         }

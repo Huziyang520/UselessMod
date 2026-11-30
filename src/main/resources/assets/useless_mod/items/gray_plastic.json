@@ -1,0 +1,12 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "useless_mod:item/gray_plastic",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": -8750470
+      }
+    ]
+  }
+}

@@ -9,7 +9,7 @@ import com.sorrowmist.useless.content.recipe.AdvancedAlloyFurnaceRecipe;
 import com.sorrowmist.useless.content.recipe.AlloyFurnaceRecipeCatalog;
 import com.sorrowmist.useless.content.recipe.MoldMatcher;
 import com.sorrowmist.useless.content.recipe.RecipeSourceIds;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CraftingRecipe;
@@ -21,6 +21,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import net.minecraft.world.item.crafting.RecipeManager;
 
 /** Selects the recipe represented by a processing pattern and a mold hub inventory. */
 public final class OmniversalPatternRecipeSelector {
@@ -73,13 +74,13 @@ public final class OmniversalPatternRecipeSelector {
         var encoded = pattern.getDefinition().get(AEComponents.ENCODED_CRAFTING_PATTERN);
         if (encoded == null) return Optional.empty();
 
-        RecipeHolder<?> sourceHolder = level.getRecipeManager().byKey(encoded.recipeId()).orElse(null);
+        RecipeHolder<?> sourceHolder = ((RecipeManager) level.recipeAccess()).byKey(encoded.recipeId()).orElse(null);
         if (!(sourceHolder != null && sourceHolder.value() instanceof CraftingRecipe sourceRecipe)
                 || !matchesSourcePattern(sourceRecipe, encoded, level)) {
             return Optional.empty();
         }
 
-        ResourceLocation convertedId;
+        Identifier convertedId;
         try {
             convertedId = AdapterUtils.convertedId(encoded.recipeId());
         } catch (RuntimeException exception) {
@@ -112,7 +113,7 @@ public final class OmniversalPatternRecipeSelector {
         try {
             CraftingInput input = CraftingInput.of(3, 3, grid);
             if (!recipe.matches(input, level)) return false;
-            ItemStack assembled = recipe.assemble(input, level.registryAccess());
+            ItemStack assembled = recipe.assemble(input);
             return assembled != null && !assembled.isEmpty()
                     && ItemStack.isSameItemSameComponents(assembled, encoded.result());
         } catch (RuntimeException exception) {

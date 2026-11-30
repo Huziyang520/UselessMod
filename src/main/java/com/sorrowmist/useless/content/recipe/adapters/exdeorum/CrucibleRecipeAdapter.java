@@ -10,6 +10,7 @@ import com.sorrowmist.useless.content.recipe.RecipeSourceIds;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.fluids.FluidStack;
 import org.jetbrains.annotations.Nullable;
@@ -65,7 +66,7 @@ public final class CrucibleRecipeAdapter implements IRecipeAdapter<CrucibleRecip
 
         List<RecipeHolder<CrucibleRecipe>> matches = new ArrayList<>();
         for (RecipeHolder<CrucibleRecipe> holder : ExDeorumRecipeAdapterUtils.allOf(
-                level.getRecipeManager(), CrucibleRecipe.class)) {
+                (RecipeManager) level.recipeAccess(), CrucibleRecipe.class)) {
             CrucibleRecipe recipe = holder.value();
             if (recipe == null || AdapterUtils.isIngredientEmpty(recipe.ingredient())) {
                 continue;
@@ -85,7 +86,7 @@ public final class CrucibleRecipeAdapter implements IRecipeAdapter<CrucibleRecip
 
         CrucibleRecipe recipe = holder.value();
         Ingredient ingredient = recipe.ingredient();
-        FluidStack result = recipe.getResult();
+        FluidStack result = recipe.createResult();
         if (AdapterUtils.isIngredientEmpty(ingredient) || result == null || result.isEmpty()) {
             return List.of();
         }
@@ -108,7 +109,7 @@ public final class CrucibleRecipeAdapter implements IRecipeAdapter<CrucibleRecip
                 List.of(),
                 ExDeorumRecipeAdapterUtils.energyFor(processTime),
                 processTime,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 molds,
                 AlloyFurnaceMode.NORMAL));

@@ -45,7 +45,7 @@ public final class CreatorDollBlock extends Block implements EntityBlock {
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
         if (type != ModBlockEntities.CREATOR_DOLL.get()) return null;
-        return level.isClientSide
+        return level.isClientSide()
                 ? (world, pos, current, entity) -> CreatorDollBlockEntity.clientTick(
                         world, current, (CreatorDollBlockEntity) entity)
                 : (world, pos, current, entity) -> CreatorDollBlockEntity.serverTick(
@@ -57,8 +57,8 @@ public final class CreatorDollBlock extends Block implements EntityBlock {
             BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!player.getMainHandItem().isEmpty() || player.isShiftKeyDown()) return InteractionResult.PASS;
         if (!(level.getBlockEntity(pos) instanceof CreatorDollBlockEntity doll)) return InteractionResult.PASS;
-        if (!level.isClientSide) doll.startBounce();
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        if (!level.isClientSide()) doll.startBounce();
+        return (level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER);
     }
 
     @Override

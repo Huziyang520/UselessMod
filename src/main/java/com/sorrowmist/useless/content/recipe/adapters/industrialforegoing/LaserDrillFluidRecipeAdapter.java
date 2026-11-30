@@ -9,7 +9,7 @@ import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.LongSizedFluidIngredient;
 import com.sorrowmist.useless.content.recipe.RecipeSourceIds;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -33,13 +33,13 @@ public final class LaserDrillFluidRecipeAdapter
 
     private static final List<Target> TARGETS = List.of(
             new Target(
-                    ResourceLocation.fromNamespaceAndPath("industrialforegoing", "ether_gas"),
+                    Identifier.fromNamespaceAndPath("industrialforegoing", "ether_gas"),
                     Items.NETHER_STAR),
             new Target(
-                    ResourceLocation.fromNamespaceAndPath("ifeu", "liquid_sculk_matter"),
+                    Identifier.fromNamespaceAndPath("ifeu", "liquid_sculk_matter"),
                     Items.WARDEN_SPAWN_EGG),
             new Target(
-                    ResourceLocation.fromNamespaceAndPath("ifeu", "liquid_dragon_breath"),
+                    Identifier.fromNamespaceAndPath("ifeu", "liquid_dragon_breath"),
                     Items.DRAGON_EGG));
 
     @Override
@@ -70,7 +70,7 @@ public final class LaserDrillFluidRecipeAdapter
     }
 
     private static AdvancedAlloyFurnaceRecipe createRecipe(Target target, Fluid fluid) {
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(
+        Identifier id = Identifier.fromNamespaceAndPath(
                 RecipeSourceIds.INDUSTRIAL_FOREGOING,
                 "laser_drill_fluid_" + target.fluidId().getNamespace()
                         + "_" + target.fluidId().getPath());
@@ -89,7 +89,7 @@ public final class LaserDrillFluidRecipeAdapter
                 List.of(),
                 energy,
                 processTime,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 List.of(
                         Ingredient.of(new ItemStack(ModuleResourceProduction.FLUID_LASER_BASE.getBlock())),
@@ -121,6 +121,6 @@ public final class LaserDrillFluidRecipeAdapter
         return List.copyOf(matches);
     }
 
-    private record Target(ResourceLocation fluidId, Item mold) {
+    private record Target(Identifier fluidId, Item mold) {
     }
 }

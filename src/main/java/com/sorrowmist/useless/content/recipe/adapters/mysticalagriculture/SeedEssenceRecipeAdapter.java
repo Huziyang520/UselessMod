@@ -7,7 +7,7 @@ import com.sorrowmist.useless.content.recipe.AdvancedAlloyFurnaceRecipe;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -54,14 +54,14 @@ public class SeedEssenceRecipeAdapter implements IRecipeAdapter<SeedEssenceRecip
             if (seedItem == null || essenceItem == null) continue;
             if (seedItem == essenceItem) continue;
 
-            ResourceLocation id = ResourceLocation.fromNamespaceAndPath(
+            Identifier id = Identifier.fromNamespaceAndPath(
                     "mysticalagriculture",
                     "seed_essence_" + crop.getName()
             );
 
             FluidStack waterInput = new FluidStack(
-                    BuiltInRegistries.FLUID.get(
-                            ResourceLocation.withDefaultNamespace("water")
+                    BuiltInRegistries.FLUID.getValue(
+                            Identifier.withDefaultNamespace("water")
                     ),
                     WATER_AMOUNT
             );
@@ -74,7 +74,7 @@ public class SeedEssenceRecipeAdapter implements IRecipeAdapter<SeedEssenceRecip
                     List.of(),                         // 无流体输出
                     1000,                              // 能量
                     60,                                // 处理时间
-                    Ingredient.EMPTY,
+                    Ingredient.of(),
                     0,
                     Ingredient.of(seedItem),            // 种子作为模具
                     AlloyFurnaceMode.NORMAL
@@ -130,7 +130,7 @@ public class SeedEssenceRecipeAdapter implements IRecipeAdapter<SeedEssenceRecip
         AdvancedAlloyFurnaceRecipe recipe = recipeMap.get(moldItem);
         if (recipe == null) return List.of();
 
-        ResourceLocation holderId = recipe.id();
+        Identifier holderId = recipe.id();
         return List.of(new RecipeHolder<>(holderId, new SeedEssenceDummyRecipe(recipe)));
     }
 

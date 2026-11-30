@@ -3,6 +3,7 @@ package com.sorrowmist.useless.content.blockentities.multiblock;
 import com.sorrowmist.useless.content.recipe.AdapterGuards;
 import appeng.api.crafting.IPatternDetails;
 import appeng.api.implementations.blockentities.PatternContainerGroup;
+import appeng.api.inventories.BaseInternalInventory;
 import appeng.api.inventories.InternalInventory;
 import appeng.api.networking.GridFlags;
 import appeng.api.networking.GridHelper;
@@ -37,6 +38,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import com.sorrowmist.useless.utils.NbtValueIo;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.MenuProvider;
@@ -99,12 +103,12 @@ public final class MePatternAssemblyBlockEntity extends AEBaseBlockEntity
 
     private void inventoryChanged() {
         if (unloading || isRemoved()) return;
-        if (externalInventoryLoaded && level != null && !level.isClientSide) {
+        if (externalInventoryLoaded && level != null && !level.isClientSide()) {
             ExternalInventoryStore.save(level, inventoryReference, patterns, level.registryAccess());
         }
         patternStorageRevision++;
         setChanged();
-        if (level == null || level.isClientSide) return;
+        if (level == null || level.isClientSide()) return;
         MultiblockAlloyFurnaceCoreBlockEntity controller = getController();
         if (controller != null) {
             controller.updatePatterns();
@@ -151,7 +155,7 @@ public final class MePatternAssemblyBlockEntity extends AEBaseBlockEntity
     public void bindExternalInventory(@Nullable ExternalInventoryReference requested,
                                       @Nullable CompoundTag legacyInventory,
                                       HolderLookup.Provider registries) {
-        if (externalInventoryLoaded || level == null || level.isClientSide) return;
+        if (externalInventoryLoaded || level == null || level.isClientSide()) return;
         inventoryReference = ExternalInventoryStore.bindAt(
                 level, ExternalInventoryKind.PATTERN_ASSEMBLY, requested, worldPosition,
                 patterns, legacyInventory, registries);
@@ -162,7 +166,7 @@ public final class MePatternAssemblyBlockEntity extends AEBaseBlockEntity
     }
 
     private void ensureExternalInventory() {
-        if (externalInventoryLoaded || level == null || level.isClientSide) return;
+        if (externalInventoryLoaded || level == null || level.isClientSide()) return;
         bindExternalInventory(
                 ExternalInventoryStore.getReference(this),
                 pendingLegacyInventory,
@@ -192,7 +196,7 @@ public final class MePatternAssemblyBlockEntity extends AEBaseBlockEntity
             this.controllerPos = controllerPos == null ? null : controllerPos.immutable();
             this.structureGeneration = generation;
             setChanged();
-            if (level == null || level.isClientSide) return;
+            if (level == null || level.isClientSide()) return;
             MultiblockAlloyFurnaceCoreBlockEntity controller = getController();
             if (controller != null) {
                 controller.updatePatterns();
@@ -230,7 +234,7 @@ public final class MePatternAssemblyBlockEntity extends AEBaseBlockEntity
      */
     public void refreshProviderIfReady() {
         if (unloading || isRemoved() || !providerRefreshPending
-                || level == null || level.isClientSide) return;
+                || level == null || level.isClientSide()) return;
 
         IGridNode node = mainNode.getNode();
         if (node == null || !mainNode.isReady() || !mainNode.isActive()
@@ -333,7 +337,7 @@ public final class MePatternAssemblyBlockEntity extends AEBaseBlockEntity
         return controller == null || controller.isBusy();
     }
 
-    private final InternalInventory terminalInventory = new InternalInventory() {
+    private final InternalInventory terminalInventory = new BaseInternalInventory() {
         @Override
         public int size() {
             return patterns.getActiveSlots();
@@ -401,7 +405,7 @@ public final class MePatternAssemblyBlockEntity extends AEBaseBlockEntity
     public void setName(String name) {
         super.setName(name);
         setChanged();
-        if (level == null || level.isClientSide) return;
+        if (level == null || level.isClientSide()) return;
         MultiblockAlloyFurnaceCoreBlockEntity controller = getController();
         if (controller != null) {
             controller.updatePatterns();
@@ -423,7 +427,7 @@ public final class MePatternAssemblyBlockEntity extends AEBaseBlockEntity
 
     @Override
     public void onGridChanged(MePatternAssemblyBlockEntity nodeOwner, IGridNode node) {
-        if (unloading || isRemoved() || level == null || level.isClientSide) return;
+        if (unloading || isRemoved() || level == null || level.isClientSide()) return;
         MultiblockAlloyFurnaceCoreBlockEntity controller = getController();
         if (controller != null) controller.onAeGridChanged();
         requestProviderRefresh();
@@ -451,23 +455,25 @@ public final class MePatternAssemblyBlockEntity extends AEBaseBlockEntity
     }
 
     @Override
-    public void loadTag(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadTag(tag, registries);
+    public void loadTag(ValueInput input) {
+        super.loadTag(input);
+        CompoundTag tag = NbtValueIo.toTag(input);
         pendingLegacyInventory = tag.contains("Patterns")
-                ? tag.getCompound("Patterns").copy() : null;
-        controllerPos = tag.contains("Controller") ? BlockPos.of(tag.getLong("Controller")) : null;
-        structureGeneration = tag.getLong("StructureGeneration");
-        pageMemory.load(tag);
-        mainNode.loadFromNBT(tag);
+                ? tag.getCompoundOrEmpty("Patterns").copy() : null;
+        controllerPos = input.keySet().contains("Controller")
+                ? BlockPos.of(input.getLongOr("Controller", 0L)) : null;
+        structureGeneration = input.getLongOr("StructureGeneration", 0L);
+        pageMemory.load(input);
+        mainNode.deserialize(input);
     }
 
     @Override
-    public void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        if (controllerPos != null) tag.putLong("Controller", controllerPos.asLong());
-        tag.putLong("StructureGeneration", structureGeneration);
-        pageMemory.save(tag);
-        mainNode.saveToNBT(tag);
+    public void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        if (controllerPos != null) output.putLong("Controller", controllerPos.asLong());
+        output.putLong("StructureGeneration", structureGeneration);
+        pageMemory.save(output);
+        mainNode.serialize(output);
     }
 
     @Override

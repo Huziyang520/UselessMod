@@ -7,11 +7,11 @@ import com.sorrowmist.useless.content.recipe.AdvancedAlloyFurnaceRecipe;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.LongSizedFluidIngredient;
 import com.sorrowmist.useless.content.recipe.RecipeSourceIds;
-import com.sorrowmist.useless.content.recipe.adapters.delight.DelightRecipeAdapterUtils;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
@@ -23,8 +23,8 @@ import java.util.Map;
 
 /** Converts evaporator recipes using their deterministic display item output. */
 public final class EvaporatorRecipeAdapter implements IRecipeAdapter<EvaporatorRecipe> {
-    private static final ResourceLocation MOLD_ID =
-            ResourceLocation.fromNamespaceAndPath("extradelight", "evaporator");
+    private static final Identifier MOLD_ID =
+            Identifier.fromNamespaceAndPath("extradelight", "evaporator");
 
     @Override
     public String sourceId() {
@@ -58,7 +58,7 @@ public final class EvaporatorRecipeAdapter implements IRecipeAdapter<EvaporatorR
                 AdapterUtils.convertedId(holder.id()), List.of(),
                 List.of(LongSizedFluidIngredient.from(
                         source.getFluid())), List.of(), List.of(output.copy()), List.of(), List.of(),
-                ExtraDelightRecipeAdapterUtils.energy(time), time, Ingredient.EMPTY, 0,
+                ExtraDelightRecipeAdapterUtils.energy(time), time, Ingredient.of(), 0,
                 List.of(AdapterUtils.toMoldIngredient(getMoldItem())), AlloyFurnaceMode.NORMAL));
     }
 
@@ -70,12 +70,10 @@ public final class EvaporatorRecipeAdapter implements IRecipeAdapter<EvaporatorR
             return List.of();
         }
         List<RecipeHolder<EvaporatorRecipe>> matches = new ArrayList<>();
-        for (RecipeHolder<EvaporatorRecipe> holder : DelightRecipeAdapterUtils.allOf(
-                level.getRecipeManager(), EvaporatorRecipe.class)) {
+                (RecipeManager) level.recipeAccess(), EvaporatorRecipe.class)) {
             EvaporatorRecipe source = holder.value();
             if (hasFluid(source.getFluid())
                     && source.getResultItem() != null && !source.getResultItem().isEmpty()
-                    && DelightRecipeAdapterUtils.matchesFluids(
                     List.of(LongSizedFluidIngredient.from(
                             source.getFluid())), mergedFluids)) {
                 matches.add(holder);
@@ -86,6 +84,6 @@ public final class EvaporatorRecipeAdapter implements IRecipeAdapter<EvaporatorR
 
     private static boolean hasFluid(@Nullable SizedFluidIngredient fluid) {
         return fluid != null && fluid.amount() > 0 && fluid.ingredient() != null
-                && !fluid.ingredient().isEmpty();
+                && !fluid.ingredient().fluids().isEmpty();
     }
 }

@@ -1,18 +1,18 @@
 package com.sorrowmist.useless.client.gui;
 
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * 采用 AE2 文本框外观的输入框。
  *
  * <p>AE2 的文本框由 {@code ae2:textures/guis/text_field.png} 一张 128×128 贴图绘制：横向分三段，
  * 左端 1 像素、可平铺中段、右端 1 像素；纵向每 12 像素一行，依次对应普通、聚焦与只读三种状态。
- * 该绘制方式仅依赖贴图与 {@code GuiGraphics}，不依赖 AE2 的 {@code ScreenStyle} 配置体系，
+ * 该绘制方式仅依赖贴图与 {@code GuiGraphicsExtractor}，不依赖 AE2 的 {@code ScreenStyle} 配置体系，
  * 因此可直接复用其外观而不引入 AE2 界面 JSON 依赖。</p>
  *
  * <p>原版 {@link EditBox} 的字体与提示文本字段均为私有且无可用的公开读取方法，
@@ -20,8 +20,8 @@ import net.minecraft.resources.ResourceLocation;
  */
 final class AE2StyleTextField extends EditBox {
     /** AE2 文本框贴图，尺寸 128×128。 */
-    private static final ResourceLocation TEXTURE =
-            ResourceLocation.fromNamespaceAndPath("ae2", "textures/guis/text_field.png");
+    private static final Identifier TEXTURE =
+            Identifier.fromNamespaceAndPath("ae2", "textures/guis/text_field.png");
     /** 贴图中可平铺中段的横向起点，位于左端盖之后。 */
     private static final int SOURCE_BODY_X = 1;
     /** 可平铺中段的像素宽度，用作平铺步长。 */
@@ -60,7 +60,7 @@ final class AE2StyleTextField extends EditBox {
     }
 
     @Override
-    public void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         if (!isVisible()) return;
 
         // 贴图纵向三行依次为普通、聚焦、只读：第 0 行为未聚焦底纹，第 1 行为聚焦高亮底纹。
@@ -91,14 +91,14 @@ final class AE2StyleTextField extends EditBox {
         String value = getValue();
         if (value.isEmpty()) {
             if (!hintText.isEmpty()) {
-                graphics.drawString(textFont, textFont.plainSubstrByWidth(hintText, maxTextWidth),
+                graphics.text(textFont, textFont.plainSubstrByWidth(hintText, maxTextWidth),
                         x + PADDING, textY, HINT_COLOR, false);
             }
             return;
         }
 
         String visible = textFont.plainSubstrByWidth(value, maxTextWidth);
-        graphics.drawString(textFont, visible, x + PADDING, textY, TEXT_COLOR, false);
+        graphics.text(textFont, visible, x + PADDING, textY, TEXT_COLOR, false);
 
         // 光标仅在聚焦时绘制，位置紧随已显示文本。
         if (isFocused() && (Util.getMillis() / 500L) % 2L == 0L) {

@@ -3,7 +3,10 @@ package com.sorrowmist.useless.content.entities;
 import com.sorrowmist.useless.content.items.BeefTimeAcceleration;
 import com.sorrowmist.useless.init.ModEntities;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
@@ -12,10 +15,11 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerEntity;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.level.Level;
@@ -104,7 +108,7 @@ public class BeefTimeAccelerationEntity extends Entity {
     @Override
     public void tick() {
         super.tick();
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             return;
         }
 
@@ -178,6 +182,12 @@ public class BeefTimeAccelerationEntity extends Entity {
         }
     }
 
+    /** 纯标记实体，不参与战斗判定。 */
+    @Override
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        return false;
+    }
+
     private void snapToTarget(LivingEntity target) {
         this.setPos(target.getX(), target.getY() + target.getBbHeight() + 0.4D, target.getZ());
     }
@@ -240,29 +250,28 @@ public class BeefTimeAccelerationEntity extends Entity {
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {
-        if (tag.contains("targetPos")) {
-            this.targetPos = BlockPos.of(tag.getLong("targetPos"));
+    protected void readAdditionalSaveData(ValueInput tag) {
+        if (tag.keySet().contains("targetPos")) {
+            this.targetPos = BlockPos.of(tag.getLongOr("targetPos", 0L));
         }
         // 旧存档里的方块目标实体没有这个键，getInt 会返回 0（= 一个真实的实体 id），
         // 会被误判成「实体目标」而立刻自毁。必须显式回退到 NO_ENTITY_TARGET。
-        this.setTargetEntityId(tag.contains("targetEntityId") ? tag.getInt("targetEntityId") : NO_ENTITY_TARGET);
-        if (tag.hasUUID("targetEntityUuid")) {
-            this.targetEntityUuid = tag.getUUID("targetEntityUuid");
-        }
-        this.setTickSpeed(tag.getInt("tickSpeed"));
-        this.setRemainingTime(tag.getInt("remainingTime"));
-        this.setTotalTime(tag.getInt("totalTime"));
+        this.setTargetEntityId(tag.keySet().contains("targetEntityId")
+                ? tag.getIntOr("targetEntityId", 0) : NO_ENTITY_TARGET);
+        this.targetEntityUuid = tag.read("targetEntityUuid", UUIDUtil.CODEC).orElse(null);
+        this.setTickSpeed(tag.getIntOr("tickSpeed", 0));
+        this.setRemainingTime(tag.getIntOr("remainingTime", 0));
+        this.setTotalTime(tag.getIntOr("totalTime", 0));
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {
+    protected void addAdditionalSaveData(ValueOutput tag) {
         if (this.targetPos != null) {
             tag.putLong("targetPos", this.targetPos.asLong());
         }
         tag.putInt("targetEntityId", this.getTargetEntityId());
         if (this.targetEntityUuid != null) {
-            tag.putUUID("targetEntityUuid", this.targetEntityUuid);
+            tag.store("targetEntityUuid", UUIDUtil.CODEC, this.targetEntityUuid);
         }
         tag.putInt("tickSpeed", this.getTickSpeed());
         tag.putInt("remainingTime", this.getRemainingTime());

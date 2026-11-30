@@ -67,7 +67,7 @@ public class CrusherRecipeAdapter implements IRecipeAdapter<ItemStackToItemStack
                 List.of(),
                 AdapterUtils.mekanismEnergyCost(AdapterUtils.MEKANISM_ENRICHMENT_CHAMBER_ENERGY_PER_TICK, 1),
                 AdapterUtils.mekanismProcessTime(1),
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 AdapterUtils.toMoldIngredient(getMoldItem()),
                 AlloyFurnaceMode.NORMAL
@@ -85,8 +85,8 @@ public class CrusherRecipeAdapter implements IRecipeAdapter<ItemStackToItemStack
             return List.of();
         }
 
-        RecipeManager recipeManager = level.getRecipeManager();
-        List<RecipeHolder<ItemStackToItemStackRecipe>> recipes = recipeManager.getAllRecipesFor(
+        RecipeManager recipeManager = (RecipeManager) level.recipeAccess();
+        List<RecipeHolder<ItemStackToItemStackRecipe>> recipes = recipeManager.recipeMap().byType(
                 MekanismRecipeTypes.TYPE_CRUSHING.value()
         );
 

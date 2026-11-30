@@ -1,13 +1,17 @@
 package com.sorrowmist.useless.world.inventory;
 
+import com.sorrowmist.useless.utils.NbtValueIo;
 import com.sorrowmist.useless.core.component.ExternalInventoryReference;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.Identifier;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
+import com.sorrowmist.useless.utils.NbtSavedData;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
 
@@ -42,27 +46,33 @@ public final class ExternalInventorySavedData extends SavedData {
 
     public static ExternalInventorySavedData get(MinecraftServer server,
                                                   ExternalInventoryReference reference) {
-        return server.overworld().getDataStorage().computeIfAbsent(
-                new Factory<>(
-                        () -> new ExternalInventorySavedData(reference),
-                        (tag, registries) -> load(reference, tag)),
-                fileId(reference));
+        return server.overworld().getDataStorage().computeIfAbsent(savedDataType(reference));
+    }
+
+    private static SavedDataType<ExternalInventorySavedData> savedDataType(
+            ExternalInventoryReference reference) {
+        return new SavedDataType<>(
+                Identifier.parse(fileId(reference)),
+                level -> new ExternalInventorySavedData(reference),
+                level -> NbtSavedData.codec(level.registryAccess(),
+                        (tag, registries) -> load(reference, tag),
+                        (data, registries) -> data.save(new CompoundTag(), registries)));
     }
 
     private static ExternalInventorySavedData load(ExternalInventoryReference reference, CompoundTag tag) {
         ExternalInventorySavedData data = new ExternalInventorySavedData(reference);
-        if (tag.contains(INVENTORY, Tag.TAG_COMPOUND)) {
-            data.inventory = tag.getCompound(INVENTORY).copy();
+        if (tag.contains(INVENTORY)) {
+            data.inventory = tag.getCompoundOrEmpty(INVENTORY).copy();
             data.initialized = true;
         }
-        if (tag.contains(PAYLOAD, Tag.TAG_COMPOUND)) {
-            data.payload = tag.getCompound(PAYLOAD).copy();
+        if (tag.contains(PAYLOAD)) {
+            data.payload = tag.getCompoundOrEmpty(PAYLOAD).copy();
             data.hasPayload = true;
         }
-        data.claimed = tag.getBoolean(BOUND);
-        if (tag.contains(OWNER_DIMENSION, Tag.TAG_STRING)) {
-            data.ownerDimension = tag.getString(OWNER_DIMENSION);
-            data.ownerPos = tag.getLong(OWNER_POS);
+        data.claimed = tag.getBooleanOr(BOUND, false);
+        if (tag.contains(OWNER_DIMENSION)) {
+            data.ownerDimension = tag.getStringOr(OWNER_DIMENSION, "");
+            data.ownerPos = tag.getLongOr(OWNER_POS, 0L);
         }
         return data;
     }
@@ -72,7 +82,7 @@ public final class ExternalInventorySavedData extends SavedData {
     }
 
     public boolean claimAt(Level level, BlockPos pos) {
-        String dimension = level.dimension().location().toString();
+        String dimension = level.dimension().identifier().toString();
         if (claimed) {
             return ownerDimension != null
                     && dimension.equals(ownerDimension)
@@ -88,7 +98,7 @@ public final class ExternalInventorySavedData extends SavedData {
     public void releaseAt(Level level, BlockPos pos) {
         if (!claimed
                 || ownerDimension == null
-                || !ownerDimension.equals(level.dimension().location().toString())
+                || !ownerDimension.equals(level.dimension().identifier().toString())
                 || ownerPos != pos.asLong()) {
             return;
         }
@@ -101,11 +111,11 @@ public final class ExternalInventorySavedData extends SavedData {
     public void loadInto(ItemStackHandler target, HolderLookup.Provider registries) {
         CompoundTag tag = inventory.copy();
         tag.remove("Size");
-        target.deserializeNBT(registries, tag);
+        target.deserialize(NbtValueIo.input(registries, tag));
     }
 
     public void saveFrom(ItemStackHandler source, HolderLookup.Provider registries) {
-        inventory = source.serializeNBT(registries).copy();
+        inventory = NbtValueIo.write(registries, source::serialize);
         initialized = true;
         setDirty();
     }
@@ -140,8 +150,7 @@ public final class ExternalInventorySavedData extends SavedData {
         return initialized;
     }
 
-    @Override
-    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+    private CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         tag.putInt(VERSION, CURRENT_VERSION);
         tag.putString(KIND, reference.kind().serializedName());
         tag.putBoolean("Initialized", initialized);

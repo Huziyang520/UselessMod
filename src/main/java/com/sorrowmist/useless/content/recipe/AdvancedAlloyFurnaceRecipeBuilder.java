@@ -3,7 +3,9 @@ package com.sorrowmist.useless.content.recipe;
 import appeng.api.stacks.GenericStack;
 import com.sorrowmist.useless.api.enums.AlloyFurnaceMode;
 import net.minecraft.data.recipes.RecipeOutput;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.ItemLike;
@@ -24,7 +26,7 @@ public class AdvancedAlloyFurnaceRecipeBuilder {
     private final List<GenericStack> keyOutputs = new ArrayList<>();
     private long energy = 2000L;
     private int processTime = 200;
-    private Ingredient catalyst = Ingredient.EMPTY;
+    private Ingredient catalyst = Ingredient.of();
     private int catalystUses = 0;
     private final List<Ingredient> molds = new ArrayList<>();
     private AlloyFurnaceMode mode = AlloyFurnaceMode.NORMAL;
@@ -159,7 +161,7 @@ public class AdvancedAlloyFurnaceRecipeBuilder {
     }
 
     /** Builds an in-memory recipe for use by an adapter conversion method. */
-    public AdvancedAlloyFurnaceRecipe build(ResourceLocation id) {
+    public AdvancedAlloyFurnaceRecipe build(Identifier id) {
         Objects.requireNonNull(id, "id");
         return new AdvancedAlloyFurnaceRecipe(
                 id,
@@ -179,7 +181,7 @@ public class AdvancedAlloyFurnaceRecipeBuilder {
         );
     }
 
-    public void save(RecipeOutput output, ResourceLocation id) {
-        output.accept(id, build(id), null); // null = no advancement
+    public void save(RecipeOutput output, ResourceKey<Recipe<?>> id) {
+        output.accept(id, build(id.identifier()), null);
     }
 }

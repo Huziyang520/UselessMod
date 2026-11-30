@@ -7,11 +7,11 @@ import com.sorrowmist.useless.content.recipe.AdvancedAlloyFurnaceRecipe;
 import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.RecipeSourceIds;
-import com.sorrowmist.useless.content.recipe.adapters.delight.DelightRecipeAdapterUtils;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.fluids.FluidStack;
 import org.jetbrains.annotations.Nullable;
@@ -21,8 +21,8 @@ import java.util.List;
 import java.util.Map;
 
 public final class OvenRecipeAdapter implements IRecipeAdapter<OvenRecipe> {
-    private static final ResourceLocation MOLD_ID =
-            ResourceLocation.fromNamespaceAndPath("extradelight", "oven");
+    private static final Identifier MOLD_ID =
+            Identifier.fromNamespaceAndPath("extradelight", "oven");
 
     @Override
     public String sourceId() {
@@ -47,13 +47,12 @@ public final class OvenRecipeAdapter implements IRecipeAdapter<OvenRecipe> {
         }
         OvenRecipe source = holder.value();
         List<CountedIngredient> inputs = AdapterUtils.mergeIngredients(
-                ExtraDelightRecipeAdapterUtils.withContainer(source.getIngredients(), source.getOutputContainer()));
+                ExtraDelightRecipeAdapterUtils.withContainer(source.placementInfo().ingredients(), source.getOutputContainer()));
         List<Ingredient> molds = new ArrayList<>();
         Ingredient oven = AdapterUtils.toMoldIngredient(getMoldItem());
         if (!oven.isEmpty()) {
             molds.add(oven);
         }
-        molds.addAll(DelightRecipeAdapterUtils.bakingTrayMolds(source.getOutputContainer()));
         ItemStack output = source.getResultItem(level == null ? null : level.registryAccess());
         if (inputs.isEmpty() || output == null || output.isEmpty()) {
             return List.of();
@@ -62,7 +61,7 @@ public final class OvenRecipeAdapter implements IRecipeAdapter<OvenRecipe> {
         return List.of(new AdvancedAlloyFurnaceRecipe(
                 AdapterUtils.convertedId(holder.id()), inputs, List.of(), List.of(), List.of(output.copy()),
                 List.of(), List.of(), ExtraDelightRecipeAdapterUtils.energy(time), time,
-                Ingredient.EMPTY, 0, molds,
+                Ingredient.of(), 0, molds,
                 AlloyFurnaceMode.NORMAL));
     }
 
@@ -74,12 +73,10 @@ public final class OvenRecipeAdapter implements IRecipeAdapter<OvenRecipe> {
             return List.of();
         }
         List<RecipeHolder<OvenRecipe>> matches = new ArrayList<>();
-        for (RecipeHolder<OvenRecipe> holder : DelightRecipeAdapterUtils.allOf(
-                level.getRecipeManager(), OvenRecipe.class)) {
+                (RecipeManager) level.recipeAccess(), OvenRecipe.class)) {
             List<CountedIngredient> requirements = AdapterUtils.mergeIngredients(
-                    ExtraDelightRecipeAdapterUtils.withContainer(holder.value().getIngredients(),
+                    ExtraDelightRecipeAdapterUtils.withContainer(holder.value().placementInfo().ingredients(),
                             holder.value().getOutputContainer()));
-            if (!requirements.isEmpty() && DelightRecipeAdapterUtils.matchesItems(
                     requirements, mergedInputs, List.of())) {
                 matches.add(holder);
             }

@@ -7,7 +7,7 @@ import com.sorrowmist.useless.utils.UComponentUtils;
 import com.sorrowmist.useless.utils.mining.MiningDispatcher;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
@@ -24,7 +24,7 @@ public class MiningStatusGui {
     private static final int COLOR_FORCE_ON = 0xFFFF7043;
     private static final int COLOR_MUTED = 0xFF9E9E9E;
 
-    public static void render(GuiGraphics g, DeltaTracker delta) {
+    public static void render(GuiGraphicsExtractor g, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
         if (player == null || mc.screen != null) return;
@@ -115,7 +115,7 @@ public class MiningStatusGui {
         int textY = y + padding;
 
         // 第一行：状态
-        g.drawString(mc.font, statusLine, textX, textY, statusColor, true);
+        g.text(mc.font, statusLine, textX, textY, statusColor, true);
 
         // 分割线
         int separatorY = textY + lineHeight + lineSpacing;
@@ -129,14 +129,14 @@ public class MiningStatusGui {
 
         // 第二行：强制挖掘
         int line2Y = separatorY + 1 + lineSpacing;
-        g.drawString(mc.font, forceLabel,
+        g.text(mc.font, forceLabel,
                      textX,
                      line2Y,
                      0xFFFFFFFF,
                      true
         );
 
-        g.drawString(mc.font, forceValue,
+        g.text(mc.font, forceValue,
                      textX + mc.font.width(forceLabel),
                      line2Y,
                      forceColor,
@@ -145,7 +145,7 @@ public class MiningStatusGui {
 
         // 第三行：挖掘数量
         int line3Y = line2Y + lineHeight + lineSpacing;
-        g.drawString(mc.font, countText,
+        g.text(mc.font, countText,
                      textX,
                      line3Y,
                      0xFFFFFFFF,
@@ -154,8 +154,8 @@ public class MiningStatusGui {
 
         // 第四、五行：连锁形状与切换提示
         int shapeY = line3Y + lineHeight + lineSpacing;
-        g.drawString(mc.font, shapeText, textX, shapeY, 0xFFFFFFFF, true);
-        g.drawString(mc.font, hintText, textX, shapeY + lineHeight + lineSpacing, COLOR_MUTED, true);
+        g.text(mc.font, shapeText, textX, shapeY, 0xFFFFFFFF, true);
+        g.text(mc.font, hintText, textX, shapeY + lineHeight + lineSpacing, COLOR_MUTED, true);
     }
 
     /**

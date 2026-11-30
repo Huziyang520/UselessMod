@@ -9,7 +9,7 @@ import com.sorrowmist.useless.content.recipe.RecipeSourceIds;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
@@ -23,7 +23,7 @@ import org.jetbrains.annotations.NotNull;
  * record no matter how quickly encoding follows.
  */
 public record SelectOmniversalPatternRecipePacket(
-        int containerId, ResourceLocation recipeId, String fingerprint, String sourceId) implements CustomPacketPayload {
+        int containerId, Identifier recipeId, String fingerprint, String sourceId) implements CustomPacketPayload {
     public SelectOmniversalPatternRecipePacket {
         sourceId = RecipeSourceIds.normalize(sourceId);
     }
@@ -34,12 +34,12 @@ public record SelectOmniversalPatternRecipePacket(
             StreamCodec.of(
                     (buffer, packet) -> {
                         buffer.writeVarInt(packet.containerId);
-                        ResourceLocation.STREAM_CODEC.encode(buffer, packet.recipeId);
+                        Identifier.STREAM_CODEC.encode(buffer, packet.recipeId);
                         buffer.writeUtf(packet.fingerprint);
                         buffer.writeUtf(packet.sourceId);
                     },
                     buffer -> new SelectOmniversalPatternRecipePacket(
-                            buffer.readVarInt(), ResourceLocation.STREAM_CODEC.decode(buffer),
+                            buffer.readVarInt(), Identifier.STREAM_CODEC.decode(buffer),
                             buffer.readUtf(), buffer.readUtf()));
 
     public static void handle(SelectOmniversalPatternRecipePacket packet, IPayloadContext context) {

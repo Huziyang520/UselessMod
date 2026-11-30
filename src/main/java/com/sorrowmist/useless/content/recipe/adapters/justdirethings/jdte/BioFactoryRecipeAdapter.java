@@ -17,7 +17,7 @@ import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.LongSizedFluidIngredient;
 import com.sorrowmist.useless.content.recipe.RecipeSourceIds;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -34,11 +34,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
+import net.minecraft.world.item.crafting.RecipeManager;
 
 /** Converts JDTE Bio Factory recipes into alloy-furnace recipes. */
 public final class BioFactoryRecipeAdapter implements IRecipeAdapter<BioFactoryRecipe> {
-    private static final ResourceLocation TIME_FLUID_ID =
-            ResourceLocation.fromNamespaceAndPath("justdirethings", "time_fluid_source");
+    private static final Identifier TIME_FLUID_ID =
+            Identifier.fromNamespaceAndPath("justdirethings", "time_fluid_source");
     private static final int WATER_PER_CYCLE = 1000;
 
     @Override
@@ -129,7 +130,7 @@ public final class BioFactoryRecipeAdapter implements IRecipeAdapter<BioFactoryR
                 List.of(),
                 energy.getAsInt(),
                 processTime.getAsInt(),
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 molds,
                 AlloyFurnaceMode.NORMAL);
@@ -146,8 +147,8 @@ public final class BioFactoryRecipeAdapter implements IRecipeAdapter<BioFactoryR
         Map<Ingredient, Long> availableInputs = mergedInputs == null ? Map.of() : mergedInputs;
         Map<FluidStack, Long> availableFluids = mergedFluids == null ? Map.of() : mergedFluids;
         List<RecipeHolder<BioFactoryRecipe>> matches = new ArrayList<>();
-        for (RecipeHolder<BioFactoryRecipe> holder : level.getRecipeManager()
-                .getAllRecipesFor(JDTERecipes.BIO_FACTORY_RECIPE_TYPE.get())) {
+        for (RecipeHolder<BioFactoryRecipe> holder : ((RecipeManager) level.recipeAccess()).recipeMap()
+                .byType(JDTERecipes.BIO_FACTORY_RECIPE_TYPE.get())) {
             AdvancedAlloyFurnaceRecipe converted = convert(holder, level);
             if (converted == null
                     // This lookup has one legacy mold argument. Use the dynamic specimen to
@@ -174,7 +175,7 @@ public final class BioFactoryRecipeAdapter implements IRecipeAdapter<BioFactoryR
         List<Ingredient> reusable = new ArrayList<>();
         for (BioFactoryInput input : sourceInputs) {
             if (input == null) return null;
-            if (input.ingredient() == null || input.ingredient().isEmpty() || input.count() < 0) {
+            if (input.ingredient() == null || input.ingredient().fluids().isEmpty() || input.count() < 0) {
                 return null;
             }
             if (input.count() == 0) {
@@ -277,7 +278,7 @@ public final class BioFactoryRecipeAdapter implements IRecipeAdapter<BioFactoryR
 
     @Nullable
     private static FluidStack resolveFluid(
-            @Nullable Optional<ResourceLocation> id, int amount) {
+            @Nullable Optional<Identifier> id, int amount) {
         if (id == null || id.isEmpty() || amount <= 0) return null;
         Fluid fluid = BuiltInRegistries.FLUID.getOptional(id.get()).orElse(null);
         if (fluid == null || fluid == Fluids.EMPTY) return null;

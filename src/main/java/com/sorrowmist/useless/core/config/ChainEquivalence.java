@@ -37,7 +37,7 @@ public final class ChainEquivalence {
         if (block == this.origin) return true;
         if (this.hitGroups.isEmpty()) return false;
         if (this.memo.containsKey(block)) {
-            return this.memo.getBoolean(block);
+            return this.memo.getOrDefault(block, false);
         }
         boolean result = testGroups(block);
         this.memo.put(block, result);

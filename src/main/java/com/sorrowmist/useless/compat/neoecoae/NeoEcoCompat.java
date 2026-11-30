@@ -19,7 +19,7 @@ import com.sorrowmist.useless.content.blockentities.AdvancedAlloyFurnaceBlockEnt
 import com.sorrowmist.useless.content.blockentities.multiblock.MePatternAssemblyBlockEntity;
 import com.sorrowmist.useless.content.machines.advanced_alloy_furnace.ae.DynamicPatternCpuStateManager;
 import com.sorrowmist.useless.content.machines.advanced_alloy_furnace.ae.DynamicPatternExecution;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.Nullable;
 
 import java.lang.invoke.MethodHandles;
@@ -29,8 +29,8 @@ import java.util.function.Supplier;
 
 /** P16 public-API integration for dynamic Useless Mod outputs. */
 public final class NeoEcoCompat {
-    public static final ResourceLocation DYNAMIC_OUTPUT_ATTACHMENT =
-            ResourceLocation.fromNamespaceAndPath("useless_mod", "dynamic_component_outputs");
+    public static final Identifier DYNAMIC_OUTPUT_ATTACHMENT =
+            Identifier.fromNamespaceAndPath("useless_mod", "dynamic_component_outputs");
 
     private static final ECOCraftingLifecycleListener LIFECYCLE = new Lifecycle();
     private static final ECOCraftingDispatchPolicy POLICY = new DispatchPolicy();
@@ -65,7 +65,7 @@ public final class NeoEcoCompat {
         } catch (Throwable failure) {
             throw new IllegalStateException("Could not register Useless Mod FastPath providers", failure);
         }
-        ECOPatternSemanticsRegistry.register(ResourceLocation.fromNamespaceAndPath("useless_mod", "dynamic_pattern"),
+        ECOPatternSemanticsRegistry.register(Identifier.fromNamespaceAndPath("useless_mod", "dynamic_pattern"),
                 100, new NeoEcoPatternSemantics());
     }
 

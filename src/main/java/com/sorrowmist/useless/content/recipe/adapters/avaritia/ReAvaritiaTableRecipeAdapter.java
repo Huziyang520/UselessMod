@@ -7,7 +7,7 @@ import com.sorrowmist.useless.content.recipe.AdvancedAlloyFurnaceRecipe;
 import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.RecipeSourceIds;
-import com.sorrowmist.useless.content.recipe.adapters.extendedcrafting.ExtendedCraftingAdapterUtils;
+import com.sorrowmist.useless.content.recipe.adapters.ExtendedCraftingAdapterUtils;
 import committee.nova.mods.avaritia.api.common.crafting.ITierCraftingRecipe;
 import committee.nova.mods.avaritia.api.common.crafting.TierInput;
 import committee.nova.mods.avaritia.common.ingredient.StackIngredient;
@@ -86,7 +86,7 @@ public final class ReAvaritiaTableRecipeAdapter implements IRecipeAdapter<ITierC
                 List.of(),
                 AdapterUtils.DEFAULT_ENERGY,
                 AdapterUtils.DEFAULT_PROCESS_TIME,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 AdapterUtils.toMoldIngredient(converted.mold()),
                 AlloyFurnaceMode.NORMAL
@@ -105,8 +105,8 @@ public final class ReAvaritiaTableRecipeAdapter implements IRecipeAdapter<ITierC
         }
 
         List<RecipeHolder<ITierCraftingRecipe>> matches = new ArrayList<>();
-        RecipeManager recipeManager = level.getRecipeManager();
-        for (RecipeHolder<ITierCraftingRecipe> holder : recipeManager.getAllRecipesFor(
+        RecipeManager recipeManager = (RecipeManager) level.recipeAccess();
+        for (RecipeHolder<ITierCraftingRecipe> holder : recipeManager.recipeMap().byType(
                 ModRecipeTypes.CRAFTING_TABLE_RECIPE.get())) {
             Converted converted = convertData(holder.value());
             if (converted != null
@@ -136,7 +136,7 @@ public final class ReAvaritiaTableRecipeAdapter implements IRecipeAdapter<ITierC
 
         List<Ingredient> ingredients;
         try {
-            ingredients = source.getIngredients();
+            ingredients = source.placementInfo().ingredients();
         } catch (RuntimeException exception) {
             return null;
         }
@@ -318,21 +318,17 @@ public final class ReAvaritiaTableRecipeAdapter implements IRecipeAdapter<ITierC
             return singleCandidate(ingredient);
         }
         if (ingredient.getCustomIngredient() instanceof DataComponentIngredient dataComponent) {
-            return dataComponent.isStrict() ? singleCandidate(ingredient) : Optional.empty();
+            return dataComponent.componentsExhaustive() ? singleCandidate(ingredient) : Optional.empty();
         }
         if (ingredient.isCustom()) {
             return Optional.empty();
         }
 
-        try {
-            Ingredient.Value[] values = ingredient.getValues();
-            if (values.length != 1 || !(values[0] instanceof Ingredient.ItemValue)) {
-                return Optional.empty();
-            }
-        } catch (RuntimeException exception) {
-            return Optional.empty();
-        }
-        return singleCandidate(ingredient);
+        // 非自定义原料只剩「单一直接物品」一种可判定为精确的形式。
+        return ingredient.getValues().unwrap().right()
+                .filter(values -> values.size() == 1)
+                .map(values -> singleCandidate(ingredient))
+                .orElseGet(Optional::empty);
     }
 
     private static Optional<ItemStack> singleCandidate(@Nullable Ingredient ingredient) {
@@ -340,7 +336,7 @@ public final class ReAvaritiaTableRecipeAdapter implements IRecipeAdapter<ITierC
             return Optional.empty();
         }
         try {
-            ItemStack[] candidates = ingredient.getItems();
+            ItemStack[] candidates = AdapterUtils.itemStacks(ingredient);
             if (candidates.length != 1 || candidates[0] == null || candidates[0].isEmpty()) {
                 return Optional.empty();
             }

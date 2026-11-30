@@ -36,7 +36,7 @@ import java.util.concurrent.atomic.AtomicLong;
  *
  * <p>{@code GenericInternalInventory} 的 {@code getAmount} / {@code insert} / {@code extract}
  * 全是 long 签名，而且<b>完全不碰 {@code ItemStack}</b>。原先这条路走的是 AE2 顺手注册的
- * {@code GenericStackItemStorage}（{@code Capabilities.ItemHandler.BLOCK} 投影），
+ * {@code GenericStackItemStorage}（{@code Capabilities.Item.BLOCK} 投影），
  * 每读一个槽就要 {@code AEKey → ItemStack} 物化一次（连带复制整份 DataComponent 映射），
  * 每抽一次同样要物化。走 native 接口把这一整类开销删掉。</p>
  *

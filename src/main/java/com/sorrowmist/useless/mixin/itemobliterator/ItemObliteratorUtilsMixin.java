@@ -1,6 +1,5 @@
 package com.sorrowmist.useless.mixin.itemobliterator;
 
-import com.sorrowmist.useless.compat.itemobliterator.ItemObliteratorProtection;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;

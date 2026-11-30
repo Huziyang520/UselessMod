@@ -4,7 +4,7 @@ import com.sorrowmist.useless.content.recipe.AdapterUtils;
 import com.sorrowmist.useless.content.recipe.FluidIngredientAllocator;
 import com.sorrowmist.useless.content.recipe.LongSizedFluidIngredient;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import com.direwolf20.justdirethings.setup.Registration;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -34,7 +34,7 @@ final class JustDireThingsRecipeAdapterUtils {
 
     static Ingredient gooMold(int tier) {
         if (tier < 1 || tier > GOO_ITEMS.size()) {
-            return Ingredient.EMPTY;
+            return Ingredient.of();
         }
         ItemStack[] molds = GOO_ITEMS.subList(tier - 1, GOO_ITEMS.size()).stream()
                 .map(ItemStack::new)
@@ -64,9 +64,9 @@ final class JustDireThingsRecipeAdapterUtils {
     }
 
     static Ingredient blockTagInput(BlockTagIngredient input) {
-        if (input == null) return Ingredient.EMPTY;
-        ItemStack[] items = input.getItems().toArray(ItemStack[]::new);
-        return items.length == 0 ? Ingredient.EMPTY : Ingredient.of(items);
+        if (input == null) return Ingredient.of();
+        ItemStack[] items = AdapterUtils.itemStacks(input).toArray(ItemStack[]::new);
+        return items.length == 0 ? Ingredient.of() : Ingredient.of(items);
     }
 
     @Nullable
@@ -107,7 +107,7 @@ final class JustDireThingsRecipeAdapterUtils {
      */
     static ItemStack rawOreDrop(BlockState state) {
         if (state == null) return ItemStack.EMPTY;
-        ResourceLocation blockId = BuiltInRegistries.BLOCK.getKey(state.getBlock());
+        Identifier blockId = BuiltInRegistries.BLOCK.getKey(state.getBlock());
         if (blockId == null || !"justdirethings".equals(blockId.getNamespace())) {
             return ItemStack.EMPTY;
         }
@@ -125,8 +125,8 @@ final class JustDireThingsRecipeAdapterUtils {
         };
         if (itemPath == null) return ItemStack.EMPTY;
 
-        Item item = BuiltInRegistries.ITEM.get(
-                ResourceLocation.fromNamespaceAndPath("justdirethings", itemPath));
+        Item item = BuiltInRegistries.ITEM.getValue(
+                Identifier.fromNamespaceAndPath("justdirethings", itemPath));
         return item == Items.AIR ? ItemStack.EMPTY : new ItemStack(item, RAW_ORE_DROP_COUNT);
     }
 

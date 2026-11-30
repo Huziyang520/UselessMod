@@ -1,5 +1,7 @@
 package com.sorrowmist.useless.content.machines.advanced_alloy_furnace.ae;
 
+import com.sorrowmist.useless.utils.NbtValueIo;
+
 import com.sorrowmist.useless.content.recipe.AdapterGuards;
 import appeng.api.crafting.IPatternDetails;
 import appeng.api.networking.IManagedGridNode;
@@ -26,7 +28,6 @@ import com.sorrowmist.useless.content.recipe.AdvancedAlloyFurnaceRecipe;
 import com.sorrowmist.useless.content.recipe.AlloyFurnaceRecipeCatalog;
 import com.sorrowmist.useless.core.config.ConfigManager;
 import com.sorrowmist.useless.energy.IEnergyManager;
-import com.sorrowmist.useless.integration.dataenergistics.TrinityDispatchDiagnostics;
 import com.sorrowmist.useless.network.AETaskProgressPacket;
 import it.unimi.dsi.fastutil.objects.Object2LongMap;
 import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
@@ -35,7 +36,7 @@ import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.TransientCraftingContainer;
@@ -477,13 +478,13 @@ public final class AdvancedAlloyFurnaceAeManager {
 
         ListTag unreturnedTag = new ListTag();
         for (GenericStack gs : this.unreturnedInputs) {
-            unreturnedTag.add(GenericStack.writeTag(registries, gs));
+            unreturnedTag.add(NbtValueIo.writeStack(registries, gs));
         }
         tag.put("UnreturnedInputs", unreturnedTag);
 
         ListTag unreturnedOutputsTag = new ListTag();
         for (GenericStack gs : this.unreturnedOutputs) {
-            unreturnedOutputsTag.add(GenericStack.writeTag(registries, gs));
+            unreturnedOutputsTag.add(NbtValueIo.writeStack(registries, gs));
         }
         tag.put("UnreturnedOutputs", unreturnedOutputsTag);
 
@@ -514,7 +515,7 @@ public final class AdvancedAlloyFurnaceAeManager {
      */
     public void readTasksTag(CompoundTag tag) {
         if (tag.contains("AeTasks")) {
-            this.deferredTasksTag = tag.getCompound("AeTasks");
+            this.deferredTasksTag = tag.getCompoundOrEmpty("AeTasks");
         }
     }
 
@@ -542,11 +543,11 @@ public final class AdvancedAlloyFurnaceAeManager {
         this.deferredTasksTag = null;
         HolderLookup.Provider registries = level.registryAccess();
 
-        this.nextTaskId = tag.getInt("NextTaskId");
+        this.nextTaskId = tag.getIntOr("NextTaskId", 0);
 
-        ListTag tasksTag = tag.getList("ActiveTasks", Tag.TAG_COMPOUND);
+        ListTag tasksTag = tag.getListOrEmpty("ActiveTasks");
         for (int i = 0; i < tasksTag.size(); i++) {
-            CompoundTag taskTag = tasksTag.getCompound(i);
+            CompoundTag taskTag = tasksTag.getCompoundOrEmpty(i);
             try {
                 CraftingTask task = CraftingTask.load(taskTag, level, this.owner, registries);
                 if (task != null) {
@@ -565,10 +566,10 @@ public final class AdvancedAlloyFurnaceAeManager {
             }
         }
 
-        ListTag pendingTag = tag.getList("PendingBatches", Tag.TAG_COMPOUND);
+        ListTag pendingTag = tag.getListOrEmpty("PendingBatches");
         synchronized (this.aePendingBatches) {
             for (int i = 0; i < pendingTag.size(); i++) {
-                CompoundTag batchTag = pendingTag.getCompound(i);
+                CompoundTag batchTag = pendingTag.getCompoundOrEmpty(i);
                 try {
                     PendingAEBatch batch = PendingAEBatch.load(batchTag, level, registries);
                     if (batch != null && batch.pattern != null) {
@@ -585,32 +586,32 @@ public final class AdvancedAlloyFurnaceAeManager {
             }
         }
 
-        ListTag unreturnedTag = tag.getList("UnreturnedInputs", Tag.TAG_COMPOUND);
+        ListTag unreturnedTag = tag.getListOrEmpty("UnreturnedInputs");
         CraftingAeAmountAccumulator unreturnedInputAmounts = new CraftingAeAmountAccumulator();
         for (int i = 0; i < unreturnedTag.size(); i++) {
-            GenericStack gs = GenericStack.readTag(registries, unreturnedTag.getCompound(i));
+            GenericStack gs = NbtValueIo.readStack(registries, unreturnedTag.getCompoundOrEmpty(i));
             if (gs != null && gs.amount() > 0L) {
                 unreturnedInputAmounts.add(gs);
             }
         }
         this.unreturnedInputs.addAll(unreturnedInputAmounts.segments());
 
-        ListTag unreturnedOutputsTag = tag.getList("UnreturnedOutputs", Tag.TAG_COMPOUND);
+        ListTag unreturnedOutputsTag = tag.getListOrEmpty("UnreturnedOutputs");
         CraftingAeAmountAccumulator unreturnedOutputAmounts = new CraftingAeAmountAccumulator();
         for (int i = 0; i < unreturnedOutputsTag.size(); i++) {
-            GenericStack gs = GenericStack.readTag(registries, unreturnedOutputsTag.getCompound(i));
+            GenericStack gs = NbtValueIo.readStack(registries, unreturnedOutputsTag.getCompoundOrEmpty(i));
             if (gs != null && gs.amount() > 0L) {
                 unreturnedOutputAmounts.add(gs);
             }
         }
         this.unreturnedOutputs.addAll(unreturnedOutputAmounts.segments());
 
-        ListTag craftingOutputsTag = tag.getList("QueuedCraftingOutputs", Tag.TAG_COMPOUND);
+        ListTag craftingOutputsTag = tag.getListOrEmpty("QueuedCraftingOutputs");
         for (int i = 0; i < craftingOutputsTag.size(); i++) {
-            CompoundTag entry = craftingOutputsTag.getCompound(i);
-            ListTag outputTag = entry.getList("Outputs", Tag.TAG_COMPOUND);
+            CompoundTag entry = craftingOutputsTag.getCompoundOrEmpty(i);
+            ListTag outputTag = entry.getListOrEmpty("Outputs");
             // 老存档没有 Format 标签（getByte 返回 0），自动走逐段格式的读取分支。
-            CraftingAeAmountAccumulator amounts = entry.getByte("Format") >= QUEUED_OUTPUT_FORMAT_COMPACT
+            CraftingAeAmountAccumulator amounts = entry.getByteOr("Format", (byte) 0) >= QUEUED_OUTPUT_FORMAT_COMPACT
                     ? CraftingAeAmountAccumulator.readCompactTag(registries, outputTag)
                     : readLegacyCraftingOutputs(registries, outputTag);
             if (!amounts.isEmpty()) {
@@ -628,7 +629,7 @@ public final class AdvancedAlloyFurnaceAeManager {
             HolderLookup.Provider registries, ListTag outputTag) {
         CraftingAeAmountAccumulator amounts = new CraftingAeAmountAccumulator();
         for (int index = 0; index < outputTag.size(); index++) {
-            GenericStack stack = GenericStack.readTag(registries, outputTag.getCompound(index));
+            GenericStack stack = NbtValueIo.readStack(registries, outputTag.getCompoundOrEmpty(index));
             if (stack != null && stack.amount() > 0L) {
                 amounts.add(stack);
             }
@@ -638,9 +639,9 @@ public final class AdvancedAlloyFurnaceAeManager {
 
     private void returnSavedBatchMaterials(CompoundTag tag, HolderLookup.Provider registries) {
         List<KeyCounter[]> inputs = new ArrayList<>();
-        ListTag craftsTag = tag.getList("Crafts", Tag.TAG_COMPOUND);
+        ListTag craftsTag = tag.getListOrEmpty("Crafts");
         for (int i = 0; i < craftsTag.size(); i++) {
-            inputs.add(readKeyCounters(registries, craftsTag.getCompound(i)));
+            inputs.add(readKeyCounters(registries, craftsTag.getCompoundOrEmpty(i)));
         }
         CraftingTask.returnInputsToAE(inputs, this.owner);
     }
@@ -668,7 +669,7 @@ public final class AdvancedAlloyFurnaceAeManager {
 
         var packet = createTaskProgressPacket();
         PacketDistributor.sendToPlayersTrackingChunk(serverLevel,
-                new ChunkPos(this.owner.getBlockPos()), packet);
+                ChunkPos.containing(this.owner.getBlockPos()), packet);
     }
 
     public void sendAETaskProgressToPlayer(ServerPlayer player) {
@@ -948,7 +949,7 @@ public final class AdvancedAlloyFurnaceAeManager {
     private boolean pushCraftingPattern(IMolecularAssemblerSupportedPattern pattern, long operationsPerPush,
                                         KeyCounter[] inputHolder) {
         Level level = this.owner.getLevel();
-        if (level == null || level.isClientSide || !this.owner.isTaskExecutionEnabled()) {
+        if (level == null || level.isClientSide() || !this.owner.isTaskExecutionEnabled()) {
             return false;
         }
         if (inputHolder == null) {
@@ -1143,7 +1144,7 @@ public final class AdvancedAlloyFurnaceAeManager {
                                        KeyCounter[] unitPrototype,
                                        @Nullable AlloyFurnaceBigIntegerCpuBinding cpuBinding) {
         Level level = this.owner.getLevel();
-        if (level == null || level.isClientSide || !this.owner.isTaskExecutionEnabled()) {
+        if (level == null || level.isClientSide() || !this.owner.isTaskExecutionEnabled()) {
             return false;
         }
         if (count == null || count.signum() <= 0 || unitPrototype == null) {
@@ -1172,7 +1173,7 @@ public final class AdvancedAlloyFurnaceAeManager {
                                         KeyCounter[] unitPrototype,
                                         @Nullable AlloyFurnaceBigIntegerCpuBinding cpuBinding) {
         Level level = this.owner.getLevel();
-        if (level == null || level.isClientSide) {
+        if (level == null || level.isClientSide()) {
             return false;
         }
         // 背压：只在「硬上限」拒收。在此之前单批规模由 AIMD 控制器收敛，容量不会归零。
@@ -1255,7 +1256,7 @@ public final class AdvancedAlloyFurnaceAeManager {
                                           KeyCounter[] unitPrototype,
                                           @Nullable AlloyFurnaceBigIntegerCpuBinding cpuBinding) {
         Level level = this.owner.getLevel();
-        if (level == null || level.isClientSide || !this.owner.isTaskExecutionEnabled()) {
+        if (level == null || level.isClientSide() || !this.owner.isTaskExecutionEnabled()) {
             return false;
         }
         if (!this.owner.supportsBigIntegerRecipeBatches()) {
@@ -1341,7 +1342,7 @@ public final class AdvancedAlloyFurnaceAeManager {
     // ==================== CPU 侧回执 ====================
 
     private static void notifyCpuBatchAdmitted(AlloyFurnaceBigIntegerBatchContext context,
-                                               ResourceLocation adapterId) {
+                                               Identifier adapterId) {
         AlloyFurnaceBigIntegerCpuAdapter adapter =
                 AlloyFurnaceBigIntegerCpuAdapters.find(adapterId).orElse(null);
         if (adapter != null) {
@@ -1356,7 +1357,7 @@ public final class AdvancedAlloyFurnaceAeManager {
      */
     private static void notifyCpuBatchCompleted(PendingCraftingOutput pending) {
         AlloyFurnaceBigIntegerBatchContext context = pending.cpuContext;
-        ResourceLocation adapterId = pending.cpuAdapterId;
+        Identifier adapterId = pending.cpuAdapterId;
         if (context == null || adapterId == null || pending.cpuNotified) {
             return;
         }
@@ -1378,7 +1379,7 @@ public final class AdvancedAlloyFurnaceAeManager {
     /** 批次被取消时给 CPU 侧一个明确的终局信号，避免它一直等回执。 */
     private static void notifyCpuBatchCancelled(PendingCraftingOutput pending) {
         AlloyFurnaceBigIntegerBatchContext context = pending.cpuContext;
-        ResourceLocation adapterId = pending.cpuAdapterId;
+        Identifier adapterId = pending.cpuAdapterId;
         if (context == null || adapterId == null || pending.cpuNotified) {
             return;
         }
@@ -1420,7 +1421,7 @@ public final class AdvancedAlloyFurnaceAeManager {
         }
     }
 
-    private static void runCpuCallback(Runnable callback, ResourceLocation adapterId, String name) {
+    private static void runCpuCallback(Runnable callback, Identifier adapterId, String name) {
         try {
             callback.run();
         } catch (RuntimeException exception) {
@@ -1646,7 +1647,7 @@ public final class AdvancedAlloyFurnaceAeManager {
             return;
         }
         Level level = this.owner.getLevel();
-        if (level == null || level.isClientSide) {
+        if (level == null || level.isClientSide()) {
             return;
         }
         long now = level.getGameTime();
@@ -1689,9 +1690,9 @@ public final class AdvancedAlloyFurnaceAeManager {
         // 只在「整趟绑定的都是同一个适配器」时才给：多 CPU 混绑同一台机器时无法安全归因，退回逐段写回。
         AlloyFurnaceBigIntegerCpuAdapter handoverAdapter = null;
         AlloyFurnaceBigIntegerBatchContext handoverContext = null;
-        ResourceLocation sharedAdapterId = null;
+        Identifier sharedAdapterId = null;
         for (PendingCraftingOutput pending : flushable) {
-            ResourceLocation id = pending.cpuAdapterId;
+            Identifier id = pending.cpuAdapterId;
             if (id == null) {
                 continue;
             }
@@ -2068,7 +2069,7 @@ public final class AdvancedAlloyFurnaceAeManager {
             return;
         }
         Level level = this.owner.getLevel();
-        if (level == null || level.isClientSide) {
+        if (level == null || level.isClientSide()) {
             return;
         }
         if (!isPublishReady()) {
@@ -2105,7 +2106,7 @@ public final class AdvancedAlloyFurnaceAeManager {
         Level level = this.owner.getLevel();
         // AE providers and the dynamic recipe catalog are server-authoritative. Client block
         // entity synchronization may invoke inventory callbacks repeatedly while a GUI is open.
-        if (level == null || level.isClientSide) {
+        if (level == null || level.isClientSide()) {
             return;
         }
         this.patterns.clear();
@@ -2216,7 +2217,7 @@ public final class AdvancedAlloyFurnaceAeManager {
 
     public Collection<AETaskProgress> getAETaskProgressList() {
         Level level = this.owner.getLevel();
-        if (level != null && level.isClientSide) {
+        if (level != null && level.isClientSide()) {
             synchronized (this.clientTaskProgressList) {
                 return new ArrayList<>(this.clientTaskProgressList);
             }
@@ -2552,7 +2553,7 @@ public final class AdvancedAlloyFurnaceAeManager {
         final AlloyFurnaceBigIntegerBatchContext cpuContext;
         /** 已注册的适配器 id，与 {@link #cpuContext} 同时存在。 */
         @Nullable
-        final ResourceLocation cpuAdapterId;
+        final Identifier cpuAdapterId;
         /**
          * 是否已经给 CPU 侧发过终局通知。
          *
@@ -2575,7 +2576,7 @@ public final class AdvancedAlloyFurnaceAeManager {
         PendingCraftingOutput(long queuedTick, CraftingAeAmountAccumulator ledger,
                               @Nullable List<AlloyFurnaceBigIntegerOutput> bigIntegerOutputs,
                               @Nullable AlloyFurnaceBigIntegerBatchContext cpuContext,
-                              @Nullable ResourceLocation cpuAdapterId) {
+                              @Nullable Identifier cpuAdapterId) {
             this.queuedTick = queuedTick;
             // 拷贝隔离：调用方的 produced 账本随后即被丢弃，但不能与队列条目共享可变状态。
             this.ledger = ledger.copy();
@@ -2621,7 +2622,7 @@ public final class AdvancedAlloyFurnaceAeManager {
                 return null;
             }
             CompoundTag tag = new CompoundTag();
-            tag.put("Pattern", this.pattern.getDefinition().toTag(registries));
+            tag.put("Pattern", NbtValueIo.write(v -> this.pattern.getDefinition().toTag(v)));
             tag.putLong("OperationsPerPush", this.operationsPerPush);
             ListTag craftsTag = new ListTag();
             for (KeyCounter[] counters : this.allInputs) {
@@ -2633,7 +2634,7 @@ public final class AdvancedAlloyFurnaceAeManager {
 
         @Nullable
         static PendingAEBatch load(CompoundTag tag, Level level, HolderLookup.Provider registries) {
-            AEItemKey definition = AEItemKey.fromTag(registries, tag.getCompound("Pattern"));
+            AEItemKey definition = AEItemKey.fromTag(NbtValueIo.input(registries, tag.getCompoundOrEmpty("Pattern")));
             if (definition == null) {
                 return null;
             }
@@ -2641,13 +2642,13 @@ public final class AdvancedAlloyFurnaceAeManager {
             if (pattern == null) {
                 return null;
             }
-            long operationsPerPush = tag.contains("OperationsPerPush", Tag.TAG_ANY_NUMERIC)
-                    ? Math.max(1L, tag.getLong("OperationsPerPush"))
+            long operationsPerPush = tag.contains("OperationsPerPush")
+                    ? Math.max(1L, tag.getLongOr("OperationsPerPush", 0L))
                     : 1L;
             PendingAEBatch batch = new PendingAEBatch(pattern, operationsPerPush);
-            ListTag craftsTag = tag.getList("Crafts", Tag.TAG_COMPOUND);
+            ListTag craftsTag = tag.getListOrEmpty("Crafts");
             for (int i = 0; i < craftsTag.size(); i++) {
-                batch.allInputs.add(readKeyCounters(registries, craftsTag.getCompound(i)));
+                batch.allInputs.add(readKeyCounters(registries, craftsTag.getCompoundOrEmpty(i)));
             }
             return batch;
         }
@@ -2663,7 +2664,7 @@ public final class AdvancedAlloyFurnaceAeManager {
     private static CompoundTag writeKeyCounters(HolderLookup.Provider registries, KeyCounter[] counters) {
         ListTag list = new ListTag();
         for (GenericStack amount : CraftingAeAmountAccumulator.fromCounters(counters).segments()) {
-            list.add(GenericStack.writeTag(registries, amount));
+            list.add(NbtValueIo.writeStack(registries, amount));
         }
         CompoundTag tag = new CompoundTag();
         tag.put("Stacks", list);
@@ -2671,10 +2672,10 @@ public final class AdvancedAlloyFurnaceAeManager {
     }
 
     private static KeyCounter[] readKeyCounters(HolderLookup.Provider registries, CompoundTag tag) {
-        ListTag list = tag.getList("Stacks", Tag.TAG_COMPOUND);
+        ListTag list = tag.getListOrEmpty("Stacks");
         CraftingAeAmountAccumulator accumulator = new CraftingAeAmountAccumulator();
         for (int i = 0; i < list.size(); i++) {
-            GenericStack gs = GenericStack.readTag(registries, list.getCompound(i));
+            GenericStack gs = NbtValueIo.readStack(registries, list.getCompoundOrEmpty(i));
             if (gs != null && gs.amount() > 0L) {
                 accumulator.add(gs);
             }

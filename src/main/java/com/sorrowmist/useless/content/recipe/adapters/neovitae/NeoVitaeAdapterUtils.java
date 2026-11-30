@@ -7,7 +7,7 @@ import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.FluidIngredientAllocator;
 import com.sorrowmist.useless.content.recipe.ItemIngredientAllocator;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -117,7 +117,7 @@ final class NeoVitaeAdapterUtils {
     }
 
     static AdvancedAlloyFurnaceRecipe recipe(
-            ResourceLocation id,
+            Identifier id,
             List<CountedIngredient> inputs,
             List<SizedFluidIngredient> inputFluids,
             List<ItemStack> outputs,
@@ -135,7 +135,7 @@ final class NeoVitaeAdapterUtils {
                 List.of(),
                 energy,
                 processTime,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 molds,
                 AlloyFurnaceMode.NORMAL);
@@ -165,17 +165,17 @@ final class NeoVitaeAdapterUtils {
         return List.copyOf(result);
     }
 
-    static ResourceLocation variantId(ResourceLocation source, ItemStack... stacks) {
+    static Identifier variantId(Identifier source, ItemStack... stacks) {
         StringBuilder suffix = new StringBuilder("_converted");
         if (stacks != null) {
             for (ItemStack stack : stacks) {
                 if (stack == null || stack.isEmpty()) continue;
-                ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(stack.getItem());
+                Identifier itemId = BuiltInRegistries.ITEM.getKey(stack.getItem());
                 suffix.append('_').append(itemId.getNamespace()).append('_')
                         .append(itemId.getPath().replace('/', '_'));
             }
         }
-        return ResourceLocation.fromNamespaceAndPath(source.getNamespace(), source.getPath() + suffix);
+        return Identifier.fromNamespaceAndPath(source.getNamespace(), source.getPath() + suffix);
     }
 
     static List<ItemStack> distinctMatches(List<ItemStack> inputs, Ingredient ingredient) {
@@ -212,7 +212,7 @@ final class NeoVitaeAdapterUtils {
         if (ingredient == null || ingredient.isEmpty()) return List.of();
         List<ItemStack> result = new ArrayList<>();
         try {
-            for (ItemStack stack : ingredient.getItems()) {
+            for (ItemStack stack : AdapterUtils.itemStacks(ingredient)) {
                 if (stack != null && !stack.isEmpty()
                         && result.stream().noneMatch(existing ->
                         ItemStack.isSameItemSameComponents(existing, stack))) {

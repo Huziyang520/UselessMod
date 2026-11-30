@@ -12,6 +12,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
+import com.sorrowmist.useless.content.recipe.AdapterUtils;
 
 /**
  * Count-aware allocator for item ingredient requirements.
@@ -162,7 +163,7 @@ public final class ItemIngredientAllocator {
     private static boolean ingredientCanSupply(Ingredient input, Ingredient requirement) {
         if (requirement == null) return false;
         if (input == requirement || input.equals(requirement)) return true;
-        for (ItemStack representative : input.getItems()) {
+        for (ItemStack representative : AdapterUtils.itemStacks(input)) {
             if (!representative.isEmpty() && requirement.test(representative)) {
                 return true;
             }
@@ -299,8 +300,9 @@ public final class ItemIngredientAllocator {
     private static boolean isExactIngredient(@Nullable Ingredient ingredient) {
         if (ingredient == null || ingredient.isEmpty() || ingredient.isCustom()) return false;
         try {
-            Ingredient.Value[] values = ingredient.getValues();
-            return values.length == 1 && values[0] instanceof Ingredient.ItemValue;
+            // 具体物品集合（非标签）且只有一个成员，才算「精确原料」。
+            var values = ingredient.getValues().unwrap();
+            return values.right().filter(list -> list.size() == 1).isPresent();
         } catch (RuntimeException exception) {
             return false;
         }

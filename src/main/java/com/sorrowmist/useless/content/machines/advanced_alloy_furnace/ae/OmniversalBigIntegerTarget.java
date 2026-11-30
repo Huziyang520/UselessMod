@@ -11,7 +11,7 @@ import com.sorrowmist.useless.api.crafting.bigint.AlloyFurnaceBigIntegerTarget;
 import com.sorrowmist.useless.api.crafting.bigint.cpu.AlloyFurnaceBigIntegerCpuBinding;
 import com.sorrowmist.useless.content.blockentities.multiblock.MultiblockAlloyFurnaceCoreBlockEntity;
 import com.sorrowmist.useless.content.recipe.AdvancedAlloyFurnaceRecipe;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -66,7 +66,7 @@ public final class OmniversalBigIntegerTarget implements AlloyFurnaceBigIntegerT
     }
 
     @Override
-    public @NotNull Set<ResourceLocation> acceptedPatternKinds() {
+    public @NotNull Set<Identifier> acceptedPatternKinds() {
         return AlloyFurnaceBigIntegerApi.acceptedPatternKinds();
     }
 

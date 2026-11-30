@@ -1,5 +1,7 @@
 package com.sorrowmist.useless.client;
 
+import com.sorrowmist.useless.client.gui.KeyModifiers;
+
 import net.minecraft.client.gui.screens.Screen;
 
 /**
@@ -16,6 +18,6 @@ public final class StaffLinkClientHooks {
 
     /** 按住 Ctrl：批量绑定 / 批量编辑。 */
     public static boolean isBatchModifierDown() {
-        return Screen.hasControlDown();
+        return KeyModifiers.hasControlDown();
     }
 }

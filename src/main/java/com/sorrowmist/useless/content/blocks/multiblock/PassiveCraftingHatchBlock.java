@@ -14,6 +14,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
@@ -40,7 +41,7 @@ public final class PassiveCraftingHatchBlock extends DirectionalMultiblockPartBl
     @SuppressWarnings("unchecked")
     public @Nullable <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
-        return level.isClientSide ? null : (tickerLevel, pos, blockState, blockEntity) -> {
+        return level.isClientSide() ? null : (tickerLevel, pos, blockState, blockEntity) -> {
             if (blockEntity instanceof PassiveCraftingHatchBlockEntity hatch) {
                 hatch.serverTickStandalone();
             }
@@ -48,16 +49,15 @@ public final class PassiveCraftingHatchBlock extends DirectionalMultiblockPartBl
     }
 
     @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos,
-                            BlockState newState, boolean movedByPiston) {
-        if (!state.is(newState.getBlock())
-                && level.getBlockEntity(pos) instanceof PassiveCraftingHatchBlockEntity hatch) {
-            if (!level.isClientSide) {
+    protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos,
+                                               boolean movedByPiston) {
+        if (level.getBlockEntity(pos) instanceof PassiveCraftingHatchBlockEntity hatch) {
+            if (!level.isClientSide()) {
                 hatch.prepareForRemoval();
                 hatch.releaseExternalInventory();
             }
         }
-        super.onRemove(state, level, pos, newState, movedByPiston);
+        super.affectNeighborsAfterRemoval(state, level, pos, movedByPiston);
     }
 
     @Override
@@ -97,7 +97,7 @@ public final class PassiveCraftingHatchBlock extends DirectionalMultiblockPartBl
     public void setPlacedBy(Level level, BlockPos pos, BlockState state,
                             @Nullable LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
-        if (!level.isClientSide
+        if (!level.isClientSide()
                 && level.getBlockEntity(pos) instanceof PassiveCraftingHatchBlockEntity hatch) {
             ExternalInventoryReference reference = stack.get(UComponents.EXTERNAL_INVENTORY_REFERENCE.get());
             PassiveHatchSettings settings = stack.get(UComponents.PASSIVE_HATCH_SETTINGS.get());
@@ -116,9 +116,9 @@ public final class PassiveCraftingHatchBlock extends DirectionalMultiblockPartBl
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
                                                Player player, BlockHitResult hitResult) {
-        if (!level.isClientSide && level.getBlockEntity(pos) instanceof MenuProvider provider) {
+        if (!level.isClientSide() && level.getBlockEntity(pos) instanceof MenuProvider provider) {
             player.openMenu(provider, buffer -> buffer.writeBlockPos(pos));
         }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return (level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER);
     }
 }

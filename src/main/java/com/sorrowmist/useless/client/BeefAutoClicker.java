@@ -107,7 +107,7 @@ public final class BeefAutoClicker {
                     if (!mc.level.getWorldBorder().isWithinBounds(entity.blockPosition())) {
                         return false;
                     }
-                    InteractionResult result = mc.gameMode.interact(player, entity, hand);
+                    InteractionResult result = mc.gameMode.interact(player, entity, entityHit, hand);
                     if (result.consumesAction()) {
                         player.swing(hand);
                         return true;

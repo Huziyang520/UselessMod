@@ -8,7 +8,7 @@ import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import io.github.lounode.ae2cs.common.init.AECSRecipeTypes;
 import io.github.lounode.ae2cs.common.recipe.crystal_pulverizer.CrystalPulverizerRecipe;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -36,8 +36,8 @@ public class CrystalPulverizerRecipeAdapter implements IRecipeAdapter<CrystalPul
     @Nullable
     public ItemStack getMoldItem() {
         return new ItemStack(
-                BuiltInRegistries.ITEM.get(
-                        ResourceLocation.fromNamespaceAndPath("ae2cs", "crystal_pulverizer")));
+                BuiltInRegistries.ITEM.getValue(
+                        Identifier.fromNamespaceAndPath("ae2cs", "crystal_pulverizer")));
     }
 
     @Override
@@ -47,7 +47,7 @@ public class CrystalPulverizerRecipeAdapter implements IRecipeAdapter<CrystalPul
         if (holder == null) return result;
 
         CrystalPulverizerRecipe recipe = holder.value();
-        ResourceLocation originalId = holder.id();
+        Identifier originalId = holder.id();
 
         ItemStack output = recipe.result();
         if (output.isEmpty()) return result;
@@ -67,7 +67,7 @@ public class CrystalPulverizerRecipeAdapter implements IRecipeAdapter<CrystalPul
                 countedIngredients, List.of(),
                 List.of(output.copy()), List.of(),
                 AdapterUtils.ae2csEnergyCost(recipe.energyCost()), 100,
-                Ingredient.EMPTY, 0,
+                Ingredient.of(), 0,
                 CircuitEtcherRecipeAdapter.makeMold("crystal_pulverizer"),
                 AlloyFurnaceMode.NORMAL
         );
@@ -90,10 +90,10 @@ public class CrystalPulverizerRecipeAdapter implements IRecipeAdapter<CrystalPul
         if (level == null) return List.of();
         if (!CircuitEtcherRecipeAdapter.checkMold(mold, "crystal_pulverizer")) return List.of();
 
-        RecipeManager recipeManager = level.getRecipeManager();
+        RecipeManager recipeManager = (RecipeManager) level.recipeAccess();
         List<RecipeHolder<CrystalPulverizerRecipe>> matches = new ArrayList<>();
         for (RecipeHolder<CrystalPulverizerRecipe> holder : (List<RecipeHolder<CrystalPulverizerRecipe>>) (List<?>)
-                recipeManager.getAllRecipesFor(AECSRecipeTypes.CRYSTAL_PULVERIZER.get())) {
+                recipeManager.recipeMap().byType(AECSRecipeTypes.CRYSTAL_PULVERIZER.get())) {
             CrystalPulverizerRecipe recipe = holder.value();
             if (recipe.result().isEmpty()) continue;
 

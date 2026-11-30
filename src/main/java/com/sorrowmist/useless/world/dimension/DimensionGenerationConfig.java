@@ -19,7 +19,7 @@ import com.sorrowmist.useless.core.config.ConfigManager;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
@@ -32,29 +32,29 @@ import java.util.Objects;
 
 /** Settings used by all three Useless Dimension chunk generators. */
 public record DimensionGenerationConfig(
-        ResourceLocation borderBlockId,
-        ResourceLocation fillBlockId,
-        ResourceLocation centerBlockId,
+        Identifier borderBlockId,
+        Identifier fillBlockId,
+        Identifier centerBlockId,
         int platformLayers,
         int platformStartY,
         boolean generateBedrock,
         boolean bedrockAtBottom,
         Features features) {
 
-    public static final ResourceLocation DEFAULT_BORDER_BLOCK =
-            ResourceLocation.fromNamespaceAndPath("useless_mod", "aqua_glow_plastic");
-    public static final ResourceLocation DEFAULT_FILL_BLOCK =
-            ResourceLocation.fromNamespaceAndPath("useless_mod", "white_glow_plastic");
-    public static final ResourceLocation DEFAULT_CENTER_BLOCK =
-            ResourceLocation.fromNamespaceAndPath("useless_mod", "light_gray_glow_plastic");
-    public static final ResourceLocation DEFAULT_BOUNDARY_BLOCK_A =
-            ResourceLocation.fromNamespaceAndPath("useless_mod", "black_glow_plastic");
-    public static final ResourceLocation DEFAULT_BOUNDARY_BLOCK_B =
-            ResourceLocation.fromNamespaceAndPath("useless_mod", "yellow_glow_plastic");
-    public static final ResourceLocation DEFAULT_ROAD_SURFACE_BLOCK =
-            ResourceLocation.fromNamespaceAndPath("useless_mod", "black_plastic_ctm");
-    public static final ResourceLocation DEFAULT_ROAD_MARKING_BLOCK =
-            ResourceLocation.fromNamespaceAndPath("useless_mod", "yellow_plastic_ctm");
+    public static final Identifier DEFAULT_BORDER_BLOCK =
+            Identifier.fromNamespaceAndPath("useless_mod", "aqua_glow_plastic");
+    public static final Identifier DEFAULT_FILL_BLOCK =
+            Identifier.fromNamespaceAndPath("useless_mod", "white_glow_plastic");
+    public static final Identifier DEFAULT_CENTER_BLOCK =
+            Identifier.fromNamespaceAndPath("useless_mod", "light_gray_glow_plastic");
+    public static final Identifier DEFAULT_BOUNDARY_BLOCK_A =
+            Identifier.fromNamespaceAndPath("useless_mod", "black_glow_plastic");
+    public static final Identifier DEFAULT_BOUNDARY_BLOCK_B =
+            Identifier.fromNamespaceAndPath("useless_mod", "yellow_glow_plastic");
+    public static final Identifier DEFAULT_ROAD_SURFACE_BLOCK =
+            Identifier.fromNamespaceAndPath("useless_mod", "black_plastic_ctm");
+    public static final Identifier DEFAULT_ROAD_MARKING_BLOCK =
+            Identifier.fromNamespaceAndPath("useless_mod", "yellow_plastic_ctm");
 
     /** 平台模式：马路、多联。 */
     public enum Mode {
@@ -80,22 +80,22 @@ public record DimensionGenerationConfig(
 
     /** Additional surface feature settings. */
     public record Features(
-            ResourceLocation boundaryBlockAId,
-            ResourceLocation boundaryBlockBId,
+            Identifier boundaryBlockAId,
+            Identifier boundaryBlockBId,
             int boundaryIntervalX,
             int boundaryIntervalZ,
             int roadWidth,
             Mode mode,
-            ResourceLocation roadBlockAId,
-            ResourceLocation roadBlockBId,
-            ResourceLocation roadBlockCId,
+            Identifier roadBlockAId,
+            Identifier roadBlockBId,
+            Identifier roadBlockCId,
             boolean centerMarkerEnabled,
-            ResourceLocation centerMarkerBlockId) {
+            Identifier centerMarkerBlockId) {
 
         private static final Codec<Features> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-                ResourceLocation.CODEC.optionalFieldOf("boundary_block_a", DEFAULT_BOUNDARY_BLOCK_A)
+                Identifier.CODEC.optionalFieldOf("boundary_block_a", DEFAULT_BOUNDARY_BLOCK_A)
                         .forGetter(Features::boundaryBlockAId),
-                ResourceLocation.CODEC.optionalFieldOf("boundary_block_b", DEFAULT_BOUNDARY_BLOCK_B)
+                Identifier.CODEC.optionalFieldOf("boundary_block_b", DEFAULT_BOUNDARY_BLOCK_B)
                         .forGetter(Features::boundaryBlockBId),
                 Codec.INT.optionalFieldOf("boundary_interval_x", 1)
                         .forGetter(Features::boundaryIntervalX),
@@ -105,15 +105,15 @@ public record DimensionGenerationConfig(
                         .forGetter(Features::roadWidth),
                 Codec.STRING.optionalFieldOf("mode", Mode.ROAD.name())
                         .forGetter(features -> features.mode().name()),
-                ResourceLocation.CODEC.optionalFieldOf("road_block_a", DEFAULT_ROAD_SURFACE_BLOCK)
+                Identifier.CODEC.optionalFieldOf("road_block_a", DEFAULT_ROAD_SURFACE_BLOCK)
                         .forGetter(Features::roadBlockAId),
-                ResourceLocation.CODEC.optionalFieldOf("road_block_b", DEFAULT_ROAD_MARKING_BLOCK)
+                Identifier.CODEC.optionalFieldOf("road_block_b", DEFAULT_ROAD_MARKING_BLOCK)
                         .forGetter(Features::roadBlockBId),
-                ResourceLocation.CODEC.optionalFieldOf("road_block_c", DEFAULT_ROAD_MARKING_BLOCK)
+                Identifier.CODEC.optionalFieldOf("road_block_c", DEFAULT_ROAD_MARKING_BLOCK)
                         .forGetter(Features::roadBlockCId),
                 Codec.BOOL.optionalFieldOf("center_marker_enabled", false)
                         .forGetter(Features::centerMarkerEnabled),
-                ResourceLocation.CODEC.optionalFieldOf("center_marker_block", DEFAULT_CENTER_BLOCK)
+                Identifier.CODEC.optionalFieldOf("center_marker_block", DEFAULT_CENTER_BLOCK)
                         .forGetter(Features::centerMarkerBlockId)
         ).apply(instance, (boundaryA, boundaryB, intervalX, intervalZ, roadWidth, mode,
                            roadA, roadB, roadC, centerEnabled, marker) ->
@@ -163,11 +163,11 @@ public record DimensionGenerationConfig(
     }
 
     public static final Codec<DimensionGenerationConfig> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            ResourceLocation.CODEC.optionalFieldOf("border_block", DEFAULT_BORDER_BLOCK)
+            Identifier.CODEC.optionalFieldOf("border_block", DEFAULT_BORDER_BLOCK)
                     .forGetter(DimensionGenerationConfig::borderBlockId),
-            ResourceLocation.CODEC.optionalFieldOf("fill_block", DEFAULT_FILL_BLOCK)
+            Identifier.CODEC.optionalFieldOf("fill_block", DEFAULT_FILL_BLOCK)
                     .forGetter(DimensionGenerationConfig::fillBlockId),
-            ResourceLocation.CODEC.optionalFieldOf("center_block", DEFAULT_CENTER_BLOCK)
+            Identifier.CODEC.optionalFieldOf("center_block", DEFAULT_CENTER_BLOCK)
                     .forGetter(DimensionGenerationConfig::centerBlockId),
             Codec.INT.optionalFieldOf("platform_layers", 69)
                     .forGetter(DimensionGenerationConfig::platformLayers),
@@ -182,8 +182,8 @@ public record DimensionGenerationConfig(
     ).apply(instance, DimensionGenerationConfig::new));
 
     /** Keeps callers that used the original seven-field record. */
-    public DimensionGenerationConfig(ResourceLocation borderBlockId, ResourceLocation fillBlockId,
-                                     ResourceLocation centerBlockId, int platformLayers,
+    public DimensionGenerationConfig(Identifier borderBlockId, Identifier fillBlockId,
+                                     Identifier centerBlockId, int platformLayers,
                                      int platformStartY, boolean generateBedrock,
                                      boolean bedrockAtBottom) {
         this(borderBlockId, fillBlockId, centerBlockId, platformLayers, platformStartY,
@@ -208,11 +208,11 @@ public record DimensionGenerationConfig(
                 false,
                 Features.defaults());
     }
-    public ResourceLocation boundaryBlockAId() {
+    public Identifier boundaryBlockAId() {
         return features.boundaryBlockAId();
     }
 
-    public ResourceLocation boundaryBlockBId() {
+    public Identifier boundaryBlockBId() {
         return features.boundaryBlockBId();
     }
 
@@ -232,15 +232,15 @@ public record DimensionGenerationConfig(
         return features.mode();
     }
 
-    public ResourceLocation roadBlockAId() {
+    public Identifier roadBlockAId() {
         return features.roadBlockAId();
     }
 
-    public ResourceLocation roadBlockBId() {
+    public Identifier roadBlockBId() {
         return features.roadBlockBId();
     }
 
-    public ResourceLocation roadBlockCId() {
+    public Identifier roadBlockCId() {
         return features.roadBlockCId();
     }
 
@@ -248,7 +248,7 @@ public record DimensionGenerationConfig(
         return features.centerMarkerEnabled();
     }
 
-    public ResourceLocation centerMarkerBlockId() {
+    public Identifier centerMarkerBlockId() {
         return features.centerMarkerBlockId();
     }
 
@@ -321,13 +321,13 @@ public record DimensionGenerationConfig(
         return centerMarkerEnabled() && boundaryIntervalX() > 0 && boundaryIntervalZ() > 0;
     }
 
-    public static boolean isValidBlockId(ResourceLocation id) {
+    public static boolean isValidBlockId(Identifier id) {
         if (id == null) return false;
-        Block block = BuiltInRegistries.BLOCK.get(id);
+        Block block = BuiltInRegistries.BLOCK.getValue(id);
         return block != Blocks.AIR && block.asItem() != Items.AIR;
     }
 
-    public static boolean isAllowedBlockId(ResourceLocation id) {
+    public static boolean isAllowedBlockId(Identifier id) {
         return isValidBlockId(id) && ConfigManager.isUselessDimensionFloorBlockAllowed(id);
     }
 
@@ -392,48 +392,48 @@ public record DimensionGenerationConfig(
     }
 
     public void write(FriendlyByteBuf buffer) {
-        buffer.writeResourceLocation(borderBlockId);
-        buffer.writeResourceLocation(fillBlockId);
-        buffer.writeResourceLocation(centerBlockId);
+        buffer.writeIdentifier(borderBlockId);
+        buffer.writeIdentifier(fillBlockId);
+        buffer.writeIdentifier(centerBlockId);
         buffer.writeVarInt(platformLayers);
         buffer.writeInt(platformStartY);
         buffer.writeBoolean(generateBedrock);
         buffer.writeBoolean(bedrockAtBottom);
 
-        buffer.writeResourceLocation(boundaryBlockAId());
-        buffer.writeResourceLocation(boundaryBlockBId());
+        buffer.writeIdentifier(boundaryBlockAId());
+        buffer.writeIdentifier(boundaryBlockBId());
         buffer.writeVarInt(boundaryIntervalX());
         buffer.writeVarInt(boundaryIntervalZ());
         buffer.writeVarInt(roadWidth());
         buffer.writeVarInt(mode().ordinal());
-        buffer.writeResourceLocation(roadBlockAId());
-        buffer.writeResourceLocation(roadBlockBId());
-        buffer.writeResourceLocation(roadBlockCId());
+        buffer.writeIdentifier(roadBlockAId());
+        buffer.writeIdentifier(roadBlockBId());
+        buffer.writeIdentifier(roadBlockCId());
         buffer.writeBoolean(centerMarkerEnabled());
-        buffer.writeResourceLocation(centerMarkerBlockId());
+        buffer.writeIdentifier(centerMarkerBlockId());
     }
 
     public static DimensionGenerationConfig read(FriendlyByteBuf buffer) {
-        ResourceLocation border = buffer.readResourceLocation();
-        ResourceLocation fill = buffer.readResourceLocation();
-        ResourceLocation center = buffer.readResourceLocation();
+        Identifier border = buffer.readIdentifier();
+        Identifier fill = buffer.readIdentifier();
+        Identifier center = buffer.readIdentifier();
         int platformLayers = buffer.readVarInt();
         int platformStartY = buffer.readInt();
         boolean generateBedrock = buffer.readBoolean();
         boolean bedrockAtBottom = buffer.readBoolean();
 
         Features features = new Features(
-                buffer.readResourceLocation(),
-                buffer.readResourceLocation(),
+                buffer.readIdentifier(),
+                buffer.readIdentifier(),
                 buffer.readVarInt(),
                 buffer.readVarInt(),
                 buffer.readVarInt(),
                 Mode.fromOrdinal(buffer.readVarInt()),
-                buffer.readResourceLocation(),
-                buffer.readResourceLocation(),
-                buffer.readResourceLocation(),
+                buffer.readIdentifier(),
+                buffer.readIdentifier(),
+                buffer.readIdentifier(),
                 buffer.readBoolean(),
-                buffer.readResourceLocation());
+                buffer.readIdentifier());
         return new DimensionGenerationConfig(border, fill, center, platformLayers, platformStartY,
                 generateBedrock, bedrockAtBottom, features);
     }
@@ -467,32 +467,32 @@ public record DimensionGenerationConfig(
         DimensionGenerationConfig defaults = defaults();
         Features features = Features.defaults();
         if (tag.contains("features")) {
-            CompoundTag featureTag = tag.getCompound("features");
+            CompoundTag featureTag = tag.getCompoundOrEmpty("features");
             features = new Features(
                     readId(featureTag, "boundary_block_a", features.boundaryBlockAId()),
                     readId(featureTag, "boundary_block_b", features.boundaryBlockBId()),
                     featureTag.contains("boundary_interval_x")
-                            ? featureTag.getInt("boundary_interval_x") : features.boundaryIntervalX(),
+                            ? featureTag.getIntOr("boundary_interval_x", 0) : features.boundaryIntervalX(),
                     featureTag.contains("boundary_interval_z")
-                            ? featureTag.getInt("boundary_interval_z") : features.boundaryIntervalZ(),
-                    featureTag.contains("road_width") ? featureTag.getInt("road_width") : features.roadWidth(),
+                            ? featureTag.getIntOr("boundary_interval_z", 0) : features.boundaryIntervalZ(),
+                    featureTag.contains("road_width") ? featureTag.getIntOr("road_width", 0) : features.roadWidth(),
                     Mode.byName(featureTag.contains("mode")
-                            ? featureTag.getString("mode") : features.mode().name()),
+                            ? featureTag.getStringOr("mode", "") : features.mode().name()),
                     readId(featureTag, "road_block_a", features.roadBlockAId()),
                     readId(featureTag, "road_block_b", features.roadBlockBId()),
                     readId(featureTag, "road_block_c", features.roadBlockCId()),
                     featureTag.contains("center_marker_enabled")
-                            && featureTag.getBoolean("center_marker_enabled"),
+                            && featureTag.getBooleanOr("center_marker_enabled", false),
                     readId(featureTag, "center_marker_block", features.centerMarkerBlockId()));
         }
         return new DimensionGenerationConfig(
                 readId(tag, "border_block", defaults.borderBlockId),
                 readId(tag, "fill_block", defaults.fillBlockId),
                 readId(tag, "center_block", defaults.centerBlockId),
-                tag.contains("platform_layers") ? tag.getInt("platform_layers") : defaults.platformLayers,
-                tag.contains("platform_start_y") ? tag.getInt("platform_start_y") : defaults.platformStartY,
-                tag.contains("generate_bedrock") ? tag.getBoolean("generate_bedrock") : defaults.generateBedrock,
-                tag.contains("bedrock_at_bottom") ? tag.getBoolean("bedrock_at_bottom") : defaults.bedrockAtBottom,
+                tag.contains("platform_layers") ? tag.getIntOr("platform_layers", 0) : defaults.platformLayers,
+                tag.contains("platform_start_y") ? tag.getIntOr("platform_start_y", 0) : defaults.platformStartY,
+                tag.contains("generate_bedrock") ? tag.getBooleanOr("generate_bedrock", false) : defaults.generateBedrock,
+                tag.contains("bedrock_at_bottom") ? tag.getBooleanOr("bedrock_at_bottom", false) : defaults.bedrockAtBottom,
                 features).normalized();
     }
 
@@ -614,8 +614,8 @@ public record DimensionGenerationConfig(
         return value.getAsBoolean();
     }
 
-    private static ResourceLocation readPresetId(JsonObject root, String key) throws PresetException {
-        ResourceLocation id = ResourceLocation.tryParse(readPresetString(root, key));
+    private static Identifier readPresetId(JsonObject root, String key) throws PresetException {
+        Identifier id = Identifier.tryParse(readPresetString(root, key));
         if (id == null) {
             throw new PresetException(PresetError.INVALID_STRUCTURE);
         }
@@ -644,23 +644,23 @@ public record DimensionGenerationConfig(
         }
     }
 
-    public static ResourceLocation blockId(ItemStack stack) {
+    public static Identifier blockId(ItemStack stack) {
         if (!(stack.getItem() instanceof BlockItem blockItem)) return null;
         return BuiltInRegistries.BLOCK.getKey(blockItem.getBlock());
     }
 
-    private static ResourceLocation readId(CompoundTag tag, String key, ResourceLocation fallback) {
-        ResourceLocation value = ResourceLocation.tryParse(tag.getString(key));
+    private static Identifier readId(CompoundTag tag, String key, Identifier fallback) {
+        Identifier value = Identifier.tryParse(tag.getStringOr(key, ""));
         return value == null ? fallback : value;
     }
 
-    private static Block resolveBlock(ResourceLocation id, Block fallback) {
-        Block block = BuiltInRegistries.BLOCK.get(id);
+    private static Block resolveBlock(Identifier id, Block fallback) {
+        Block block = BuiltInRegistries.BLOCK.getValue(id);
         return block == Blocks.AIR ? fallback : block;
     }
 
-    private static ItemStack blockItem(ResourceLocation id) {
-        Block block = BuiltInRegistries.BLOCK.get(id);
+    private static ItemStack blockItem(Identifier id) {
+        Block block = BuiltInRegistries.BLOCK.getValue(id);
         if (block == Blocks.AIR || block.asItem() == Items.AIR) return ItemStack.EMPTY;
         return new ItemStack(block.asItem());
     }

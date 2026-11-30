@@ -25,7 +25,7 @@ import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.ItemIngredientAllocator;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -180,8 +180,8 @@ public final class SoulBindingRecipeAdapter implements IRecipeAdapter<SoulBindin
         }
 
         List<RecipeHolder<SoulBindingRecipe>> result = new ArrayList<>();
-        RecipeManager manager = level.getRecipeManager();
-        for (RecipeHolder<SoulBindingRecipe> holder : manager.getAllRecipesFor(
+        RecipeManager manager = (RecipeManager) level.recipeAccess();
+        for (RecipeHolder<SoulBindingRecipe> holder : manager.recipeMap().byType(
                 EIORecipes.SOUL_BINDING.type().get())) {
             SoulBindingRecipe source = holder.value();
             List<CountedIngredient> inputs = baseInputs(soulVialIngredient(), source.input());
@@ -276,7 +276,7 @@ public final class SoulBindingRecipeAdapter implements IRecipeAdapter<SoulBindin
     private static Ingredient vialIngredient(@Nullable Iterable<ItemStack> vials) {
         List<ItemStack> distinct = distinctFilledVials(vials);
         if (distinct.isEmpty()) {
-            return Ingredient.EMPTY;
+            return Ingredient.of();
         }
         if (distinct.size() == 1) {
             return exact(distinct.getFirst());
@@ -397,7 +397,7 @@ public final class SoulBindingRecipeAdapter implements IRecipeAdapter<SoulBindin
             return Optional.empty();
         }
         return findDynamicPatternProfileLong(
-                level.getRecipeManager().getAllRecipesFor(EIORecipes.SOUL_BINDING.type().get()),
+                ((RecipeManager) level.recipeAccess()).recipeMap().byType(EIORecipes.SOUL_BINDING.type().get()),
                 level, pattern);
     }
 
@@ -477,18 +477,18 @@ public final class SoulBindingRecipeAdapter implements IRecipeAdapter<SoulBindin
     private static AdvancedAlloyFurnaceRecipe createRecipe(
             RecipeHolder<SoulBindingRecipe> holder, SoulBindingRecipe source,
             List<CountedIngredient> inputs, List<ItemStack> outputs,
-            ResourceLocation id) {
+            Identifier id) {
         return createRecipe(holder, source, inputs, outputs, List.of(), id);
     }
 
     private static AdvancedAlloyFurnaceRecipe createRecipe(
             RecipeHolder<SoulBindingRecipe> holder, SoulBindingRecipe source,
             List<CountedIngredient> inputs, List<ItemStack> outputs, List<FluidStack> outputFluids,
-            ResourceLocation id) {
+            Identifier id) {
         FluidStack xp = EnderIOAdapterUtils.experienceFluid(source.experience());
         return new AdvancedAlloyFurnaceRecipe(
                 id, inputs, xp == null ? List.of() : List.of(xp), outputs, outputFluids,
-                source.energy(), AdapterUtils.DEFAULT_PROCESS_TIME, Ingredient.EMPTY, 0,
+                source.energy(), AdapterUtils.DEFAULT_PROCESS_TIME, Ingredient.of(), 0,
                 AdapterUtils.toMoldIngredient(new ItemStack(EIOBlocks.SOUL_BINDER.get())), AlloyFurnaceMode.NORMAL);
     }
 
@@ -716,32 +716,32 @@ public final class SoulBindingRecipeAdapter implements IRecipeAdapter<SoulBindin
         return result;
     }
 
-    private static ResourceLocation variantId(
-            ResourceLocation source, ItemStack vial, @Nullable ItemStack target) {
+    private static Identifier variantId(
+            Identifier source, ItemStack vial, @Nullable ItemStack target) {
         StringBuilder suffix = new StringBuilder("_converted_soul_");
         appendFingerprint(suffix, vial);
         if (target != null) {
             suffix.append("_target_");
             appendFingerprint(suffix, target);
         }
-        return ResourceLocation.fromNamespaceAndPath(
+        return Identifier.fromNamespaceAndPath(
                 source.getNamespace(), source.getPath() + suffix);
     }
 
-    private static ResourceLocation staticVariantId(
-            ResourceLocation source) {
-        return ResourceLocation.fromNamespaceAndPath(
+    private static Identifier staticVariantId(
+            Identifier source) {
+        return Identifier.fromNamespaceAndPath(
                 source.getNamespace(), source.getPath() + "_converted_soul_static");
     }
 
     private static void appendFingerprint(StringBuilder result, ItemStack stack) {
-        ResourceLocation item = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        Identifier item = BuiltInRegistries.ITEM.getKey(stack.getItem());
         result.append(item == null ? "unknown" : item.getNamespace() + "_" + item.getPath().replace('/', '_'))
                 .append('_').append(componentFingerprint(stack));
     }
 
     private static String componentFingerprint(ItemStack stack) {
-        ResourceLocation item = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        Identifier item = BuiltInRegistries.ITEM.getKey(stack.getItem());
         String value = (item == null ? "unknown" : item.toString()) + "|" + stack.getComponents();
         try {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")

@@ -1,0 +1,12 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "useless_mod:item/black_glow_plastic_ctm",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": -12566464
+      }
+    ]
+  }
+}

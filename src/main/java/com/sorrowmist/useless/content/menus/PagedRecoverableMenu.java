@@ -91,7 +91,7 @@ public class PagedRecoverableMenu extends AbstractContainerMenu {
         this.inventory = inventory;
         this.blockPos = blockPos.immutable();
         this.player = playerInventory.player;
-        this.clientSide = player.level().isClientSide;
+        this.clientSide = player.level().isClientSide();
         this.pageMemory = pageMemory;
         int rememberedPage = pageMemory == null || clientSide
                 ? 0

@@ -48,6 +48,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import com.sorrowmist.useless.utils.NbtValueIo;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
@@ -140,7 +143,7 @@ public final class MultiblockAlloyFurnaceCoreBlockEntity extends BlockEntity imp
     }
 
     public void serverTick() {
-        if (unloading || isRemoved() || level == null || level.isClientSide) return;
+        if (unloading || isRemoved() || level == null || level.isClientSide()) return;
         if (structureDirty || ++validationTimer >= SAFETY_REVALIDATION_TICKS) {
             validationTimer = 0;
             validateStructure();
@@ -259,7 +262,7 @@ public final class MultiblockAlloyFurnaceCoreBlockEntity extends BlockEntity imp
                 }
             }
         }
-        PacketDistributor.sendToPlayersTrackingChunk(serverLevel, new ChunkPos(worldPosition),
+        PacketDistributor.sendToPlayersTrackingChunk(serverLevel, ChunkPos.containing(worldPosition),
                 new AlloyFurnaceErrorHighlightPacket(worldPosition, lowestError));
     }
 
@@ -330,7 +333,7 @@ public final class MultiblockAlloyFurnaceCoreBlockEntity extends BlockEntity imp
     }
 
     public void updatePatterns() {
-        if (unloading || isRemoved() || level == null || level.isClientSide) return;
+        if (unloading || isRemoved() || level == null || level.isClientSide()) return;
         aeManager.updatePatterns();
         MePatternAssemblyBlockEntity assembly = getAssembly();
         if (assembly != null) assembly.requestProviderRefresh();
@@ -388,7 +391,7 @@ public final class MultiblockAlloyFurnaceCoreBlockEntity extends BlockEntity imp
     }
 
     private void setCoilsActive(boolean active) {
-        if (level == null || level.isClientSide) return;
+        if (level == null || level.isClientSide()) return;
         Direction facing = getBlockState().getValue(MultiblockAlloyFurnaceCoreBlock.FACING);
         for (OmniversalAlloyFurnaceStructure.Entry entry
                 : OmniversalAlloyFurnaceStructure.entries()) {
@@ -830,23 +833,24 @@ public final class MultiblockAlloyFurnaceCoreBlockEntity extends BlockEntity imp
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        energy.deserializeNBT(tag.getCompound("Energy"));
-        formed = tag.getBoolean("Formed");
-        coilTier = tag.getInt("CoilTier");
-        structureGeneration = tag.getLong("StructureGeneration");
-        patternAssemblyPos = tag.contains("PatternAssembly")
-                ? BlockPos.of(tag.getLong("PatternAssembly")) : null;
-        moldHubPos = tag.contains("MoldHub") ? BlockPos.of(tag.getLong("MoldHub")) : null;
-        passiveHatchPos = tag.contains("PassiveHatch")
-                ? BlockPos.of(tag.getLong("PassiveHatch")) : null;
-        redstoneControlMode = RedstoneControlMode.byIndex(tag.getInt("RedstoneControlMode"));
-        automaticEnergyLimit = tag.contains("AutomaticEnergyLimit", Tag.TAG_ANY_NUMERIC)
-                ? Math.max(0L, tag.getLong("AutomaticEnergyLimit"))
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        energy.deserializeNBT(NbtValueIo.toTag(input.childOrEmpty("Energy")));
+        formed = input.getBooleanOr("Formed", false);
+        coilTier = input.getIntOr("CoilTier", 0);
+        structureGeneration = input.getLongOr("StructureGeneration", 0L);
+        patternAssemblyPos = input.keySet().contains("PatternAssembly")
+                ? BlockPos.of(input.getLongOr("PatternAssembly", 0L)) : null;
+        moldHubPos = input.keySet().contains("MoldHub")
+                ? BlockPos.of(input.getLongOr("MoldHub", 0L)) : null;
+        passiveHatchPos = input.keySet().contains("PassiveHatch")
+                ? BlockPos.of(input.getLongOr("PassiveHatch", 0L)) : null;
+        redstoneControlMode = RedstoneControlMode.byIndex(input.getIntOr("RedstoneControlMode", 0));
+        automaticEnergyLimit = input.keySet().contains("AutomaticEnergyLimit")
+                ? Math.max(0L, input.getLongOr("AutomaticEnergyLimit", 0L))
                 : Long.MAX_VALUE;
-        aeManager.setPatternPriority(tag.getInt("PatternPriority"));
-        aeManager.readTasksTag(tag);
+        aeManager.setPatternPriority(input.getIntOr("PatternPriority", 0));
+        aeManager.readTasksTag(NbtValueIo.toTag(input));
         structureDirty = true;
         deferredTasksLoaded = false;
     }
@@ -864,22 +868,22 @@ public final class MultiblockAlloyFurnaceCoreBlockEntity extends BlockEntity imp
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putInt("DataVersion", 1);
-        tag.put("Energy", energy.serializeNBT());
-        tag.putBoolean("Formed", formed);
-        tag.putInt("CoilTier", coilTier);
-        tag.putLong("StructureGeneration", structureGeneration);
-        if (patternAssemblyPos != null) tag.putLong("PatternAssembly", patternAssemblyPos.asLong());
-        if (moldHubPos != null) tag.putLong("MoldHub", moldHubPos.asLong());
-        if (passiveHatchPos != null) tag.putLong("PassiveHatch", passiveHatchPos.asLong());
-        tag.putInt("RedstoneControlMode", redstoneControlMode.ordinal());
-        tag.putLong("AutomaticEnergyLimit", automaticEnergyLimit);
-        tag.putInt("PatternPriority", aeManager.getPatternPriority());
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        output.putInt("DataVersion", 1);
+        NbtValueIo.writeAll(output.child("Energy"), energy.serializeNBT());
+        output.putBoolean("Formed", formed);
+        output.putInt("CoilTier", coilTier);
+        output.putLong("StructureGeneration", structureGeneration);
+        if (patternAssemblyPos != null) output.putLong("PatternAssembly", patternAssemblyPos.asLong());
+        if (moldHubPos != null) output.putLong("MoldHub", moldHubPos.asLong());
+        if (passiveHatchPos != null) output.putLong("PassiveHatch", passiveHatchPos.asLong());
+        output.putInt("RedstoneControlMode", redstoneControlMode.ordinal());
+        output.putLong("AutomaticEnergyLimit", automaticEnergyLimit);
+        output.putInt("PatternPriority", aeManager.getPatternPriority());
         CompoundTag tasks = new CompoundTag();
-        aeManager.saveTasks(tasks, registries);
-        tag.put("AeTasks", tasks);
+        aeManager.saveTasks(tasks, level == null ? null : level.registryAccess());
+        output.store("AeTasks", CompoundTag.CODEC, tasks);
     }
 
     @Override

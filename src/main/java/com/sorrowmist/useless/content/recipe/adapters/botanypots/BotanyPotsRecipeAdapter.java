@@ -20,7 +20,7 @@ import net.darkhax.botanypots.common.impl.data.itemdrops.SimpleDropProvider;
 import net.darkhax.botanypots.common.impl.data.recipe.crop.BasicCrop;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -49,6 +49,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import net.minecraft.world.item.crafting.RecipeManager;
 
 /**
  * 把植物盆（Botany Pots）的作物生长配方转换为合金炉配方。
@@ -92,7 +93,7 @@ public final class BotanyPotsRecipeAdapter implements IRecipeAdapter<BotanyPotsC
      * 按线程缓存后，每张表在单次构建中至多解析一次。缓存在每次构建入口清空，
      * 因此数据重载后不会读到陈旧内容。</p>
      */
-    private static final ThreadLocal<Map<ResourceLocation, JsonObject>> LOOT_TABLE_CACHE =
+    private static final ThreadLocal<Map<Identifier, JsonObject>> LOOT_TABLE_CACHE =
             ThreadLocal.withInitial(HashMap::new);
 
     @Override
@@ -122,7 +123,7 @@ public final class BotanyPotsRecipeAdapter implements IRecipeAdapter<BotanyPotsC
 
         List<RecipeHolder<Crop>> crops;
         try {
-            crops = level.getRecipeManager().getAllRecipesFor(Crop.TYPE.get());
+            crops = ((RecipeManager) level.recipeAccess()).recipeMap().byType(Crop.TYPE.get());
         }
         catch (RuntimeException exception) {
             // 植物盆未安装或配方类型未注册时静默跳过，不影响其余来源的转换。
@@ -217,7 +218,7 @@ public final class BotanyPotsRecipeAdapter implements IRecipeAdapter<BotanyPotsC
                 List.of(),
                 energy,
                 AdapterUtils.safeInt(growTime),
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 molds,
                 AlloyFurnaceMode.NORMAL);
@@ -263,7 +264,7 @@ public final class BotanyPotsRecipeAdapter implements IRecipeAdapter<BotanyPotsC
                 }
             }
         }
-        Ingredient built = stacks.isEmpty() ? Ingredient.EMPTY : Ingredient.of(stacks.stream());
+        Ingredient built = stacks.isEmpty() ? Ingredient.of() : Ingredient.of(stacks.stream());
         potMoldCache = built;
         return built;
     }
@@ -324,7 +325,7 @@ public final class BotanyPotsRecipeAdapter implements IRecipeAdapter<BotanyPotsC
             @Nullable ResourceManager resourceManager,
             List<ExpectedOutputScaler.WeightedItemOutput> outputs) {
         List<ExpectedOutputScaler.WeightedItemOutput> resolved = new ArrayList<>();
-        ResourceLocation tableId = provider.getTableId();
+        Identifier tableId = provider.getTableId();
         if (tableId != null) {
             JsonObject table = readLootTable(resourceManager, tableId);
             if (table != null) {
@@ -477,7 +478,7 @@ public final class BotanyPotsRecipeAdapter implements IRecipeAdapter<BotanyPotsC
         String type = stringValue(entry.get("type"));
 
         if ("minecraft:item".equals(type)) {
-            Item item = registeredItem(ResourceLocation.tryParse(stringValue(entry.get("name"))));
+            Item item = registeredItem(Identifier.tryParse(stringValue(entry.get("name"))));
             if (item != null && item != Items.AIR) {
                 candidates.add(new EntryDrop(item.getDefaultInstance(),
                         countRange[0], countRange[1], conditionChance, weight));
@@ -486,7 +487,7 @@ public final class BotanyPotsRecipeAdapter implements IRecipeAdapter<BotanyPotsC
         }
 
         if ("minecraft:tag".equals(type)) {
-            ResourceLocation tagId = ResourceLocation.tryParse(stringValue(entry.get("name")));
+            Identifier tagId = Identifier.tryParse(stringValue(entry.get("name")));
             if (tagId == null) {
                 return;
             }
@@ -504,7 +505,7 @@ public final class BotanyPotsRecipeAdapter implements IRecipeAdapter<BotanyPotsC
         }
 
         if ("minecraft:loot_table".equals(type)) {
-            ResourceLocation nestedId = ResourceLocation.tryParse(nestedTableId(entry));
+            Identifier nestedId = Identifier.tryParse(nestedTableId(entry));
             if (nestedId == null) {
                 return;
             }
@@ -774,12 +775,12 @@ public final class BotanyPotsRecipeAdapter implements IRecipeAdapter<BotanyPotsC
      */
     @Nullable
     private static JsonObject readLootTable(
-            @Nullable ResourceManager resourceManager, @Nullable ResourceLocation tableId) {
+            @Nullable ResourceManager resourceManager, @Nullable Identifier tableId) {
         if (tableId == null) {
             return null;
         }
 
-        Map<ResourceLocation, JsonObject> cache = LOOT_TABLE_CACHE.get();
+        Map<Identifier, JsonObject> cache = LOOT_TABLE_CACHE.get();
         if (cache.containsKey(tableId)) {
             return cache.get(tableId);
         }
@@ -807,7 +808,7 @@ public final class BotanyPotsRecipeAdapter implements IRecipeAdapter<BotanyPotsC
      * @return 战利品表 JSON，读取失败时返回 {@code null}
      */
     @Nullable
-    private static JsonObject readLootTableFromClassLoader(ResourceLocation tableId) {
+    private static JsonObject readLootTableFromClassLoader(Identifier tableId) {
         String resourcePath = "data/" + tableId.getNamespace()
                 + "/loot_table/" + tableId.getPath() + ".json";
         ClassLoader classLoader = BotanyPotsRecipeAdapter.class.getClassLoader();
@@ -839,7 +840,7 @@ public final class BotanyPotsRecipeAdapter implements IRecipeAdapter<BotanyPotsC
      * @return 战利品表 JSON，模组文件不可用时返回 {@code null}
      */
     @Nullable
-    private static JsonObject readLootTableFromModFile(ResourceLocation tableId) {
+    private static JsonObject readLootTableFromModFile(Identifier tableId) {
         try {
             IModFileInfo modFileInfo = ModList.get().getModFileById(tableId.getNamespace());
             if (modFileInfo == null) {
@@ -869,12 +870,12 @@ public final class BotanyPotsRecipeAdapter implements IRecipeAdapter<BotanyPotsC
      */
     @Nullable
     private static JsonObject readLootTableFromResourceManager(
-            @Nullable ResourceManager resourceManager, ResourceLocation tableId) {
+            @Nullable ResourceManager resourceManager, Identifier tableId) {
         if (resourceManager == null) {
             return null;
         }
 
-        ResourceLocation resourceId = ResourceLocation.fromNamespaceAndPath(
+        Identifier resourceId = Identifier.fromNamespaceAndPath(
                 tableId.getNamespace(), "loot_table/" + tableId.getPath() + ".json");
         Optional<Resource> resource = resourceManager.getResource(resourceId);
         if (resource.isEmpty()) {
@@ -921,7 +922,7 @@ public final class BotanyPotsRecipeAdapter implements IRecipeAdapter<BotanyPotsC
     }
 
     @Nullable
-    private static Item registeredItem(@Nullable ResourceLocation id) {
+    private static Item registeredItem(@Nullable Identifier id) {
         return id == null ? null : BuiltInRegistries.ITEM.getOptional(id).orElse(null);
     }
 

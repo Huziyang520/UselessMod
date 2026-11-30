@@ -10,7 +10,7 @@ import com.sorrowmist.useless.content.recipe.AdvancedAlloyFurnaceRecipe;
 import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -47,8 +47,8 @@ public class LightningSimulationRecipeAdapter implements IRecipeAdapter<Lightnin
     @Nullable
     public ItemStack getMoldItem() {
         return new ItemStack(
-                BuiltInRegistries.ITEM.get(
-                        ResourceLocation.fromNamespaceAndPath("ae2lt", "lightning_simulation_room")));
+                BuiltInRegistries.ITEM.getValue(
+                        Identifier.fromNamespaceAndPath("ae2lt", "lightning_simulation_room")));
     }
 
     @Override
@@ -58,7 +58,7 @@ public class LightningSimulationRecipeAdapter implements IRecipeAdapter<Lightnin
         if (holder == null) return result;
 
         LightningSimulationRecipe recipe = holder.value();
-        ResourceLocation originalId = holder.id();
+        Identifier originalId = holder.id();
 
         List<LightningSimulationIngredient> inputs = recipe.inputs();
         ItemStack output = recipe.getResultStack();
@@ -81,8 +81,8 @@ public class LightningSimulationRecipeAdapter implements IRecipeAdapter<Lightnin
         int processTime = BASE_PROCESS_TIME + inputs.size() * 20;
 
         Ingredient moldIngredient = Ingredient.of(new ItemStack(
-                BuiltInRegistries.ITEM.get(
-                        ResourceLocation.fromNamespaceAndPath("ae2lt", "lightning_simulation_room")
+                BuiltInRegistries.ITEM.getValue(
+                        Identifier.fromNamespaceAndPath("ae2lt", "lightning_simulation_room")
                 )
         ));
 
@@ -96,7 +96,7 @@ public class LightningSimulationRecipeAdapter implements IRecipeAdapter<Lightnin
                 List.of(),
                 2000,
                 processTime,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 moldIngredient,
                 AlloyFurnaceMode.NORMAL
@@ -113,13 +113,13 @@ public class LightningSimulationRecipeAdapter implements IRecipeAdapter<Lightnin
         if (level == null || mergedInputs.isEmpty()) return List.of();
 
         if (mold != null && !mold.isEmpty()) {
-            ResourceLocation moldId = BuiltInRegistries.ITEM.getKey(mold.getItem());
+            Identifier moldId = BuiltInRegistries.ITEM.getKey(mold.getItem());
             if (!"ae2lt".equals(moldId.getNamespace()) || !"lightning_simulation_room".equals(moldId.getPath())) return List.of();
         }
 
-        RecipeManager recipeManager = level.getRecipeManager();
+        RecipeManager recipeManager = (RecipeManager) level.recipeAccess();
         List<RecipeHolder<LightningSimulationRecipe>> matches = new ArrayList<>();
-        for (RecipeHolder<LightningSimulationRecipe> holder : recipeManager.getAllRecipesFor(ModRecipeTypes.LIGHTNING_SIMULATION_TYPE.get())) {
+        for (RecipeHolder<LightningSimulationRecipe> holder : recipeManager.recipeMap().byType(ModRecipeTypes.LIGHTNING_SIMULATION_TYPE.get())) {
             LightningSimulationRecipe recipe = holder.value();
             List<LightningSimulationIngredient> recipeInputs = recipe.inputs();
             ItemStack output = recipe.getResultStack();

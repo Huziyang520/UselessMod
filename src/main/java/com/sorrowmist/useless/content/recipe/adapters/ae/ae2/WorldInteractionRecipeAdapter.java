@@ -21,6 +21,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.world.item.crafting.RecipeManager;
 
 /** Converts AE2 and addon in-world transform recipes using the corresponding environment mold. */
 public final class WorldInteractionRecipeAdapter implements IRecipeAdapter<TransformRecipe> {
@@ -52,9 +53,9 @@ public final class WorldInteractionRecipeAdapter implements IRecipeAdapter<Trans
         }
 
         TransformRecipe source = holder.value();
-        ItemStack mold = moldFor(source.getCircumstance());
-        ItemStack output = source.getResultItem();
-        List<CountedIngredient> inputs = AdapterUtils.mergeIngredients(source.getIngredients());
+        ItemStack mold = moldFor(source.circumstance());
+        ItemStack output = source.createResult();
+        List<CountedIngredient> inputs = AdapterUtils.mergeIngredients(source.placementInfo().ingredients());
         if (mold.isEmpty() || output == null || output.isEmpty() || inputs.isEmpty()) {
             return List.of();
         }
@@ -69,7 +70,7 @@ public final class WorldInteractionRecipeAdapter implements IRecipeAdapter<Trans
                 List.of(),
                 AdapterUtils.DEFAULT_ENERGY,
                 AdapterUtils.DEFAULT_PROCESS_TIME,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 List.of(AdapterUtils.toMoldIngredient(mold)),
                 AlloyFurnaceMode.NORMAL
@@ -87,10 +88,10 @@ public final class WorldInteractionRecipeAdapter implements IRecipeAdapter<Trans
         }
 
         List<RecipeHolder<TransformRecipe>> matches = new ArrayList<>();
-        for (RecipeHolder<TransformRecipe> holder : level.getRecipeManager().getAllRecipesFor(
+        for (RecipeHolder<TransformRecipe> holder : ((RecipeManager) level.recipeAccess()).recipeMap().byType(
                 AERecipeTypes.TRANSFORM)) {
             TransformRecipe source = holder.value();
-            ItemStack requiredMold = moldFor(source.getCircumstance());
+            ItemStack requiredMold = moldFor(source.circumstance());
             if (requiredMold.isEmpty() || !mold.is(requiredMold.getItem())) {
                 continue;
             }
@@ -109,7 +110,7 @@ public final class WorldInteractionRecipeAdapter implements IRecipeAdapter<Trans
         if (recipe == null) {
             return requirements;
         }
-        for (Ingredient ingredient : recipe.getIngredients()) {
+        for (Ingredient ingredient : recipe.placementInfo().ingredients()) {
             if (!AdapterUtils.isIngredientEmpty(ingredient)) {
                 AdapterUtils.mergeIngredient(requirements, ingredient, 1L);
             }

@@ -10,7 +10,7 @@ import com.sorrowmist.useless.content.recipe.AdvancedAlloyFurnaceRecipe;
 import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -38,8 +38,8 @@ public class FirmamentConversionRecipeAdapter implements IRecipeAdapter<Firmamen
     @Nullable
     public ItemStack getMoldItem() {
         return new ItemStack(
-                BuiltInRegistries.ITEM.get(
-                        ResourceLocation.fromNamespaceAndPath("ae2lt", "firmament_conversion_core")));
+                BuiltInRegistries.ITEM.getValue(
+                        Identifier.fromNamespaceAndPath("ae2lt", "firmament_conversion_core")));
     }
 
     @Override
@@ -49,7 +49,7 @@ public class FirmamentConversionRecipeAdapter implements IRecipeAdapter<Firmamen
         if (holder == null) return result;
 
         FirmamentConversionRecipe recipe = holder.value();
-        ResourceLocation originalId = holder.id();
+        Identifier originalId = holder.id();
         List<FirmamentConversionIngredient> inputs = recipe.inputs();
         List<ItemStack> outputs = recipe.getResultStacks();
 
@@ -68,8 +68,8 @@ public class FirmamentConversionRecipeAdapter implements IRecipeAdapter<Firmamen
         }
 
         Ingredient moldIngredient = Ingredient.of(new ItemStack(
-                BuiltInRegistries.ITEM.get(
-                        ResourceLocation.fromNamespaceAndPath("ae2lt", "firmament_conversion_core")
+                BuiltInRegistries.ITEM.getValue(
+                        Identifier.fromNamespaceAndPath("ae2lt", "firmament_conversion_core")
                 )
         ));
 
@@ -83,7 +83,7 @@ public class FirmamentConversionRecipeAdapter implements IRecipeAdapter<Firmamen
                 List.of(),
                 Math.max(1, recipe.processTime() * ENERGY_PER_TICK),
                 recipe.processTime(),
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 moldIngredient,
                 AlloyFurnaceMode.NORMAL
@@ -100,12 +100,12 @@ public class FirmamentConversionRecipeAdapter implements IRecipeAdapter<Firmamen
         if (level == null || mergedInputs.isEmpty()) return List.of();
 
         if (mold != null && !mold.isEmpty()) {
-            ResourceLocation moldId = BuiltInRegistries.ITEM.getKey(mold.getItem());
+            Identifier moldId = BuiltInRegistries.ITEM.getKey(mold.getItem());
             if (!"ae2lt".equals(moldId.getNamespace()) || !"firmament_conversion_core".equals(moldId.getPath())) return List.of();
         }
 
-        RecipeManager recipeManager = level.getRecipeManager();
-        List<RecipeHolder<FirmamentConversionRecipe>> recipes = new ArrayList<>(recipeManager.getAllRecipesFor(ModRecipeTypes.FIRMAMENT_CONVERSION_TYPE.get()));
+        RecipeManager recipeManager = (RecipeManager) level.recipeAccess();
+        List<RecipeHolder<FirmamentConversionRecipe>> recipes = new ArrayList<>(recipeManager.recipeMap().byType(ModRecipeTypes.FIRMAMENT_CONVERSION_TYPE.get()));
         recipes.sort(Comparator
                 .<RecipeHolder<FirmamentConversionRecipe>>comparingInt(holder -> holder.value().priority()).reversed()
                 .thenComparing(holder -> holder.value().inputs().size(), Comparator.reverseOrder())

@@ -18,7 +18,7 @@ import com.stal111.forbidden_arcanus.core.registry.FARegistries;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -56,7 +56,7 @@ public final class HephaestusForgeRecipeAdapter implements IRecipeAdapter<Forbid
         Registry<Ritual> registry = level.registryAccess().registryOrThrow(FARegistries.RITUAL);
         List<RecipeHolder<ForbiddenArcanusSyntheticRecipe>> result = new ArrayList<>();
         for (Holder<Ritual> holder : registry.holders().toList()) {
-            ResourceLocation sourceId = holder.unwrapKey().map(key -> key.location()).orElse(null);
+            Identifier sourceId = holder.unwrapKey().map(key -> key.identifier()).orElse(null);
             if (sourceId == null) {
                 continue;
             }
@@ -95,7 +95,7 @@ public final class HephaestusForgeRecipeAdapter implements IRecipeAdapter<Forbid
         return matches;
     }
 
-    static List<AdvancedAlloyFurnaceRecipe> convertRitual(ResourceLocation sourceId, Ritual ritual) {
+    static List<AdvancedAlloyFurnaceRecipe> convertRitual(Identifier sourceId, Ritual ritual) {
         if (sourceId == null || ritual == null) {
             return List.of();
         }
@@ -124,7 +124,7 @@ public final class HephaestusForgeRecipeAdapter implements IRecipeAdapter<Forbid
             return List.of();
         }
         for (RitualInput input : ritual.inputs()) {
-            if (input == null || input.ingredient() == null || input.ingredient().isEmpty() || input.amount() <= 0) {
+            if (input == null || input.ingredient() == null || input.ingredient().fluids().isEmpty() || input.amount() <= 0) {
                 warn(sourceId, "has an invalid pedestal input");
                 return List.of();
             }
@@ -164,7 +164,7 @@ public final class HephaestusForgeRecipeAdapter implements IRecipeAdapter<Forbid
             inputs.add(new CountedIngredient(Ingredient.of(main.copyWithCount(1)), 1L));
             inputs.addAll(ritualInputs);
 
-            ResourceLocation id = variantId(sourceId, main, index);
+            Identifier id = variantId(sourceId, main, index);
             result.add(new AdvancedAlloyFurnaceRecipe(
                     id,
                     List.copyOf(inputs),
@@ -173,7 +173,7 @@ public final class HephaestusForgeRecipeAdapter implements IRecipeAdapter<Forbid
                     List.of(),
                     energy,
                     Math.max(1, ritual.duration()),
-                    Ingredient.EMPTY,
+                    Ingredient.of(),
                     0,
                     AdapterUtils.toMoldIngredient(new ItemStack(ModBlocks.HEPHAESTUS_FORGE_TIER_1.get())),
                     AlloyFurnaceMode.NORMAL));
@@ -181,7 +181,7 @@ public final class HephaestusForgeRecipeAdapter implements IRecipeAdapter<Forbid
         return List.copyOf(result);
     }
 
-    private static long energyFor(ResourceLocation sourceId, Ritual ritual) {
+    private static long energyFor(Identifier sourceId, Ritual ritual) {
         try {
             RitualRequirements requirements = ritual.requirements();
             EssencesDefinition essences = requirements == null ? null : requirements.essences();
@@ -205,7 +205,7 @@ public final class HephaestusForgeRecipeAdapter implements IRecipeAdapter<Forbid
     private static Map<Ingredient, Long> requirements(List<CountedIngredient> inputs) {
         Map<Ingredient, Long> result = new LinkedHashMap<>();
         for (CountedIngredient input : inputs) {
-            if (input == null || input.ingredient() == null || input.ingredient().isEmpty() || input.count() <= 0) {
+            if (input == null || input.ingredient() == null || input.ingredient().fluids().isEmpty() || input.count() <= 0) {
                 continue;
             }
             AdapterUtils.mergeIngredient(result, input.ingredient(), input.count());
@@ -215,7 +215,7 @@ public final class HephaestusForgeRecipeAdapter implements IRecipeAdapter<Forbid
 
     private static List<ItemStack> concreteRepresentations(Ingredient ingredient) {
         List<ItemStack> result = new ArrayList<>();
-        for (ItemStack stack : ingredient.getItems()) {
+        for (ItemStack stack : AdapterUtils.itemStacks(ingredient)) {
             if (stack.isEmpty()) {
                 continue;
             }
@@ -227,10 +227,10 @@ public final class HephaestusForgeRecipeAdapter implements IRecipeAdapter<Forbid
         return result;
     }
 
-    private static ResourceLocation variantId(ResourceLocation sourceId, ItemStack main, int index) {
-        ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(main.getItem());
+    private static Identifier variantId(Identifier sourceId, ItemStack main, int index) {
+        Identifier itemId = BuiltInRegistries.ITEM.getKey(main.getItem());
         String itemSuffix = itemId == null ? "unknown" : itemId.getNamespace() + "_" + itemId.getPath();
-        return ResourceLocation.fromNamespaceAndPath(
+        return Identifier.fromNamespaceAndPath(
                 sourceId.getNamespace(),
                 sourceId.getPath() + "_main_" + itemSuffix.replace('/', '_') + "_" + index);
     }
@@ -246,7 +246,7 @@ public final class HephaestusForgeRecipeAdapter implements IRecipeAdapter<Forbid
         return left > Long.MAX_VALUE / right ? Long.MAX_VALUE : left * right;
     }
 
-    private static void warn(ResourceLocation sourceId, String reason) {
+    private static void warn(Identifier sourceId, String reason) {
         LOGGER.warn("Skipping Forbidden Arcanus Hephaestus Forge ritual {}: {}", sourceId, reason);
     }
 }

@@ -9,7 +9,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -31,7 +31,7 @@ import java.util.UUID;
 public record StaffLinkBindPacket(BlockPos pos, boolean batch) implements CustomPacketPayload {
 
     public static final Type<StaffLinkBindPacket> TYPE = new Type<>(
-            ResourceLocation.fromNamespaceAndPath(UselessMod.MODID, "staff_link_bind"));
+            Identifier.fromNamespaceAndPath(UselessMod.MODID, "staff_link_bind"));
     public static final StreamCodec<RegistryFriendlyByteBuf, StaffLinkBindPacket> STREAM_CODEC =
             StreamCodec.of(
                     (buffer, packet) -> {
@@ -62,7 +62,7 @@ public record StaffLinkBindPacket(BlockPos pos, boolean batch) implements Custom
             }
             // 网络挂在归属者（玩家或队伍）名下，不再挂在杖上；杖只是「拿着它才能操作」的凭据。
             // 先并一次队，免得刚组队时这里先新建一张空网络。
-            StaffLinkManager.mergePersonalIntoTeam(player.server, player);
+            StaffLinkManager.mergePersonalIntoTeam(player.level().getServer(), player);
             UUID ownerId = StaffLinkManager.ownerIdOf(player);
             if (packet.batch()) {
                 StaffLinkBinding.toggleBatch(level, player, ownerId, packet.pos());

@@ -6,9 +6,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.block.Block;
 
-import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * 紧凑方块的物品形态：额外挂一条说明，告诉玩家这个单方块等价于哪套满配多方块。
@@ -22,15 +23,15 @@ public class CompactBlockItem extends BlockItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        super.appendHoverText(stack, context, tooltip, flag);
+    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flag) {
+        super.appendHoverText(stack, context, display, tooltip, flag);
         String key = getDescriptionId().replaceFirst("^block\\.", "tooltip.");
-        tooltip.add(Component.translatable(key).withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable(key + ".sneak_use").withStyle(ChatFormatting.GRAY));
+        tooltip.accept(Component.translatable(key).withStyle(ChatFormatting.GRAY));
+        tooltip.accept(Component.translatable(key + ".sneak_use").withStyle(ChatFormatting.GRAY));
         if (getBlock() instanceof CompactL9Block) {
             var domain = CompactL9BlockEntity.readDroppedDomain(stack);
             if (domain != null) {
-                tooltip.add(Component.translatable("tooltip.useless_mod.compact.l9.domain", domain.toString())
+                tooltip.accept(Component.translatable("tooltip.useless_mod.compact.l9.domain", domain.toString())
                         .withStyle(ChatFormatting.AQUA));
             }
         }

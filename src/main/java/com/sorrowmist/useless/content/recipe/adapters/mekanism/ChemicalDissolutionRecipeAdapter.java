@@ -11,7 +11,7 @@ import mekanism.api.recipes.MekanismRecipeTypes;
 import mekanism.api.recipes.ingredients.ChemicalStackIngredient;
 import mekanism.api.recipes.ingredients.ItemStackIngredient;
 import mekanism.common.registries.MekanismBlocks;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -59,7 +59,7 @@ public final class ChemicalDissolutionRecipeAdapter implements IRecipeAdapter<Ch
             for (ChemicalStack output : original.getOutputDefinition()) {
                 GenericStack outputKey = MekanismChemicalRecipeSupport.key(output);
                 if (outputKey == null) continue;
-                ResourceLocation chemicalId = chemical.getChemicalHolder().getKey().location();
+                Identifier chemicalId = chemical.getChemicalHolder().getKey().identifier();
                 result.add(MekanismChemicalRecipeSupport.recipe(
                         MekanismChemicalRecipeSupport.variantId(holder.id(), "dissolution_"
                                 + chemicalId.getNamespace() + "_" + chemicalId.getPath()),
@@ -77,9 +77,9 @@ public final class ChemicalDissolutionRecipeAdapter implements IRecipeAdapter<Ch
             Level level, Map<Ingredient, Long> mergedInputs, Map<FluidStack, Long> mergedFluids,
             Map<AEKey, Long> mergedKeys, @Nullable ItemStack mold) {
         if (level == null || mergedInputs.isEmpty() || mergedKeys.isEmpty() || !matchesMold(mold)) return List.of();
-        RecipeManager manager = level.getRecipeManager();
+        RecipeManager manager = (RecipeManager) level.recipeAccess();
         List<RecipeHolder<ChemicalDissolutionRecipe>> result = new ArrayList<>();
-        for (RecipeHolder<ChemicalDissolutionRecipe> holder : manager.getAllRecipesFor(
+        for (RecipeHolder<ChemicalDissolutionRecipe> holder : manager.recipeMap().byType(
                 MekanismRecipeTypes.TYPE_DISSOLUTION.value())) {
             ChemicalDissolutionRecipe recipe = holder.value();
             if (!MekanismChemicalRecipeSupport.matchesItem(mergedInputs, recipe.getItemInput())) continue;

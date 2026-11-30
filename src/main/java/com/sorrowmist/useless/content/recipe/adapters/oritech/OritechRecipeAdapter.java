@@ -6,7 +6,7 @@ import com.sorrowmist.useless.content.recipe.AdvancedAlloyFurnaceRecipe;
 import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.FluidIngredientAllocator;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -99,11 +99,11 @@ public final class OritechRecipeAdapter implements IRecipeAdapter<OritechRecipe>
 
         Map<Ingredient, Long> safeInputs = mergedInputs == null ? Map.of() : mergedInputs;
         Map<FluidStack, Long> safeFluids = mergedFluids == null ? Map.of() : mergedFluids;
-        RecipeManager manager = level.getRecipeManager();
+        RecipeManager manager = (RecipeManager) level.recipeAccess();
         List<RecipeHolder<OritechRecipe>> matches = new ArrayList<>();
 
         for (OritechRecipeType type : recipeTypesForMold(mold)) {
-            for (RecipeHolder<OritechRecipe> holder : manager.getAllRecipesFor(type)) {
+            for (RecipeHolder<OritechRecipe> holder : manager.recipeMap().byType(type)) {
                 OritechRecipe source = holder.value();
                 if (source == null || source.getOriType() != type) {
                     continue;
@@ -161,7 +161,7 @@ public final class OritechRecipeAdapter implements IRecipeAdapter<OritechRecipe>
                 List.of(),
                 AdapterUtils.DEFAULT_ENERGY,
                 source.getTime(),
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 AdapterUtils.toMoldIngredient(new ItemStack(mold)),
                 AlloyFurnaceMode.NORMAL
@@ -246,9 +246,9 @@ public final class OritechRecipeAdapter implements IRecipeAdapter<OritechRecipe>
         return types;
     }
 
-    private static ResourceLocation variantId(
-            ResourceLocation original, String suffix) {
-        return ResourceLocation.fromNamespaceAndPath(
+    private static Identifier variantId(
+            Identifier original, String suffix) {
+        return Identifier.fromNamespaceAndPath(
                 original.getNamespace(), original.getPath() + "_" + suffix);
     }
 }

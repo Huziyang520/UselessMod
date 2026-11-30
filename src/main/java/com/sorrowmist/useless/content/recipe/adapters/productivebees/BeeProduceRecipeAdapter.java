@@ -84,7 +84,7 @@ public final class BeeProduceRecipeAdapter implements IRecipeAdapter<AdvancedBee
                 List.of(),
                 energy.getAsInt(),
                 processTime.getAsInt(),
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 ComponentIngredient.of(spawnEgg),
                 AlloyFurnaceMode.NORMAL
@@ -100,9 +100,9 @@ public final class BeeProduceRecipeAdapter implements IRecipeAdapter<AdvancedBee
             return List.of();
         }
 
-        RecipeManager recipeManager = level.getRecipeManager();
+        RecipeManager recipeManager = (RecipeManager) level.recipeAccess();
         List<RecipeHolder<AdvancedBeehiveRecipe>> matches = new ArrayList<>();
-        for (RecipeHolder<AdvancedBeehiveRecipe> holder : recipeManager.getAllRecipesFor(
+        for (RecipeHolder<AdvancedBeehiveRecipe> holder : recipeManager.recipeMap().byType(
                 ModRecipeTypes.ADVANCED_BEEHIVE_TYPE.get())) {
             AdvancedBeehiveRecipe source = holder.value();
             BeeIngredient bee = source.ingredient.get();

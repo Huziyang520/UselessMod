@@ -6,7 +6,7 @@ import com.sorrowmist.useless.init.ModBlockEntities;
 import mekanism.api.heat.IHeatHandler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.neoforged.neoforge.capabilities.BlockCapability;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
@@ -15,7 +15,7 @@ import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
  * 温度调节器方块的 Mekanism 热兼容。
  *
  * <p><b>只引用纯 API（{@code mekanism.api.heat.IHeatHandler}），不碰任何 Mekanism internal 类。</b>
- * 能力对象自己声明：{@code mekanism:heat_handler} 这个 ResourceLocation 与 Mek 自己的
+ * 能力对象自己声明：{@code mekanism:heat_handler} 这个 Identifier 与 Mek 自己的
  * {@code Capabilities.HEAT} 相同，{@code BlockCapability.createSided} 对同一 RL 返回同一个对象
  * （气动工艺的 {@code MekanismIntegration} 就是这么做的），所以不必引用 {@code common} 包。</p>
  *
@@ -31,7 +31,7 @@ public final class ThermostatHeatCompat {
 
     /** 与 Mek {@code Capabilities.HEAT} 同 RL ⇒ 同一个能力对象。 */
     private static final BlockCapability<IHeatHandler, Direction> HEAT = BlockCapability.createSided(
-            ResourceLocation.fromNamespaceAndPath("mekanism", "heat_handler"), IHeatHandler.class);
+            Identifier.fromNamespaceAndPath("mekanism", "heat_handler"), IHeatHandler.class);
 
     private static final String CACHE_KEY = "mekanism";
 

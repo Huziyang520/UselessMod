@@ -7,9 +7,7 @@ import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.LongSizedFluidIngredient;
 import com.sorrowmist.useless.content.recipe.RecipeSourceIds;
-import com.sorrowmist.useless.content.recipe.adapters.delight.DelightRecipeAdapterUtils;
-import com.sorrowmist.useless.content.recipe.adapters.delight.DelightSyntheticRecipe;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -23,13 +21,13 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.world.item.crafting.RecipeManager;
 
 /** Converts Lite Youkai's Homecoming kettle recipes. */
-public final class KettleRecipeAdapter implements IRecipeAdapter<DelightSyntheticRecipe> {
     private static final String SOURCE_CLASS =
             "dev.xkmc.youkaishomecoming.content.pot.kettle.KettleRecipe";
-    private static final ResourceLocation KETTLE_ID =
-            ResourceLocation.fromNamespaceAndPath("youkaisfeasts", "kettle");
+    private static final Identifier KETTLE_ID =
+            Identifier.fromNamespaceAndPath("youkaisfeasts", "kettle");
     private static final long WATER_AMOUNT = 1_000L;
 
     @Override
@@ -38,19 +36,16 @@ public final class KettleRecipeAdapter implements IRecipeAdapter<DelightSyntheti
     }
 
     @Override
-    public Class<DelightSyntheticRecipe> getRecipeClass() {
         return DelightSyntheticRecipe.class;
     }
 
     @Override
     public ItemStack getMoldItem() {
-        Item item = DelightRecipeAdapterUtils.registeredItem(KETTLE_ID);
         return item == null ? ItemStack.EMPTY : item.getDefaultInstance();
     }
 
     @Override
     public List<AdvancedAlloyFurnaceRecipe> convertAll(
-            RecipeHolder<DelightSyntheticRecipe> holder, Level level) {
         if (holder == null || holder.value() == null
                 || holder.value().convertedRecipe() == null) {
             return List.of();
@@ -59,37 +54,31 @@ public final class KettleRecipeAdapter implements IRecipeAdapter<DelightSyntheti
     }
 
     @Override
-    public List<RecipeHolder<DelightSyntheticRecipe>> getGeneratedRecipes(Level level) {
         if (level == null) {
             return List.of();
         }
 
-        List<RecipeHolder<DelightSyntheticRecipe>> generated = new ArrayList<>();
-        for (RecipeHolder<?> holder : level.getRecipeManager().getRecipes()) {
+        for (RecipeHolder<?> holder : (RecipeManager) level.recipeAccess().getRecipes()) {
             if (holder.value() == null || !SOURCE_CLASS.equals(holder.value().getClass().getName())) {
                 continue;
             }
             AdvancedAlloyFurnaceRecipe converted = convertSource(holder.id(), holder.value());
             if (converted != null) {
-                generated.add(new RecipeHolder<>(converted.id(), new DelightSyntheticRecipe(converted)));
             }
         }
         return List.copyOf(generated);
     }
 
     @Override
-    public List<RecipeHolder<DelightSyntheticRecipe>> findMatchingRecipes(
             Level level, Map<Ingredient, Long> mergedInputs,
             Map<FluidStack, Long> mergedFluids, @Nullable ItemStack mold) {
         if (level == null || !matchesMold(mold)) {
             return List.of();
         }
 
-        List<RecipeHolder<DelightSyntheticRecipe>> matches = new ArrayList<>();
         for (RecipeHolder<DelightSyntheticRecipe> holder : getGeneratedRecipes(level)) {
             AdvancedAlloyFurnaceRecipe recipe = holder.value().convertedRecipe();
             if (recipe != null
-                    && DelightRecipeAdapterUtils.matchesItems(recipe.inputs(), mergedInputs, List.of())
                     && DelightRecipeAdapterUtils.matchesFluids(recipe.inputFluids(), mergedFluids)
                     && (!recipe.inputs().isEmpty() || !recipe.inputFluids().isEmpty())) {
                 matches.add(holder);
@@ -99,12 +88,10 @@ public final class KettleRecipeAdapter implements IRecipeAdapter<DelightSyntheti
     }
 
     @Nullable
-    private static AdvancedAlloyFurnaceRecipe convertSource(ResourceLocation sourceId,
+    private static AdvancedAlloyFurnaceRecipe convertSource(Identifier sourceId,
                                                               Object source) {
         @SuppressWarnings("unchecked")
-        List<Ingredient> ingredients = DelightRecipeAdapterUtils.fieldValue(
                 source, "input", List.class);
-        FluidStack result = DelightRecipeAdapterUtils.fieldValue(
                 source, "result", FluidStack.class);
         List<CountedIngredient> inputs = AdapterUtils.mergeIngredients(ingredients);
         if (result == null || result.isEmpty() || result.getAmount() <= 0) {
@@ -127,9 +114,8 @@ public final class KettleRecipeAdapter implements IRecipeAdapter<DelightSyntheti
                 outputFluids,
                 List.of(),
                 AdapterUtils.DEFAULT_ENERGY,
-                Math.max(1, DelightRecipeAdapterUtils.intField(
                         source, "time", AdapterUtils.DEFAULT_PROCESS_TIME)),
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 List.of(AdapterUtils.toMoldIngredient(moldStack())),
                 AlloyFurnaceMode.NORMAL
@@ -138,7 +124,6 @@ public final class KettleRecipeAdapter implements IRecipeAdapter<DelightSyntheti
 
     @Nullable
     private static ItemStack moldStack() {
-        Item item = DelightRecipeAdapterUtils.registeredItem(KETTLE_ID);
         return item == null ? null : item.getDefaultInstance();
     }
 }

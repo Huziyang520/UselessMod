@@ -5,12 +5,12 @@ import com.sorrowmist.useless.content.menus.DimensionConfigMenu;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
-public record DimensionConfigGhostSlotPacket(int containerId, int slot, ResourceLocation blockId)
+public record DimensionConfigGhostSlotPacket(int containerId, int slot, Identifier blockId)
         implements CustomPacketPayload {
     public static final Type<DimensionConfigGhostSlotPacket> TYPE = new Type<>(
             UselessMod.id("dimension_config_ghost_slot"));
@@ -18,9 +18,9 @@ public record DimensionConfigGhostSlotPacket(int containerId, int slot, Resource
             StreamCodec.of((buffer, packet) -> {
                 buffer.writeVarInt(packet.containerId);
                 buffer.writeVarInt(packet.slot);
-                buffer.writeResourceLocation(packet.blockId);
+                buffer.writeIdentifier(packet.blockId);
             }, buffer -> new DimensionConfigGhostSlotPacket(
-                    buffer.readVarInt(), buffer.readVarInt(), buffer.readResourceLocation()));
+                    buffer.readVarInt(), buffer.readVarInt(), buffer.readIdentifier()));
 
     public static void handle(DimensionConfigGhostSlotPacket packet, IPayloadContext context) {
         context.enqueueWork(() -> {

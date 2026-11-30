@@ -175,7 +175,7 @@ public final class StaffLinkManager {
 
         if (moved > 0) {
             UselessMod.LOGGER.info("无线物流：把 {} 名下的 {} 张网络并入队伍 {}",
-                    player.getGameProfile().getName(), moved, ownerId);
+                    player.getScoreboardName(), moved, ownerId);
         }
     }
 

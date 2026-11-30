@@ -90,9 +90,9 @@ public final class CombinerRecipeAdapter implements IRecipeAdapter<CombinerRecip
             return List.of();
         }
 
-        RecipeManager recipeManager = level.getRecipeManager();
+        RecipeManager recipeManager = (RecipeManager) level.recipeAccess();
         List<RecipeHolder<CombinerRecipe>> matches = new ArrayList<>();
-        for (RecipeHolder<CombinerRecipe> holder : recipeManager.getAllRecipesFor(
+        for (RecipeHolder<CombinerRecipe> holder : recipeManager.recipeMap().byType(
                 MekanismRecipeTypes.TYPE_COMBINING.value())) {
             CombinerRecipe recipe = holder.value();
             if (recipe == null || recipe.isIncomplete()) {

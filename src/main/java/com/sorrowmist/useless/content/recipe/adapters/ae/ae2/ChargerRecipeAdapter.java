@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.world.item.crafting.RecipeManager;
 
 /** Converts AE2 charger recipes into alloy-furnace recipes. */
 public final class ChargerRecipeAdapter implements IRecipeAdapter<ChargerRecipe> {
@@ -43,8 +44,8 @@ public final class ChargerRecipeAdapter implements IRecipeAdapter<ChargerRecipe>
         }
 
         ChargerRecipe source = holder.value();
-        Ingredient input = source.getIngredient();
-        ItemStack output = source.getResultItem();
+        Ingredient input = source.ingredient();
+        ItemStack output = source.result().create();
         if (AdapterUtils.isIngredientEmpty(input) || output == null || output.isEmpty()) {
             return List.of();
         }
@@ -59,7 +60,7 @@ public final class ChargerRecipeAdapter implements IRecipeAdapter<ChargerRecipe>
                 List.of(),
                 ENERGY,
                 PROCESS_TIME,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 AdapterUtils.toMoldIngredient(getMoldItem()),
                 AlloyFurnaceMode.NORMAL
@@ -77,11 +78,11 @@ public final class ChargerRecipeAdapter implements IRecipeAdapter<ChargerRecipe>
         }
 
         List<RecipeHolder<ChargerRecipe>> matches = new ArrayList<>();
-        for (RecipeHolder<ChargerRecipe> holder : level.getRecipeManager()
-                .getAllRecipesFor(AERecipeTypes.CHARGER)) {
+        for (RecipeHolder<ChargerRecipe> holder : ((RecipeManager) level.recipeAccess()).recipeMap()
+                .byType(AERecipeTypes.CHARGER)) {
             ChargerRecipe source = holder.value();
-            Ingredient input = source.getIngredient();
-            if (AdapterUtils.isIngredientEmpty(input) || source.getResultItem().isEmpty()) {
+            Ingredient input = source.ingredient();
+            if (AdapterUtils.isIngredientEmpty(input) || source.result().create().isEmpty()) {
                 continue;
             }
 

@@ -15,7 +15,7 @@ import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.storage.loot.providers.number.BinomialDistributionGenerator;
 import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
@@ -80,7 +80,7 @@ public final class ExDeorumRecipeAdapterUtils {
 
     /** 桶配方的模具字段，直接使用 Ex Deorum 的物品标签以保留标签语义。 */
     public static List<Ingredient> barrelMolds() {
-        return List.of(Ingredient.of(EItemTags.BARRELS));
+        return List.of(Ingredient.of(BuiltInRegistries.ITEM.getOrThrow(EItemTags.BARRELS)));
     }
 
     public static List<Ingredient> lavaCrucibleMolds() {
@@ -191,7 +191,7 @@ public final class ExDeorumRecipeAdapterUtils {
         for (Item item : items) {
             stacks.add(item.getDefaultInstance());
         }
-        return List.of(Ingredient.of(stacks.stream()));
+        return List.of(Ingredient.of(stacks.stream().map(ItemStack::getItem)));
     }
 
     private static Set<Item> lavaCrucibleItems() {
@@ -342,7 +342,7 @@ public final class ExDeorumRecipeAdapterUtils {
 
         ItemStack[] candidates;
         try {
-            candidates = mesh.getItems();
+            candidates = AdapterUtils.itemStacks(mesh);
         } catch (RuntimeException exception) {
             return List.of();
         }
@@ -375,7 +375,7 @@ public final class ExDeorumRecipeAdapterUtils {
             return "empty";
         }
 
-        ResourceLocation key = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        Identifier key = BuiltInRegistries.ITEM.getKey(stack.getItem());
         if (key == null) {
             return "unregistered";
         }
@@ -405,7 +405,7 @@ public final class ExDeorumRecipeAdapterUtils {
 
         ItemStack[] candidates;
         try {
-            candidates = ingredient.getItems();
+            candidates = AdapterUtils.itemStacks(ingredient);
         } catch (RuntimeException exception) {
             return "unavailable";
         }

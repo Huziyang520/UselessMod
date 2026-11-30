@@ -1,7 +1,7 @@
 package com.sorrowmist.useless.init;
 
 import com.sorrowmist.useless.UselessMod;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
@@ -13,7 +13,7 @@ public final class ModTags {
     public static final TagKey<Item> CATALYSTS = createItemTag("catalysts");
     public static final TagKey<Item> MOLDS = createItemTag("molds");
     public static final TagKey<Block> OMNIVERSAL_FURNACE_CASINGS =
-            BlockTags.create(ResourceLocation.fromNamespaceAndPath(UselessMod.MODID, "omniversal_furnace_casings"));
+            BlockTags.create(Identifier.fromNamespaceAndPath(UselessMod.MODID, "omniversal_furnace_casings"));
 
     /**
      * 例外清单：即便造化杖开启了「无视工具挖掘等级」，这些方块仍按等级判定。
@@ -47,11 +47,11 @@ public final class ModTags {
     public static final TagKey<Block> GLOW_PLASTIC_CTM = createBlockTag("glow_plastic_ctm");
 
     private static TagKey<Item> createItemTag(String path) {
-        return ItemTags.create(ResourceLocation.fromNamespaceAndPath(UselessMod.MODID, path));
+        return ItemTags.create(Identifier.fromNamespaceAndPath(UselessMod.MODID, path));
     }
 
     private static TagKey<Block> createBlockTag(String path) {
-        return BlockTags.create(ResourceLocation.fromNamespaceAndPath(UselessMod.MODID, path));
+        return BlockTags.create(Identifier.fromNamespaceAndPath(UselessMod.MODID, path));
     }
 
     private ModTags() {

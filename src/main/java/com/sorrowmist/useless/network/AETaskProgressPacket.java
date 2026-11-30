@@ -6,7 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
@@ -52,7 +52,7 @@ public record AETaskProgressPacket(BlockPos pos, List<AETaskProgressPacket.TaskP
     );
 
     public static final Type<AETaskProgressPacket> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(UselessMod.MODID, "ae_task_progress"));
+            new Type<>(Identifier.fromNamespaceAndPath(UselessMod.MODID, "ae_task_progress"));
 
     private void encode(FriendlyByteBuf buf) {
         buf.writeBlockPos(pos);
@@ -87,7 +87,7 @@ public record AETaskProgressPacket(BlockPos pos, List<AETaskProgressPacket.TaskP
 
     public static void handle(AETaskProgressPacket msg, IPayloadContext ctx) {
         // 客户端类型统一收敛到 ClientPacketHandlers，避免专用服务器加载类时解析到客户端类。
-        if (FMLEnvironment.dist != Dist.CLIENT) {
+        if (FMLEnvironment.getDist() != Dist.CLIENT) {
             return;
         }
         ctx.enqueueWork(() -> ClientPacketHandlers.handleAETaskProgress(msg));

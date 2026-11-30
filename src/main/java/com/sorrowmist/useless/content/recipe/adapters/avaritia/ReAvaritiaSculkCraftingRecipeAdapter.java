@@ -7,7 +7,7 @@ import com.sorrowmist.useless.content.recipe.AdvancedAlloyFurnaceRecipe;
 import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.RecipeSourceIds;
-import com.sorrowmist.useless.content.recipe.adapters.extendedcrafting.ExtendedCraftingAdapterUtils;
+import com.sorrowmist.useless.content.recipe.adapters.ExtendedCraftingAdapterUtils;
 import committee.nova.mods.avaritia.init.registry.ModBlocks;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingInput;
@@ -66,7 +66,7 @@ public final class ReAvaritiaSculkCraftingRecipeAdapter implements IRecipeAdapte
                 List.of(),
                 AdapterUtils.DEFAULT_ENERGY,
                 AdapterUtils.DEFAULT_PROCESS_TIME,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 AdapterUtils.toMoldIngredient(getMoldItem()),
                 AlloyFurnaceMode.NORMAL
@@ -85,8 +85,8 @@ public final class ReAvaritiaSculkCraftingRecipeAdapter implements IRecipeAdapte
         }
 
         List<RecipeHolder<CraftingRecipe>> matches = new ArrayList<>();
-        RecipeManager recipeManager = level.getRecipeManager();
-        for (RecipeHolder<CraftingRecipe> holder : recipeManager.getAllRecipesFor(RecipeType.CRAFTING)) {
+        RecipeManager recipeManager = (RecipeManager) level.recipeAccess();
+        for (RecipeHolder<CraftingRecipe> holder : recipeManager.recipeMap().byType(RecipeType.CRAFTING)) {
             if (!isSculkTableRecipe(holder.value())) {
                 continue;
             }
@@ -111,7 +111,7 @@ public final class ReAvaritiaSculkCraftingRecipeAdapter implements IRecipeAdapte
 
         List<Ingredient> ingredients;
         try {
-            ingredients = source.getIngredients();
+            ingredients = source.placementInfo().ingredients();
         } catch (RuntimeException exception) {
             return null;
         }

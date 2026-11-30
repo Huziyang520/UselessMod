@@ -3,15 +3,13 @@ package com.sorrowmist.useless.compat.occultism;
 import appeng.api.config.Actionable;
 import com.klikli_dev.modonomicon.api.ModonomiconAPI;
 import com.klikli_dev.modonomicon.api.multiblock.Multiblock;
-import com.klikli_dev.modonomicon.multiblock.matcher.AnyMatcher;
-import com.klikli_dev.modonomicon.multiblock.matcher.DisplayOnlyMatcher;
 import com.klikli_dev.occultism.common.item.tool.ChalkItem;
 import com.sorrowmist.useless.compat.AE2Compat;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -54,10 +52,10 @@ public final class RitualSatchelCompat {
      * @param facing       预览朝向
      */
     public static void placeFromAe(ServerLevel level, ServerPlayer player, ItemStack tool,
-                                   ResourceLocation multiblockId, BlockPos anchor, Rotation facing) {
+                                   Identifier multiblockId, BlockPos anchor, Rotation facing) {
         var multiblock = ModonomiconAPI.get().getMultiblock(multiblockId);
         if (multiblock == null) {
-            player.displayClientMessage(
+            player.sendSystemMessage(
                     Component.translatable("gui.useless_mod.ritual_satchel.unknown_multiblock")
                             .withStyle(ChatFormatting.YELLOW), true);
             return;
@@ -67,8 +65,7 @@ public final class RitualSatchelCompat {
         boolean placedAnything = false;
         for (var targetMatcher : simulation.getSecond()) {
             // 「任意方块」与「仅显示」两类占位不参与实际放置
-            var type = targetMatcher.getStateMatcher().getType();
-            if (type.equals(AnyMatcher.TYPE) || type.equals(DisplayOnlyMatcher.TYPE)) continue;
+            if (!targetMatcher.stateMatcher().countsTowardsTotalBlocks()) continue;
 
             if (placeForMatcher(level, player, tool, targetMatcher)) {
                 placedAnything = true;
@@ -76,7 +73,7 @@ public final class RitualSatchelCompat {
         }
 
         if (!placedAnything) {
-            player.displayClientMessage(
+            player.sendSystemMessage(
                     Component.translatable("gui.useless_mod.ritual_satchel.no_matching_item")
                             .withStyle(ChatFormatting.YELLOW), true);
         }
@@ -94,12 +91,12 @@ public final class RitualSatchelCompat {
      */
     private static boolean placeForMatcher(ServerLevel level, ServerPlayer player, ItemStack tool,
                                            Multiblock.SimulateResult targetMatcher) {
-        BlockPos worldPos = targetMatcher.getWorldPosition();
+        BlockPos worldPos = targetMatcher.worldPosition();
 
         // 目标格已是正确方块时直接跳过。
         // 缺少该判定时，重复右键会在目标格上方继续放置：目标格已有正确方块即不可替换，
         // BlockPlaceContext 会把放置点上移到相邻格。
-        if (targetMatcher.getStateMatcher().getStatePredicate()
+        if (targetMatcher.stateMatcher().getStatePredicate()
                 .test(level, worldPos, level.getBlockState(worldPos))) {
             return false;
         }
@@ -141,7 +138,7 @@ public final class RitualSatchelCompat {
         BlockState stateToPlace = resolveState(stack, placeContext);
         if (stateToPlace == null) return false;
 
-        if (!targetMatcher.getStateMatcher().getStatePredicate()
+        if (!targetMatcher.stateMatcher().getStatePredicate()
                 .test(level, worldPos, stateToPlace)) {
             return false;
         }

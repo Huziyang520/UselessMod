@@ -1,7 +1,7 @@
 plugins {
     id 'java-library'
     id 'maven-publish'
-    id 'net.neoforged.moddev' version '2.0.107'
+    id 'net.neoforged.moddev' version '2.0.149'
     id 'idea'
 }
 
@@ -18,6 +18,10 @@ version = mod_version
 group = mod_group_id
 
 repositories {
+    maven {
+        name = 'Aliyun'
+        url = 'https://maven.aliyun.com/repository/public'
+    }
     maven {
         name = 'cursemaven'
         url = uri("https://www.cursemaven.com")
@@ -79,26 +83,113 @@ base {
     archivesName = mod_id
 }
 
-// Mojang ships Java 21 to end users in 1.21.1, so mods should target Java 21.
-java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+// Minecraft 26.1.2 的 javaVersion 为 25，编译与运行时均要求 Java 25。
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+// 26.1.2 尚无构建版本的联动：源码原地保留，仅从编译中排除。
+// 恢复某个联动时，把它的目录名从这里移除即可。
+def unavailableAt2612 = [
+        'actuallyadditions', 'aejei', 'ae2addonlib', 'apotheosis', 'apothicflux',
+        'appliedenhancements', 'appliedflux', 'appliedmekanistics', 'appliedpneumatics',
+        'arsenergistique', 'arsnouveau', 'astralsorcery', 'athena', 'ato',
+        'barbequesdelight', 'bookshelf', 'botanypots', 'brandonscore', 'brewinandchewin',
+        'casualnessdelight', 'codechickenlib', 'configured',
+        'crabbersdelight', 'crafttweaker', 'create', 'culturaldelights', 'delight',
+        'draconicevolution',
+        'enderio', 'endersdelight', 'endsdelight', 'expandeddelight', 'extendedae',
+        'extradelight', 'extremereactors', 'farmersdelight', 'fluxnetworks',
+        'ftbchunks', 'ftblibrary', 'ftbteams', 'ftbultimine', 'gensokyodelight',
+        'glassential', 'immersiveengineering', 'industrialforegoing', 'ironchest',
+        'ironsspellbooks', 'itemobliterator', 'jdte', 'justdirethings',
+        'justenoughcharacters', 'kaleidoscope', 'malum', 'manaitaplus', 'mekanism',
+        'mekanismgenerators', 'mekanismmoremachine', 'mifa', 'modernindustrialization',
+        'mysticalagriculture', 'mysticalagricultureomnia', 'naturesaura', 'necronomicon',
+        'nomadsdelight', 'observable', 'omnisequence', 'omnitool', 'playeranimator',
+        'pneumaticcraft', 'powah', 'productivebees', 'twilightforest', 'thunderboltcore',
+        'ubesdelight', 'ufo', 'zerocore', 'youkaishomecoming',
+        // 这些联动同样没有 26.1.2 构建
+        'summoningrituals', 'forbiddenarcanus', 'hostilenetworks', 'appmek',
+        // AnvilLib 26.1.2 已把 v2 API 收窄，现有 anvilcraft 适配器无法编译
+        'anvilcraft',
+        // AE2 Lightning Tech 26.1.2 删除了 machine 包，旧配方适配器无法编译
+        'ae/ae2lt',
+        // data-energistics 在 Modrinth 无 26.1.2 构建，libs/runtime 里只有 1.21.1 版本
+        'ae/dataenergistics',
+        // ExtendedCrafting 无 26.1.2 构建
+]
 
 sourceSets {
+    main {
+        java {
+            unavailableAt2612.each { dir ->
+                exclude "com/sorrowmist/useless/compat/${dir}/**"
+                exclude "com/sorrowmist/useless/content/recipe/adapters/${dir}/**"
+            }
+            exclude "com/sorrowmist/useless/integration/dataenergistics/**"
+            // 这些联动混入项的目标类来自 26.1.2 不可用的模组
+            ['botanypots', 'eae', 'mek', 'malum', 'create',
+             'itemobliterator', 'pneumaticcraft'].each { dir ->
+                exclude "com/sorrowmist/useless/mixin/${dir}/**"
+            }
+            exclude "com/sorrowmist/useless/content/recipe/adapters/ae/ae2cs/**"
+            exclude "com/sorrowmist/useless/content/recipe/adapters/ae/extendedae/**"
+            ['ExtendedCraftingCombinationRecipeAdapter', 'ExtendedCraftingCompressorRecipeAdapter',
+             'ExtendedCraftingEnderCrafterRecipeAdapter', 'ExtendedCraftingFluxCrafterRecipeAdapter',
+             'ExtendedCraftingTableRecipeAdapter'].each { cls ->
+                exclude "com/sorrowmist/useless/content/recipe/adapters/extendedcrafting/${cls}.java"
+            }
+            // 这两个桥接直接引用 Mekanism / ExtendedAE 的类型
+            exclude "com/sorrowmist/useless/compat/ae/AeChemicalCompat.java"
+            exclude "com/sorrowmist/useless/compat/ae/AeEnergyCompat.java"
+            // Applied Pneumatics / Ars Energistique 的 key 类无 26.1.2 版本
+            exclude "com/sorrowmist/useless/compat/ae/AePressureCompat.java"
+            exclude "com/sorrowmist/useless/compat/ae/AeSourceCompat.java"
+            // 依赖 AE2AddonLib 的 IngredientStack，该库无 26.1.2 构建
+            exclude "com/sorrowmist/useless/content/recipe/adapters/ae/advancedae/ReactionChamberRecipeAdapter.java"
+            // 26.1.2 重构后需重写的适配器（源码保留，待按新 API 恢复）
+            exclude "com/sorrowmist/useless/content/recipe/adapters/minecraft/VillagerTradeRecipeAdapter.java"
+            exclude "com/sorrowmist/useless/content/recipe/adapters/oritech/**"
+            exclude "com/sorrowmist/useless/compat/oritech/**"
+            // 这些顶层兼容类直接 import 26.1.2 不可用的模组
+            exclude "com/sorrowmist/useless/compat/DraconicEvolutionCompat.java"
+            // 升级倍率工具只服务 Mekanism 混入项，随那些混入项一起排除
+            exclude "com/sorrowmist/useless/utils/MekUtils.java"
+            // 反射桥的实现类引用缺失模组类型，只保留不含外部类型的接口与加载器
+            ['compat/ars/ArsCreatureTimeCompat.java', 'compat/ars/ArsSourceCompat.java',
+             'compat/teams/FtbTeamsCompat.java'].each { cls ->
+                exclude "com/sorrowmist/useless/${cls}"
+            }
+        }
+    }
     gameTest {
         runtimeClasspath = sourceSets.test.runtimeClasspath.filter { file ->
             !file.name.startsWith('ae2-lightning-tech-') && !file.name.startsWith('thunderbolt-core-')
         }
         runtimeClasspath += configurations.gameTestRuntimeClasspath
     }
+
+    test {
+        java {
+            // 26.1.2 删掉了注解式 GameTest 框架，这批用例要按新的测试注册方式重写后才能恢复。
+            ['AlloyFurnaceRegressionGameTest.java',
+             'adapters/anvilcraft/AnvilCollisionRecipeGameTest.java',
+             'adapters/anvilcraft/AnvilCraftRecipeGameTest.java',
+             'adapters/anvilcraft/AnvilExpectedOutputTest.java',
+             'adapters/anvilcraft/AnvilFluidIngredientTest.java',
+             'adapters/anvilcraft/MassInjectBatchTest.java'].each { cls ->
+                exclude "com/sorrowmist/useless/content/recipe/${cls}"
+            }
+            // ECO 26.1.2 移除了 pattern 与 planner.result 包
+            exclude "com/sorrowmist/useless/compat/neoecoae/NeoEcoPlanningCompatTest.java"
+            exclude "com/sorrowmist/useless/compat/neoecoae/compact/exposed/ExposedPatternBusBlockEntityTest.java"
+        }
+    }
+
 }
 
 neoForge {
     // Specify the version of NeoForge to use.
     version = project.neo_version
-
-    parchment {
-        mappingsVersion = project.parchment_mappings_version
-        minecraftVersion = project.parchment_minecraft_version
-    }
 
     accessTransformers = project.files('src/main/resources/META-INF/accesstransformer.cfg')
 
@@ -170,6 +261,12 @@ neoForge {
 
     runs.configureEach {
         loadedMods = [mods.getByName(name == 'gameTestServer' ? "${project.mod_id}_gametest" : project.mod_id)]
+    }
+
+    // 单元测试会触达 SharedConstants，它要求存在 FML 加载环境；unitTest 让 test 任务跑在 userdev 里。
+    unitTest {
+        enable()
+        testedMod = mods.getByName(project.mod_id)
     }
 
 }
@@ -257,294 +354,53 @@ def anvilLibCompileFiles = files({ fileTree(anvilLibModules).matching { include 
         .builtBy(extractAnvilLibModules)
 
 dependencies {
+    // 26.1.2 阶段一：仅保留已核实有 26.1.2 构建的核心联动。
+    // 其余模组依赖见 文档/Plans/26.1.2移植计划.md 的依赖矩阵，待对应模组移植到位后逐条恢复。
     testImplementation platform('org.junit:junit-bom:5.11.4')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testImplementation 'org.mockito:mockito-core:5.15.2'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-    implementation "mezz.jei:jei-1.21.1-neoforge:19.70.0.460"
-    implementation "curse.maven:ae2-jei-integration-1074338:7727898"
 
-    implementation "org.appliedenergistics:appliedenergistics2:19.2.18"
-    runtimeOnly "org.appliedenergistics:guideme:21.1.17"
-    runtimeOnly "de.mari_023:ae2wtlib_api:19.2.5"
+    // JEI 29.54.0.123 / AE2 26.1.14-beta / Curios 15.0.0+26.1.2
+    implementation "maven.modrinth:jei:dptdI3yM"
+    implementation "maven.modrinth:ae2:mpyl4AMr"
+    compileOnly "maven.modrinth:curios:dRnRThvD"
+    runtimeOnly "maven.modrinth:curios:dRnRThvD"
 
-    compileOnly "curse.maven:oritech-1030830:8556549"
-    compileOnly "curse.maven:ufo-future-1372445:8372110"
-    compileOnly "curse.maven:immersive-engineering-231951:6733669"
-    compileOnly "curse.maven:extreme-reactors-250277:7344744"
-    compileOnly "curse.maven:neovitae-1404763:8690909"
-
-    compileOnly "curse.maven:athena-841890:8061947"
-    compileOnly "curse.maven:modern-industrialization-405388:8597392"
-    compileOnly "curse.maven:pneumaticcraft-repressurized-281849:8519226"
-    compileOnly "curse.maven:zerocore-247921:7344742"
-
-    compileOnly "curse.maven:sophisticated-core-618298:8838842"
-    compileOnly "curse.maven:sophisticated-storage-619320:8687896"
-
-    implementation "curse.maven:glodium-957920:5821676"
-    implementation "curse.maven:ex-pattern-provider-892005:8025439"  // 2.2.32
-    implementation "curse.maven:applied-flux-965012:5614830"
-//    implementation "curse.maven:applied-flux-965012:7429565"
-    compileOnly "maven.modrinth:mega:4.11.0"
-
-    // 高级ae
-    // geckolib 不直接 import，但 Ars Nouveau 的方块实体类型实现了其 GeoBlockEntity，
-    // 编译期需在类路径上解析；开发运行仍需加载，故 compileOnly + runtimeOnly。
-    compileOnly "curse.maven:geckolib-388172:8350073"
-    runtimeOnly "curse.maven:geckolib-388172:8350073"
-    // Iron's Spells 'n Spellbooks and its required libraries
-    compileOnly "maven.modrinth:irons-spells-n-spellbooks:1.21.1-3.16.3"
-    compileOnly "maven.modrinth:irons-lib:1.21.1-2.1.0"
-    runtimeOnly "maven.modrinth:playeranimator:2.0.4+1.21.1-forge"
-    implementation "curse.maven:advancedae-1084104:8564177"
-    compileOnly "curse.maven:ae2addonlib-1366135:7222312"
-
-
-    compileOnly "curse.maven:item-obliterator-835861:6696097"
-    compileOnly "curse.maven:necronomicon-586157:5772683"
-
-    compileOnly "curse.maven:ae2-crystal-science-1435174:8498888" // 1.21.1-1.2.1
-    compileOnly "maven.modrinth:ae2-lightning-tech:2.1.0-beta.5"
-    compileOnly "maven.modrinth:thunderbolt-core:2.0.0-beta.4"
-    //implementation "curse.maven:data-energistics-1565514:8841396" // 1.21.1-3.2.2
-    //implementation"curse.maven:not-enough-dataenergitic-and-ae2lighteningtech-1671687:8752847"
-    //implementation"curse.maven:not-enough-dataenergitic-and-ae2lighteningtech-service-1671683:8752820"
-    //additionalRuntimeClasspath "curse.maven:not-enough-dataenergitic-and-ae2lighteningtech-service-1671683:8752820"
-
-    compileOnly "curse.maven:omnitool-1401075:8272031"
-
-    compileOnly "curse.maven:manaitaplus-legacy-1334654:8136932"
-
-    //powah
-    compileOnly "curse.maven:powah-rearchitected-633483:8011715"
-    compileOnly "maven.modrinth:9s6osm5g:izKINKFg"
-
-    runtimeOnly "top.theillusivec4.curios:curios-neoforge:9.5.1+1.21.1"
-    implementation "top.theillusivec4.curios:curios-neoforge:9.5.1+1.21.1:api"
-
-    //合成拓展
-    compileOnly "maven.modrinth:5JMG1gql:Pb2OHQ8E"
-    compileOnly "maven.modrinth:Rw1NrDzF:8421rqFF"
-
-
-    implementation "curse.maven:jade-324717:8591319"
-    //龙之研究
-    compileOnly "curse.maven:codechicken-lib-1-8-242818:7281427"
-    compileOnly "curse.maven:brandons-core-231382:7130990"
-    compileOnly "curse.maven:draconic-evolution-223565:7584459"
-
-    
-    runtimeOnly "de.mari_023:ae2wtlib:19.5.1"
-
-    //资源蜜蜂
-    // Productive Bees 1.21.1-13.13.5. ProductiveLib is embedded with JarJar,
-    // so expose the nested jar separately on the production compile classpath.
-    add(productiveBeesApi.name, "curse.maven:productivebees-377897:8022994")
-    compileOnly "curse.maven:productivebees-377897:8022994"
-    runtimeOnly "curse.maven:productivebees-377897:8022994"
-    compileOnly productiveLibCompileFiles
-
-    add(enderIoApi.name, "curse.maven:ender-io-64578:8192838")
-    compileOnly enderIoCompileFiles
-
-    //eco
-    def neoEcoCompileJar = providers.gradleProperty('neoEcoCompileJar')
-    compileOnly(neoEcoCompileJar.isPresent()
-            ? files(neoEcoCompileJar.get()) : "maven.modrinth:neoecoae:vBDKqp5n")
-    // LDLib2 同时供本地编译（源码直接引用其 GUI/RPC 类型）与运行时使用：
-    // OmniSequence 在运行时强制要求 ldlib2 存在，缺失会导致整包加载失败。
-    compileOnly "maven.modrinth:ldlib:mc1.21.1-2.2.44-neoforge"
-    runtimeOnly "maven.modrinth:ldlib:mc1.21.1-2.2.44-neoforge"
-
-    // 实用拓展
-    compileOnly "maven.modrinth:actually-additions:1.3.22"
-    // 工业先锋
-    compileOnly "maven.modrinth:titanium:1.21-4.0.40"
-    compileOnly "curse.maven:industrial-foregoing-266515:7073719"
-    compileOnly "curse.maven:mifa-1086142:6288756"
-    compileOnly "curse.maven:industrial-foregoing-extra-upgrades-1161049:8428353"
-    
-    // 新生魔艺
-    implementation "curse.maven:ars-nouveau-401955:8152094"
-    compileOnly "curse.maven:ars-energistique-905641:6203425"
-
-    compileOnly "curse.maven:just-dire-things-1002348:7463040"
-    compileOnly "curse.maven:jdte-1566414:8776309"
-
-    //禁忌与奥秘
-    compileOnly "curse.maven:forbidden-arcanus-309858:6875895"
-    compileOnly "curse.maven:valhelsia-core-416935:6296775"
-
-    implementation "mekanism:Mekanism:1.21.1-10.7.19.85"
-    implementation "mekanism:Mekanism:1.21.1-10.7.19.85:generators"
-    compileOnly "curse.maven:applied-mekanistics-574300:7096962"
-    compileOnly "maven.modrinth:mekanism_extra:1.21.1-1.4.1"
-
-    compileOnly "curse.maven:flux-networks-248020:6089446"
-
-    compileOnly "maven.modrinth:mekanismmoremachine:1.21.1-1.4.1"
-
-    compileOnly "curse.maven:flux-networks-248020:6089446"
-
-    compileOnly "curse.maven:the-twilight-forest-227639:7797302"
-
-    compileOnly "curse.maven:botany-pots-353928:7115287"
-    compileOnly "curse.maven:create-328085:7963363"
-    compileOnly "curse.maven:bookshelf-228525:7115332"
-    compileOnly "maven.modrinth:prickle:EE1FHDyD"
-
-    runtimeOnly "curse.maven:allthemodium-364466:7974403"
-    runtimeOnly "curse.maven:ato-405593:7825464"
-
-//    runtimeOnly "maven.modrinth:allthemodium:2.9.5"
-    runtimeOnly "maven.modrinth:extendedae-plus:1.6.4"
-//    runtimeOnly "maven.modrinth:omnitools:1.21.1-1.2.1"
-    implementation "curse.maven:ftb-ultimine-forge-386134:8231400"
-    // 神秘农业
-    compileOnly "curse.maven:cucumber-272335:8035802"
-    compileOnly "curse.maven:mystical-agriculture-246640:8035819"
-    compileOnly "curse.maven:mystical-agradditions-256247:8515974"
-
-    // 敌对神经网络
-    compileOnly "curse.maven:placebo-283644:8463693"
-    compileOnly "maven.modrinth:hostile-neural-networks:1.21.1-6.5.1"
-
-    compileOnly "maven.modrinth:ex-deorum:3.12"
-
-    //自然灵气
-    compileOnly "maven.modrinth:natures-aura:41.9"
-    runtimeOnly "maven.modrinth:patchouli:1.21.1-93-neoforge"
-
-    // 铁砧工艺仅用于可选兼容；发布包不携带该模组，开发运行时按需加载。
-    def anvilCraft = "maven.modrinth:anvilcraft:1.21.1-1.6.0+snapshot.2917"
-    compileOnly anvilCraft
-    if (!project.hasProperty('withoutAnvilCraft')) {
-        localRuntime anvilCraft
-    }
-    gameTestRuntimeOnly anvilCraft
-    add(anvilCraftApi.name, "maven.modrinth:anvilcraft:1.21.1-1.6.0+snapshot.2917")
-    compileOnly anvilLibCompileFiles
-
-    // Occultism is an optional runtime integration. Keep it off the production
-    // dependency graph while exposing its API for compilation and local development.
-    def occultism = "maven.modrinth:occultism:1.21.1-neoforge-1.205.0"
-    def modonomicon = "maven.modrinth:modonomicon:1.21.1-1.117.2"
-    def smartBrainLib = "maven.modrinth:smartbrainlib:O5EpeqI3"
-    compileOnly occultism
-    compileOnly modonomicon
-    compileOnly smartBrainLib
-    if (!project.hasProperty('withoutOccultism')) {
-        localRuntime occultism
-        localRuntime modonomicon
-        localRuntime smartBrainLib
-    }
-
-    // kjs
-    // KubeJS is optional at runtime; the plugin is discovered only when KubeJS is installed.
-    compileOnly "dev.latvian.mods:rhino:2101.2.7-build.77"
-    compileOnly "dev.latvian.mods:kubejs-neoforge:2101.7.2-build.336"
-
-    implementation "curse.maven:ftb-library-forge-404465:8858846"
-    implementation "curse.maven:architectury-api-419699:8492726"
-    implementation "curse.maven:ftb-teams-forge-404468:8724782"
-    implementation "curse.maven:ftb-chunks-forge-314906:8791113"
-
-    //性能
-    runtimeOnly "maven.modrinth:observable:5.4.4+neoforge"
-
-    //eio
-    compileOnly "curse.maven:ender-io-64578:8192838"
-
-    //灵灾
-    compileOnly "maven.modrinth:malum:1.8.2"
-    compileOnly "maven.modrinth:bN3xUWdo:CohX6yP1"
-
-    compileOnly "maven.modrinth:summoningrituals:1.21.1-3.14.2+neoforge"
-
-    compileOnly "maven.modrinth:re-avaritia:1.21.1-1.4.1-release"
-
-    // 龙研
-    compileOnly "com.brandon3055.brandonscore:BrandonsCore:1.21.1-3.2.1.309"
-    compileOnly "com.brandon3055.draconicevolution:Draconic-Evolution:1.21.1-3.1.4.632"
-
-//    compileOnly "maven.modrinth:gregtechceu-modern:mc1.21.1-7.0.1"
-
-    compileOnly "maven.modrinth:configuration:6Mztfq1u"
-    runtimeOnly "curse.maven:configured-457570:7276577"
-    // Kotlin 运行时由若干 Kotlin 编写的模组（Observable、Configured 等）在运行时依赖；
-    // 本项目源码不 import 其类型，故仅需 runtimeOnly。
-    // 注意：thedarkcolour:kotlinforforge-neoforge 的 MANIFEST 为 FMLModType: LIBRARY，
-    // 它把 Kotlin 运行时与 kotlinx.serialization 放在 META-INF/jarjar 内嵌，
-    // 开发环境下这些内嵌 jar 不会展开到 classpath，必须显式声明，
-    // 否则 Observable 会因 ClassNotFoundException: kotlinx.serialization.json.JsonElement 崩溃。
-    runtimeOnly "thedarkcolour:kotlinforforge-neoforge:5.11.0"
-    // 用 JVM 实构件坐标而非 KMP 元数据坐标 kotlinx-serialization-json:1.9.0：
-    // 后者的 pom 会牵引 kotlinx-serialization-bom，而该 bom 仅由 maven.neoforged.net 提供，
-    // 本机访问该仓库超时会导致解析失败。json-jvm 由 Maven Central 直接提供 pom 与 jar。
-    runtimeOnly "org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.9.0"
-    implementation "curse.maven:just-enough-characters-250702:8413478"
-
-    compileOnly "curse.maven:apotheosis-313970:8564919"
-    compileOnly "curse.maven:apothic-spawners-986583:8469405"
-    compileOnly "curse.maven:placebo-283644:8463693"
-    compileOnly "curse.maven:apothic-enchanting-1063926:8682996"
-    compileOnly "curse.maven:apothic-attributes-898963:8502288"
-//    runtimeOnly "curse.maven:gateways-to-eternity-417802:6926284"
-    compileOnly "curse.maven:apothic-flux-1483497:8820187"
-
-    // Lychee
-    compileOnly "maven.modrinth:lychee:6.7.0+neoforge"
-    compileOnly "maven.modrinth:kiwi:15.8.7+neoforge"
-
-    implementation "curse.maven:omnisequence-transfinite-1624558:8991983"
-    // AppliedEnhancements 同时供本地编译（源码直接引用其规划器类型）与运行时使用：
-    // OmniSequence（mod id molecularmanipulator）在运行时强制要求 appliedenhancements
-    // 存在，缺失会导致整包加载失败。
-    compileOnly "curse.maven:applied-enhancements-1665696:8990232"
-    runtimeOnly "curse.maven:applied-enhancements-1665696:8990232"
-
-    compileOnly "curse.maven:applied-pneumatics-1355087:8812885"
-
-    compileOnly "curse.maven:mystical-agriculture-omnia-1684008:8824904"
-
-    // 乐事系列
-    compileOnly "maven.modrinth:farmers-delight:1.21.1-1.3.3"
-    compileOnly "maven.modrinth:ends-delight:2.6.1+neoforge.1.21.1"
-    compileOnly "maven.modrinth:enders-delight:1.3.1"
-    compileOnly "maven.modrinth:crabbers-delight:1.2.6"
-    compileOnly "maven.modrinth:ubes-delight:neoforge-1.21.1-0.4.14"
-    compileOnly "curse.maven:barbeques-delight-1007788:8004721"
-    compileOnly "curse.maven:gensokyo-delight-youkais-feasts-1309991:8004770"
-    compileOnly "curse.maven:casualness-delight-909519:7467708"
-    compileOnly "curse.maven:cultural-delights-574622:8126191"
-    compileOnly "maven.modrinth:expanded-delight:0.1.4-neoforge"
-    compileOnly "maven.modrinth:extradelight:2.6.6"
-    compileOnly "maven.modrinth:brewin-and-chewin:4.5.0+1.21.1-neoforge"
-    compileOnly "maven.modrinth:nomads-delight:1.0.2"
-
-    // 森罗物语
-    compileOnly "maven.modrinth:kaleidoscope-cookery:1.4.1-neoforge+mc1.21.1"
-    compileOnly "maven.modrinth:kaleidoscope-grilling:ao5iN7Jb"
-    compileOnly "maven.modrinth:kaleidoscopetavern:1.2.0-neoforge+mc1.21.1"
-
-
-    // 星辉魔法及其硬前置 ObserverLib
-    compileOnly "hellfirepvp.observerlib:ObserverLib:1.10.3.31"
-    compileOnly "hellfirepvp.astralsorcery:AstralSorcery:2.0.2.40"
-
-//    // 集成动力
-//    runtimeOnly "maven.modrinth:cyclops-core:RjMKI4zG"
-//    runtimeOnly "maven.modrinth:common-capabilities:c50bCinZ"
-//    runtimeOnly "maven.modrinth:integrated-dynamics:JK4qvMtw"
-//
-//    // Refined Storage
-//    runtimeOnly "maven.modrinth:refined-storage:lHHiI26k"
-
-    compileOnly fileTree(dir: 'libs', includes: ['*.jar'], excludes: [])
-    compileOnly fileTree(dir: 'libs/compile', includes: ['*.jar'], excludes: [])
-    // 仅用于开发环境实机测试的兼容模组：不参与编译，编译期类型仍来自 libs/compile。
-    runtimeOnly fileTree(dir: 'libs/runtime', includes: ['*.jar'], excludes: [])
+    // 以下联动已核实存在 26.1.2 neoforge 构建。
+    compileOnly "maven.modrinth:neoecoae:sIcQtm3W"                 // 26.2.17
+    compileOnly "maven.modrinth:ldlib:fyTrHAjB"                     // mc26.1.x-26.1.2.47
+    runtimeOnly "maven.modrinth:ldlib:fyTrHAjB"
+    compileOnly "maven.modrinth:geckolib:1MNDO4Vd"                  // 5.5.3
+    runtimeOnly "maven.modrinth:geckolib:1MNDO4Vd"
+    compileOnly "maven.modrinth:titanium:GNVaITfB"                  // 26.1.2-4.0.18
+    compileOnly "maven.modrinth:oritech:LxazcVpO"                   // 2.0.0-exp15
+    compileOnly "maven.modrinth:neovitae:p8oCWX4s"                  // 26.1.2-1.1.54
+    compileOnly "maven.modrinth:advancedae:hPJMJOBd"                // 26.1.7
+    compileOnly "maven.modrinth:glodium:t0p0CUPy"                   // 26.1-1.2
+    compileOnly "maven.modrinth:extendedae-plus:W9WXH7F7"           // 1.6.3
+    compileOnly "maven.modrinth:ae2-lightning-tech:3kMh6U7h"        // 1.0.1alpha
+    compileOnly "maven.modrinth:jade:Pr1h4azo"                      // 26.1.12
+    compileOnly "maven.modrinth:anvilcraft:TVXD2Il9"                // 26.1.2-1.6.0+snapshot.3079
+    compileOnly "maven.modrinth:occultism:saSMjOo0"                 // 26.1.2-1.266.3
+    compileOnly "maven.modrinth:modonomicon:dqsWCzdY"               // 26.1.2-2.23.1
+    compileOnly "maven.modrinth:smartbrainlib:qcqMdYOK"             // 2.0.3
+    compileOnly "maven.modrinth:summoningrituals:zgqg95MG"          // 26.1.2-3.15.0
+    compileOnly "maven.modrinth:re-avaritia:gdorhBGg"               // 26.1.2-1.4.4
+    compileOnly "maven.modrinth:sophisticated-core:GS7Op9hS"
+    compileOnly "maven.modrinth:sophisticated-storage:uKuFopxu"
+    compileOnly "maven.modrinth:forbidden-arcanus:bD7VjOeO"         // 2.8.0
+    compileOnly "maven.modrinth:valhelsia-core:l4EKYaUc"            // 1.1.6
+    compileOnly "maven.modrinth:ex-deorum:udQ4yulx"                 // 4.0
+    compileOnly "maven.modrinth:hostile-neural-networks:KaeR2HQK"   // 26.1.2-7.0.0
+    compileOnly "maven.modrinth:lychee:VrWbZecQ"                    // 26.0.10
+    compileOnly "maven.modrinth:kiwi:QgUzZIaO"                      // 26.0.21
+    compileOnly "maven.modrinth:prickle:FzfKD3xX"                   // 26.1.2.6
+    compileOnly "maven.modrinth:configuration:rj2B4B2w"             // 4.1.2+26.1.2
+    compileOnly "maven.modrinth:kubejs:5yNEdyfc"                    // 26.1.2-8.0.8+neoforge
+    // KubeJS 的脚本类型元数据来自 Rhino，Modrinth 坐标不带传递依赖
+    compileOnly "dev.latvian.mods:rhino:2101.2.7-build.82"
+    runtimeOnly "maven.modrinth:patchouli:2CsnFLom"                 // 26.1-94-beta
 }
 
 // This block of code expands all declared replace properties in the specified resource targets.
@@ -572,8 +428,6 @@ var generateModMetadata = tasks.register("generateModMetadata", ProcessResources
 sourceSets.main.resources.srcDir generateModMetadata
 // To avoid having to run "generateModMetadata" manually, make it run on every project reload
 neoForge.ideSyncTask generateModMetadata
-neoForge.ideSyncTask extractProductiveLib
-neoForge.ideSyncTask extractEnderIoApi
 
 // 分发包内一并带上许可证全文：根目录 LICENSE（代码 MIT）与 LICENSES/ 下的
 // 资源 ARR 声明及第三方许可证。assets/ 与 xia/ 内的 LICENSE.txt 由 processResources 自动打包。
@@ -600,6 +454,8 @@ publishing {
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8' // Use the UTF-8 charset for Java compilation
+    // 一次性提升上限，便于批量迁移时一次拿到完整错误集。
+    options.compilerArgs << '-Xmaxerrs' << '100000'
 }
 
 tasks.named('test', Test) {

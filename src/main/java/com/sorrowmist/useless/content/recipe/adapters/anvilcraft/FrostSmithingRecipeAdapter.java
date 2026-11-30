@@ -20,7 +20,7 @@ import dev.dubhe.anvilcraft.recipe.frost.IFrostSmithingRecipe;
 import dev.dubhe.anvilcraft.recipe.frost.PermutationRecipe;
 import dev.dubhe.anvilcraft.recipe.frost.RepairMaterialFrostMaterialPredicate;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -36,6 +36,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.world.item.crafting.RecipeManager;
 
 /** 转换默认装备组件可确定产物的浮霜锻造配方。 */
 public final class FrostSmithingRecipeAdapter implements IRecipeAdapter<IFrostSmithingRecipe> {
@@ -71,7 +72,7 @@ public final class FrostSmithingRecipeAdapter implements IRecipeAdapter<IFrostSm
                 || !template.subPredicates().isEmpty() || template.count() != 1) {
             return List.of();
         }
-        ItemStack[] templateItems = template.getItems();
+        ItemStack[] templateItems = AdapterUtils.itemStacks(template);
         if (templateItems.length == 0) return List.of();
         ItemStack templateStack = templateItems[0];
         Ingredient templateMold = template.items().get().unwrapKey().map(Ingredient::of)
@@ -79,7 +80,7 @@ public final class FrostSmithingRecipeAdapter implements IRecipeAdapter<IFrostSm
         Ingredient frostTable = Multiblock4DRecipeAdapter.mold("frost_smithing_table");
         Ingredient transcendenceTable = Multiblock4DRecipeAdapter.mold("transcendence_smithing_table");
         if (frostTable.isEmpty() || transcendenceTable.isEmpty()) return List.of();
-        Map<ResourceLocation, AdvancedAlloyFurnaceRecipe> converted = new LinkedHashMap<>();
+        Map<Identifier, AdvancedAlloyFurnaceRecipe> converted = new LinkedHashMap<>();
         for (ItemStack equipment : source.possibleInputs()) {
             if (equipment.isEmpty() || !equipment.isComponentsPatchEmpty() || !source.isInput(equipment)) continue;
             Map<RepairMaterialFrostMaterialPredicate, List<Item>> repairMaterials = new HashMap<>();
@@ -97,7 +98,7 @@ public final class FrostSmithingRecipeAdapter implements IRecipeAdapter<IFrostSm
                     ItemIngredientPredicate predicate = custom.predicate();
                     if (predicate.items().isEmpty() || !predicate.components().alwaysMatches()
                             || !predicate.subPredicates().isEmpty() || predicate.count() <= 0) continue;
-                    for (ItemStack stack : predicate.getItems()) candidates.add(stack.copyWithCount(predicate.count()));
+                    for (ItemStack stack : AdapterUtils.itemStacks(predicate)) candidates.add(stack.copyWithCount(predicate.count()));
                 } else if (option.material() instanceof RepairMaterialFrostMaterialPredicate repair) {
                     for (Item item : repairMaterials.computeIfAbsent(repair,
                             predicate -> findRepairMaterials(source, predicate, templateStack, equipment))) {
@@ -119,15 +120,15 @@ public final class FrostSmithingRecipeAdapter implements IRecipeAdapter<IFrostSm
                     List<CountedIngredient> inputs = new ArrayList<>();
                     inputs.add(new CountedIngredient(DataComponentIngredient.of(true, equipment.copyWithCount(1)), 1));
                     if (cost > 0) inputs.add(new CountedIngredient(Ingredient.of(material.getItem()), cost));
-                    ResourceLocation base = AdapterUtils.convertedId(holder.id());
-                    ResourceLocation equipmentId = BuiltInRegistries.ITEM.getKey(equipment.getItem());
-                    ResourceLocation resultId = BuiltInRegistries.ITEM.getKey(result.getItem());
-                    ResourceLocation materialId = BuiltInRegistries.ITEM.getKey(material.getItem());
+                    Identifier base = AdapterUtils.convertedId(holder.id());
+                    Identifier equipmentId = BuiltInRegistries.ITEM.getKey(equipment.getItem());
+                    Identifier resultId = BuiltInRegistries.ITEM.getKey(result.getItem());
+                    Identifier materialId = BuiltInRegistries.ITEM.getKey(material.getItem());
                     String suffix = "/" + equipmentId.getNamespace() + "/" + equipmentId.getPath()
                             + "/" + resultId.getNamespace() + "/" + resultId.getPath()
                             + "/" + materialId.getNamespace() + "/" + materialId.getPath() + "/" + cost;
-                    ResourceLocation frostId = base.withSuffix(suffix + "/frost");
-                    ResourceLocation transcendenceId = base.withSuffix(suffix + "/transcendence");
+                    Identifier frostId = base.withSuffix(suffix + "/frost");
+                    Identifier transcendenceId = base.withSuffix(suffix + "/transcendence");
                     converted.putIfAbsent(frostId, recipe(frostId, inputs, result, List.of(frostTable, templateMold)));
                     converted.putIfAbsent(transcendenceId, recipe(transcendenceId, inputs, result, List.of(transcendenceTable)));
                 }
@@ -147,12 +148,12 @@ public final class FrostSmithingRecipeAdapter implements IRecipeAdapter<IFrostSm
         return matches;
     }
 
-    private static AdvancedAlloyFurnaceRecipe recipe(ResourceLocation id, List<CountedIngredient> inputs,
+    private static AdvancedAlloyFurnaceRecipe recipe(Identifier id, List<CountedIngredient> inputs,
             ItemStack result, List<Ingredient> molds) {
         return new AdvancedAlloyFurnaceRecipe(id, inputs, List.of(), List.of(), List.of(result.copy()),
                 List.of(), List.of(), AdapterUtils.energyForProcessTime(AdapterUtils.DEFAULT_PROCESS_TIME),
                 AdapterUtils.DEFAULT_PROCESS_TIME,
-                Ingredient.EMPTY, 0, molds, AlloyFurnaceMode.NORMAL);
+                Ingredient.of(), 0, molds, AlloyFurnaceMode.NORMAL);
     }
 
     @Override
@@ -162,7 +163,7 @@ public final class FrostSmithingRecipeAdapter implements IRecipeAdapter<IFrostSm
             @Nullable ItemStack mold) {
         if (level == null || mergedInputs == null || !matchesMold(mold)) return List.of();
         List<RecipeHolder<IFrostSmithingRecipe>> matches = new ArrayList<>();
-        for (RecipeHolder<?> candidate : level.getRecipeManager().getRecipes()) {
+        for (RecipeHolder<?> candidate : (RecipeManager) level.recipeAccess().getRecipes()) {
             if (!(candidate.value() instanceof IFrostSmithingRecipe source)) continue;
             for (ItemStack equipment : source.possibleInputs()) {
                 if (equipment.isEmpty()) continue;

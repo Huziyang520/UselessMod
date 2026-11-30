@@ -86,7 +86,7 @@ public final class CentrifugeRecipeAdapter implements IRecipeAdapter<CentrifugeR
                 fluidOutput.isEmpty() ? List.of() : List.of(fluidOutput),
                 energy.getAsInt(),
                 processTime.getAsInt(),
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 AdapterUtils.toMoldIngredient(getMoldItem()),
                 AlloyFurnaceMode.NORMAL
@@ -102,9 +102,9 @@ public final class CentrifugeRecipeAdapter implements IRecipeAdapter<CentrifugeR
             return List.of();
         }
 
-        RecipeManager recipeManager = level.getRecipeManager();
+        RecipeManager recipeManager = (RecipeManager) level.recipeAccess();
         List<RecipeHolder<CentrifugeRecipe>> matches = new ArrayList<>();
-        for (RecipeHolder<CentrifugeRecipe> holder : recipeManager.getAllRecipesFor(
+        for (RecipeHolder<CentrifugeRecipe> holder : recipeManager.recipeMap().byType(
                 ModRecipeTypes.CENTRIFUGE_TYPE.get())) {
             CentrifugeRecipe source = holder.value();
             if (source.ingredient == null || source.ingredient.isEmpty()) {

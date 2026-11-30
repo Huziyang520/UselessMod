@@ -7,7 +7,7 @@ import com.sorrowmist.useless.content.recipe.AdapterUtils;
 import com.sorrowmist.useless.content.recipe.AdvancedAlloyFurnaceRecipe;
 import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.LongSizedFluidIngredient;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.Level;
@@ -18,8 +18,8 @@ import java.util.List;
 
 /** Converts Kaleidoscope Tavern barrel batches into bottled item recipes. */
 public final class BarrelRecipeAdapter extends AbstractTavernRecipeAdapter<BarrelRecipe> {
-    private static final ResourceLocation MOLD_ID =
-            ResourceLocation.fromNamespaceAndPath("kaleidoscope_tavern", "barrel");
+    private static final Identifier MOLD_ID =
+            Identifier.fromNamespaceAndPath("kaleidoscope_tavern", "barrel");
     private static final int BARREL_OUTPUT_COUNT = 16;
     private static final int BREW_LEVEL_TIME_SUM = 15;
 
@@ -29,13 +29,13 @@ public final class BarrelRecipeAdapter extends AbstractTavernRecipeAdapter<Barre
     }
 
     @Override
-    protected ResourceLocation moldId() {
+    protected Identifier moldId() {
         return MOLD_ID;
     }
 
     @Override
     protected AdvancedAlloyFurnaceRecipe convertSource(
-            ResourceLocation recipeId, BarrelRecipe source, Level level) {
+            Identifier recipeId, BarrelRecipe source, Level level) {
         ItemStack result = source.result();
         if (source.fluid() == null || result == null || result.isEmpty()) {
             return null;
@@ -70,7 +70,7 @@ public final class BarrelRecipeAdapter extends AbstractTavernRecipeAdapter<Barre
                 List.of(),
                 scaledEnergy(processTime),
                 processTime,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 moldIngredients(),
                 AlloyFurnaceMode.NORMAL

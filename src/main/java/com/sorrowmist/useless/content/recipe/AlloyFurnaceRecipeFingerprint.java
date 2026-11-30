@@ -9,12 +9,14 @@ import com.google.gson.JsonObject;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.JsonOps;
+import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.fluids.FluidStack;
 
 import java.nio.charset.StandardCharsets;
@@ -32,6 +34,7 @@ import java.util.TreeMap;
 import java.util.function.Function;
 import java.util.function.LongSupplier;
 import net.neoforged.neoforge.fluids.crafting.FluidIngredient;
+import com.sorrowmist.useless.content.recipe.AdapterUtils;
 
 public final class AlloyFurnaceRecipeFingerprint {
     private AlloyFurnaceRecipeFingerprint() {
@@ -172,7 +175,7 @@ public final class AlloyFurnaceRecipeFingerprint {
         }
         try {
             if (normalizeIngredientSemantics && ingredient.isSimple() && !(preserveTags && hasDirectTag(ingredient))) {
-                String[] itemIds = Arrays.stream(ingredient.getItems())
+                String[] itemIds = Arrays.stream(AdapterUtils.itemStacks(ingredient))
                         .filter(stack -> stack != null && !stack.isEmpty())
                         .map(ItemStack::getItem)
                         .map(BuiltInRegistries.ITEM::getKey)
@@ -194,7 +197,7 @@ public final class AlloyFurnaceRecipeFingerprint {
             // Continue with the representative stack fallback.
         }
         try {
-            String items = Arrays.stream(ingredient.getItems())
+            String items = Arrays.stream(AdapterUtils.itemStacks(ingredient))
                     .map(stack -> safeItemStack(stack, registries))
                     .sorted()
                     .reduce((left, right) -> left + "," + right)
@@ -210,7 +213,7 @@ public final class AlloyFurnaceRecipeFingerprint {
             HolderLookup.Provider registries) {
         if (ingredient == null) return "empty";
         try {
-            if (ingredient.isEmpty()) return "empty";
+            if (ingredient.fluids().isEmpty()) return "empty";
         } catch (RuntimeException exception) {
             return "fluid_ingredient_error:" + ingredient.getClass().getName()
                     + ":" + exception.getClass().getName();
@@ -224,8 +227,8 @@ public final class AlloyFurnaceRecipeFingerprint {
             // Use representatives below.
         }
         try {
-            return Arrays.stream(ingredient.getStacks())
-                    .map(stack -> safeFluidStack(stack, registries))
+            return ingredient.fluids().stream()
+                    .map(holder -> safeFluidStack(new FluidStack(holder.value(), 1), registries))
                     .sorted()
                     .reduce((left, right) -> left + "," + right)
                     .orElse(ingredient.getClass().getName());
@@ -536,8 +539,8 @@ public final class AlloyFurnaceRecipeFingerprint {
         JsonArray fluids = new JsonArray();
         for (LongSizedFluidIngredient ingredient : recipe.inputFluids()) {
             if (ingredient == null || ingredient.ingredient() == null || ingredient.amount() <= 0) continue;
-            for (FluidStack stack : ingredient.toSizedFluidIngredient().getFluids()) {
-                if (stack == null || stack.isEmpty()) continue;
+            for (Holder<Fluid> holder : ingredient.toSizedFluidIngredient().ingredient().fluids()) {
+                FluidStack stack = new FluidStack(holder.value(), (int) Math.min(Integer.MAX_VALUE, ingredient.amount()));
                 fluids.add(FluidStack.CODEC.encodeStart(context, stack).getOrThrow());
             }
         }
@@ -555,7 +558,7 @@ public final class AlloyFurnaceRecipeFingerprint {
             return Ingredient.CODEC.encodeStart(context, ingredient).getOrThrow();
         }
 
-        String[] itemIds = Arrays.stream(ingredient.getItems())
+        String[] itemIds = Arrays.stream(AdapterUtils.itemStacks(ingredient))
                 .filter(stack -> stack != null && !stack.isEmpty())
                 .map(ItemStack::getItem)
                 .map(BuiltInRegistries.ITEM::getKey)
@@ -575,10 +578,7 @@ public final class AlloyFurnaceRecipeFingerprint {
 
     private static boolean hasDirectTag(Ingredient ingredient) {
         if (ingredient == null || ingredient.isCustom()) return false;
-        for (Ingredient.Value value : ingredient.getValues()) {
-            if (value instanceof Ingredient.TagValue) return true;
-        }
-        return false;
+        return ingredient.getValues().unwrapKey().isPresent();
     }
 
     /**

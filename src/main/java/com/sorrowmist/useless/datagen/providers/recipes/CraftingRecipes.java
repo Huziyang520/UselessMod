@@ -13,7 +13,8 @@ import com.sorrowmist.useless.init.ModBlocks;
 import com.sorrowmist.useless.init.ModItems;
 import com.sorrowmist.useless.init.ModTags;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.data.PackOutput;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.data.recipes.RecipeProvider;
@@ -32,12 +33,13 @@ import org.jetbrains.annotations.NotNull;
 import java.util.concurrent.CompletableFuture;
 
 public class CraftingRecipes extends RecipeProvider {
-    public CraftingRecipes(PackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
-        super(output, registries);
+    public CraftingRecipes(HolderLookup.Provider registries, RecipeOutput output) {
+        super(registries, output);
     }
 
     @Override
-    protected void buildRecipes(@NotNull RecipeOutput consumer) {
+    protected void buildRecipes() {
+        RecipeOutput consumer = this.output;
         this.addMoldRecipes(consumer);
         this.addAdvancedAlloyFurnaceBlockRecipe(consumer);
         this.addOmniversalFurnaceRecipes(consumer);
@@ -54,11 +56,11 @@ public class CraftingRecipes extends RecipeProvider {
 
     /** 任意塑料方块（1 个）→ 1 个温度调节器。 */
     private void addTemperatureRegulatorRecipe(RecipeOutput consumer) {
-        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC,
+        ShapelessRecipeBuilder.shapeless(items, RecipeCategory.MISC,
                         ModItems.TEMPERATURE_REGULATOR.get(), 1)
                 .requires(ModTags.PLASTIC_BLOCKS_ITEM)
                 .unlockedBy("has_plastic", has(ModTags.PLASTIC_BLOCKS_ITEM))
-                .save(consumer, UselessMod.id("crafting/temperature_regulator"));
+                .save(consumer, ResourceKey.create(Registries.RECIPE, UselessMod.id("crafting/temperature_regulator")));
     }
 
     private void addPlasticRecipes(RecipeOutput consumer) {
@@ -66,16 +68,16 @@ public class CraftingRecipes extends RecipeProvider {
             Block concrete = getConcreteBlock(color);
             String prefix = color.getRegistryPrefix();
 
-            ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS,
+            ShapedRecipeBuilder.shaped(items, RecipeCategory.BUILDING_BLOCKS,
                                        GlowPlasticBlock.PLASTIC_BLOCK_ITEMS.get(color).get(), 8)
                               .pattern("CCC")
                               .pattern("C C")
                               .pattern("CCC")
                               .define('C', concrete)
                               .unlockedBy("has_" + prefix + "_concrete", has(concrete))
-                              .save(consumer, UselessMod.id("crafting/" + prefix + "_plastic"));
+                              .save(consumer, ResourceKey.create(Registries.RECIPE, UselessMod.id("crafting/" + prefix + "_plastic")));
 
-            ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS,
+            ShapedRecipeBuilder.shaped(items, RecipeCategory.BUILDING_BLOCKS,
                                        GlowPlasticBlock.GLOW_PLASTIC_BLOCK_ITEMS.get(color).get(), 8)
                               .pattern("CCC")
                               .pattern("CGC")
@@ -83,7 +85,7 @@ public class CraftingRecipes extends RecipeProvider {
                               .define('C', concrete)
                               .define('G', Items.GLOWSTONE_DUST)
                               .unlockedBy("has_" + prefix + "_concrete", has(concrete))
-                              .save(consumer, UselessMod.id("crafting/" + prefix + "_glow_plastic"));
+                              .save(consumer, ResourceKey.create(Registries.RECIPE, UselessMod.id("crafting/" + prefix + "_glow_plastic")));
 
             addPlasticConversionRecipe(consumer,
                     GlowPlasticBlock.PLASTIC_CTM_BLOCK_ITEMS.get(color).get(),
@@ -96,15 +98,15 @@ public class CraftingRecipes extends RecipeProvider {
         }
     }
 
-    private static void addPlasticConversionRecipe(
+    private void addPlasticConversionRecipe(
             RecipeOutput consumer, Item output, Item ingredient, String recipeName) {
-        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, output, 8)
+        ShapedRecipeBuilder.shaped(items, RecipeCategory.BUILDING_BLOCKS, output, 8)
                            .pattern("PPP")
                            .pattern("P P")
                            .pattern("PPP")
                            .define('P', ingredient)
                            .unlockedBy("has_" + recipeName.replace("_ctm", ""), has(ingredient))
-                           .save(consumer, UselessMod.id("crafting/" + recipeName));
+                           .save(consumer, ResourceKey.create(Registries.RECIPE, UselessMod.id("crafting/" + recipeName)));
     }
 
     private static Block getConcreteBlock(EnumColor color) {
@@ -131,47 +133,47 @@ public class CraftingRecipes extends RecipeProvider {
     }
 
     private void addMoldRecipes(RecipeOutput consumer) {
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.METAL_MOLD_PLATE.get(), 1)
+        ShapedRecipeBuilder.shaped(items, RecipeCategory.MISC, ModItems.METAL_MOLD_PLATE.get(), 1)
                            .pattern("XXX")
                            .define('X', ModItems.USELESS_INGOT_TIER_1.get())
                            .unlockedBy("has_ingot", has(ModItems.USELESS_INGOT_TIER_1.get()))
-                           .save(consumer, UselessMod.id("mold/metal_mold_plate"));
+                           .save(consumer, ResourceKey.create(Registries.RECIPE, UselessMod.id("mold/metal_mold_plate")));
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.METAL_MOLD_ROD.get(), 1)
+        ShapedRecipeBuilder.shaped(items, RecipeCategory.MISC, ModItems.METAL_MOLD_ROD.get(), 1)
                            .pattern("  X")
                            .pattern(" X ")
                            .pattern("X  ")
                            .define('X', ModItems.USELESS_INGOT_TIER_1.get())
                            .unlockedBy("has_ingot", has(ModItems.USELESS_INGOT_TIER_1.get()))
-                           .save(consumer, UselessMod.id("mold/metal_mold_rod"));
+                           .save(consumer, ResourceKey.create(Registries.RECIPE, UselessMod.id("mold/metal_mold_rod")));
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.METAL_MOLD_GEAR.get(), 1)
+        ShapedRecipeBuilder.shaped(items, RecipeCategory.MISC, ModItems.METAL_MOLD_GEAR.get(), 1)
                            .pattern(" X ")
                            .pattern("X X")
                            .pattern(" X ")
                            .define('X', ModItems.USELESS_INGOT_TIER_1.get())
                            .unlockedBy("has_ingot", has(ModItems.USELESS_INGOT_TIER_1.get()))
-                           .save(consumer, UselessMod.id("mold/metal_mold_gear"));
+                           .save(consumer, ResourceKey.create(Registries.RECIPE, UselessMod.id("mold/metal_mold_gear")));
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.METAL_MOLD_WIRE.get(), 1)
+        ShapedRecipeBuilder.shaped(items, RecipeCategory.MISC, ModItems.METAL_MOLD_WIRE.get(), 1)
                            .pattern(" X ")
                            .pattern("XXX")
                            .pattern(" X ")
                            .define('X', ModItems.USELESS_INGOT_TIER_1.get())
                            .unlockedBy("has_ingot", has(ModItems.USELESS_INGOT_TIER_1.get()))
-                           .save(consumer, UselessMod.id("mold/metal_mold_wire"));
+                           .save(consumer, ResourceKey.create(Registries.RECIPE, UselessMod.id("mold/metal_mold_wire")));
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.METAL_MOLD_BLOCK.get(), 1)
+        ShapedRecipeBuilder.shaped(items, RecipeCategory.MISC, ModItems.METAL_MOLD_BLOCK.get(), 1)
                            .pattern("XXX")
                            .pattern("X X")
                            .pattern("XXX")
                            .define('X', ModItems.USELESS_INGOT_TIER_1.get())
                            .unlockedBy("has_ingot", has(ModItems.USELESS_INGOT_TIER_1.get()))
-                           .save(consumer, UselessMod.id("mold/metal_mold_block"));
+                           .save(consumer, ResourceKey.create(Registries.RECIPE, UselessMod.id("mold/metal_mold_block")));
     }
 
     private void addAdvancedAlloyFurnaceBlockRecipe(RecipeOutput consumer) {
-        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS,
+        ShapedRecipeBuilder.shaped(items, RecipeCategory.BUILDING_BLOCKS,
                                    ModBlocks.ADVANCED_ALLOY_FURNACE_BLOCK.get(),
                                    1
                            )
@@ -192,7 +194,7 @@ public class CraftingRecipes extends RecipeProvider {
     }
 
     private void addOmniversalFurnaceRecipes(RecipeOutput consumer) {
-        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS,
+        ShapedRecipeBuilder.shaped(items, RecipeCategory.BUILDING_BLOCKS,
                                    ModBlocks.MULTIBLOCK_ALLOY_FURNACE_CORE.get())
                            .pattern("IRI")
                            .pattern("RFR")
@@ -201,9 +203,9 @@ public class CraftingRecipes extends RecipeProvider {
                            .define('R', Items.REDSTONE)
                            .define('F', ModBlocks.ADVANCED_ALLOY_FURNACE_BLOCK.get())
                            .unlockedBy("has_alloy_furnace", has(ModBlocks.ADVANCED_ALLOY_FURNACE_BLOCK.get()))
-                           .save(consumer, UselessMod.id("crafting/multiblock_alloy_furnace_core"));
+                           .save(consumer, ResourceKey.create(Registries.RECIPE, UselessMod.id("crafting/multiblock_alloy_furnace_core")));
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, ModBlocks.ME_PATTERN_ASSEMBLY.get())
+        ShapedRecipeBuilder.shaped(items, RecipeCategory.BUILDING_BLOCKS, ModBlocks.ME_PATTERN_ASSEMBLY.get())
                            .pattern(" R ")
                            .pattern("CPC")
                            .pattern(" R ")
@@ -211,9 +213,9 @@ public class CraftingRecipes extends RecipeProvider {
                            .define('C', Blocks.CHEST)
                            .define('P', AEBlocks.PATTERN_PROVIDER)
                            .unlockedBy("has_pattern_provider", has(AEBlocks.PATTERN_PROVIDER))
-                           .save(consumer, UselessMod.id("crafting/me_pattern_assembly"));
+                           .save(consumer, ResourceKey.create(Registries.RECIPE, UselessMod.id("crafting/me_pattern_assembly")));
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS, ModBlocks.OMNIVERSAL_MOLD_HUB.get())
+        ShapedRecipeBuilder.shaped(items, RecipeCategory.BUILDING_BLOCKS, ModBlocks.OMNIVERSAL_MOLD_HUB.get())
                            .pattern(" R ")
                            .pattern("CHR")
                            .pattern(" R ")
@@ -221,9 +223,9 @@ public class CraftingRecipes extends RecipeProvider {
                            .define('C', Blocks.CHEST)
                            .define('H', Blocks.HOPPER)
                            .unlockedBy("has_hopper", has(Blocks.HOPPER))
-                           .save(consumer, UselessMod.id("crafting/omniversal_mold_hub"));
+                           .save(consumer, ResourceKey.create(Registries.RECIPE, UselessMod.id("crafting/omniversal_mold_hub")));
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS,
+        ShapedRecipeBuilder.shaped(items, RecipeCategory.BUILDING_BLOCKS,
                                    ModBlocks.PASSIVE_CRAFTING_HATCH.get())
                            .pattern(" C ")
                            .pattern("EPE")
@@ -233,9 +235,9 @@ public class CraftingRecipes extends RecipeProvider {
                            .define('P', ModBlocks.ME_PATTERN_ASSEMBLY.get())
                            .define('R', Items.REDSTONE)
                            .unlockedBy("has_pattern_assembly", has(ModBlocks.ME_PATTERN_ASSEMBLY.get()))
-                           .save(consumer, UselessMod.id("crafting/passive_crafting_hatch"));
+                           .save(consumer, ResourceKey.create(Registries.RECIPE, UselessMod.id("crafting/passive_crafting_hatch")));
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS,
+        ShapedRecipeBuilder.shaped(items, RecipeCategory.BUILDING_BLOCKS,
                                    ModBlocks.OMNIVERSAL_FURNACE_CASING.get(), 8)
                            .pattern("NNN")
                            .pattern("NSN")
@@ -243,7 +245,7 @@ public class CraftingRecipes extends RecipeProvider {
                            .define('N', Items.IRON_NUGGET)
                            .define('S', Blocks.SMOOTH_STONE)
                            .unlockedBy("has_smooth_stone", has(Blocks.SMOOTH_STONE))
-                           .save(consumer, UselessMod.id("crafting/omniversal_furnace_casing"));
+                           .save(consumer, ResourceKey.create(Registries.RECIPE, UselessMod.id("crafting/omniversal_furnace_casing")));
 
         for (int tier = UselessCoilBlock.MIN_TIER; tier <= UselessCoilBlock.MAX_TIER; tier++) {
             var ingot = switch (tier) {
@@ -259,7 +261,7 @@ public class CraftingRecipes extends RecipeProvider {
                 case UselessCoilBlock.USEFUL_TIER -> ModItems.USEFUL_INGOT.get();
                 default -> throw new IllegalStateException("Unexpected coil tier: " + tier);
             };
-            ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS,
+            ShapedRecipeBuilder.shaped(items, RecipeCategory.BUILDING_BLOCKS,
                                        ModBlocks.USELESS_COILS.get(tier).get(), 16)
                                .pattern("CRC")
                                .pattern("RIR")
@@ -268,8 +270,8 @@ public class CraftingRecipes extends RecipeProvider {
                                .define('R', Items.REDSTONE)
                                .define('I', ingot)
                                .unlockedBy("has_tier_ingot", has(ingot))
-                               .save(consumer, UselessMod.id(
-                                       "crafting/" + UselessCoilBlock.registryName(tier)));
+                               .save(consumer, ResourceKey.create(Registries.RECIPE, UselessMod.id(
+                                       "crafting/" + UselessCoilBlock.registryName(tier))));
         }
 
     }
@@ -279,29 +281,29 @@ public class CraftingRecipes extends RecipeProvider {
             return;
         }
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.AE2_GIFT_PACKAGE.get(), 1)
+        ShapedRecipeBuilder.shaped(items, RecipeCategory.MISC, ModItems.AE2_GIFT_PACKAGE.get(), 1)
                            .pattern("SPS")
                            .pattern("PPP")
                            .pattern("SPS")
                            .define('P', ItemTags.PLANKS)
                            .define('S', Items.STICK)
                            .unlockedBy("has_planks", has(ItemTags.PLANKS))
-                           .save(consumer, UselessMod.id("crafting/ae2_gift_package"));
+                           .save(consumer, ResourceKey.create(Registries.RECIPE, UselessMod.id("crafting/ae2_gift_package")));
     }
 
     private void addPatternConverterRecipe(RecipeOutput consumer) {
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.OMNIVERSAL_PATTERN_CONVERTER.get())
+        ShapedRecipeBuilder.shaped(items, RecipeCategory.MISC, ModItems.OMNIVERSAL_PATTERN_CONVERTER.get())
                            .pattern("GPG")
                            .pattern(" L ")
                            .define('G', Items.YELLOW_DYE)
                            .define('P', AEItems.BLANK_PATTERN)
                            .define('L', AEItems.LOGIC_PROCESSOR)
                            .unlockedBy("has_blank_pattern", has(AEItems.BLANK_PATTERN))
-                           .save(consumer, UselessMod.id("crafting/omniversal_pattern_converter"));
+                           .save(consumer, ResourceKey.create(Registries.RECIPE, UselessMod.id("crafting/omniversal_pattern_converter")));
     }
 
     private void addSupervisorRecipe(RecipeOutput consumer) {
-        ShapelessRecipeBuilder.shapeless(RecipeCategory.BUILDING_BLOCKS, ModItems.SUPERVISOR.get())
+        ShapelessRecipeBuilder.shapeless(items, RecipeCategory.BUILDING_BLOCKS, ModItems.SUPERVISOR.get())
                                .requires(ModItems.USEFUL_INGOT.get())
                                .requires(Items.PINK_WOOL)
                                .requires(Items.BLACK_WOOL)
@@ -312,7 +314,7 @@ public class CraftingRecipes extends RecipeProvider {
                                .requires(Items.YELLOW_WOOL)
                                .requires(Items.ORANGE_WOOL)
                                .unlockedBy("has_useful_ingot", has(ModItems.USEFUL_INGOT.get()))
-                               .save(consumer, UselessMod.id("crafting/supervisor"));
+                               .save(consumer, ResourceKey.create(Registries.RECIPE, UselessMod.id("crafting/supervisor")));
     }
 
     private void addAdvancedAlloyFurnaceRecipes(RecipeOutput output) {
@@ -324,7 +326,7 @@ public class CraftingRecipes extends RecipeProvider {
 
     private void addPossibleUsefulIngotRecipe(RecipeOutput output) {
         // Possible Useful Ingot - 工作台合成配方（9个不同等级的无用锭）
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.POSSIBLE_USEFUL_INGOT.get(), 1)
+        ShapedRecipeBuilder.shaped(items, RecipeCategory.MISC, ModItems.POSSIBLE_USEFUL_INGOT.get(), 1)
                            .pattern("123")
                            .pattern("456")
                            .pattern("789")
@@ -338,7 +340,7 @@ public class CraftingRecipes extends RecipeProvider {
                            .define('8', ModItems.USELESS_INGOT_TIER_8.get())
                            .define('9', ModItems.USELESS_INGOT_TIER_9.get())
                            .unlockedBy("has_ingot", has(ModItems.USELESS_INGOT_TIER_1.get()))
-                           .save(output, UselessMod.id("crafting/possible_useful_ingot"));
+                           .save(output, ResourceKey.create(Registries.RECIPE, UselessMod.id("crafting/possible_useful_ingot")));
     }
 
     private void addUselessIngotRecipes(RecipeOutput output) {
@@ -354,7 +356,7 @@ public class CraftingRecipes extends RecipeProvider {
                                          .energy(10000)
                                          .processTime(1)
                                          .mode(AlloyFurnaceMode.NORMAL)
-                                         .save(output, UselessMod.id("advanced_alloy/ingot/useless_ingot_tier_1"));
+                                         .save(output, ResourceKey.create(Registries.RECIPE, UselessMod.id("advanced_alloy/ingot/useless_ingot_tier_1")));
 
         // Tier 2 - 使用1阶无用锭作为输入材料
         AdvancedAlloyFurnaceRecipeBuilder.create()
@@ -368,7 +370,7 @@ public class CraftingRecipes extends RecipeProvider {
                                          .energy(50000)
                                          .processTime(1)
                                          .mode(AlloyFurnaceMode.NORMAL)
-                                         .save(output, UselessMod.id("advanced_alloy/ingot/useless_ingot_tier_2"));
+                                         .save(output, ResourceKey.create(Registries.RECIPE, UselessMod.id("advanced_alloy/ingot/useless_ingot_tier_2")));
 
         // Tier 3 - 使用2阶无用锭作为输入材料
         AdvancedAlloyFurnaceRecipeBuilder.create()
@@ -382,7 +384,7 @@ public class CraftingRecipes extends RecipeProvider {
                                          .energy(100000)
                                          .processTime(1)
                                          .mode(AlloyFurnaceMode.NORMAL)
-                                         .save(output, UselessMod.id("advanced_alloy/ingot/useless_ingot_tier_3"));
+                                         .save(output, ResourceKey.create(Registries.RECIPE, UselessMod.id("advanced_alloy/ingot/useless_ingot_tier_3")));
 
         // Tier 4 - 使用3阶无用锭作为输入材料
         AdvancedAlloyFurnaceRecipeBuilder.create()
@@ -396,7 +398,7 @@ public class CraftingRecipes extends RecipeProvider {
                                          .energy(500000)
                                          .processTime(1)
                                          .mode(AlloyFurnaceMode.NORMAL)
-                                         .save(output, UselessMod.id("advanced_alloy/ingot/useless_ingot_tier_4"));
+                                         .save(output, ResourceKey.create(Registries.RECIPE, UselessMod.id("advanced_alloy/ingot/useless_ingot_tier_4")));
 
         // Tier 5 - 使用4阶无用锭作为输入材料
         AdvancedAlloyFurnaceRecipeBuilder.create()
@@ -410,7 +412,7 @@ public class CraftingRecipes extends RecipeProvider {
                                          .energy(1000000)
                                          .processTime(1)
                                          .mode(AlloyFurnaceMode.NORMAL)
-                                         .save(output, UselessMod.id("advanced_alloy/ingot/useless_ingot_tier_5"));
+                                         .save(output, ResourceKey.create(Registries.RECIPE, UselessMod.id("advanced_alloy/ingot/useless_ingot_tier_5")));
 
         // Tier 6 - 使用5阶无用锭作为输入材料
         AdvancedAlloyFurnaceRecipeBuilder.create()
@@ -424,7 +426,7 @@ public class CraftingRecipes extends RecipeProvider {
                                          .energy(5000000)
                                          .processTime(1)
                                          .mode(AlloyFurnaceMode.NORMAL)
-                                         .save(output, UselessMod.id("advanced_alloy/ingot/useless_ingot_tier_6"));
+                                         .save(output, ResourceKey.create(Registries.RECIPE, UselessMod.id("advanced_alloy/ingot/useless_ingot_tier_6")));
 
         // Tier 7 - 使用6阶无用锭作为输入材料
         AdvancedAlloyFurnaceRecipeBuilder.create()
@@ -438,7 +440,7 @@ public class CraftingRecipes extends RecipeProvider {
                                          .energy(10000000)
                                          .processTime(1)
                                          .mode(AlloyFurnaceMode.NORMAL)
-                                         .save(output, UselessMod.id("advanced_alloy/ingot/useless_ingot_tier_7"));
+                                         .save(output, ResourceKey.create(Registries.RECIPE, UselessMod.id("advanced_alloy/ingot/useless_ingot_tier_7")));
 
         // Tier 8 - 使用7阶无用锭作为输入材料
         AdvancedAlloyFurnaceRecipeBuilder.create()
@@ -452,7 +454,7 @@ public class CraftingRecipes extends RecipeProvider {
                                          .energy(50000000)
                                          .processTime(1)
                                          .mode(AlloyFurnaceMode.NORMAL)
-                                         .save(output, UselessMod.id("advanced_alloy/ingot/useless_ingot_tier_8"));
+                                         .save(output, ResourceKey.create(Registries.RECIPE, UselessMod.id("advanced_alloy/ingot/useless_ingot_tier_8")));
 
         // Tier 9 - 使用8阶无用锭作为输入材料
         AdvancedAlloyFurnaceRecipeBuilder.create()
@@ -466,7 +468,7 @@ public class CraftingRecipes extends RecipeProvider {
                                          .energy(100000000)
                                          .processTime(1)
                                          .mode(AlloyFurnaceMode.NORMAL)
-                                         .save(output, UselessMod.id("advanced_alloy/ingot/useless_ingot_tier_9"));
+                                         .save(output, ResourceKey.create(Registries.RECIPE, UselessMod.id("advanced_alloy/ingot/useless_ingot_tier_9")));
 
         // Possible Useful Ingot - 合成配方（工作台）
         // 使用9个不同等级的无用锭合成
@@ -484,7 +486,7 @@ public class CraftingRecipes extends RecipeProvider {
                                          .energy(10000000)
                                          .processTime(100)
                                          .mode(AlloyFurnaceMode.NORMAL)
-                                         .save(output, UselessMod.id("advanced_alloy/ingot/useful_ingot"));
+                                         .save(output, ResourceKey.create(Registries.RECIPE, UselessMod.id("advanced_alloy/ingot/useful_ingot")));
     }
 
     private void addUselessGearRecipes(RecipeOutput output) {
@@ -522,7 +524,7 @@ public class CraftingRecipes extends RecipeProvider {
                                              .energy(1000 * i)
                                              .processTime(40)
                                              .mode(AlloyFurnaceMode.NORMAL)
-                                             .save(output, UselessMod.id("advanced_alloy/gear/useless_gear_tier_" + i));
+                                             .save(output, ResourceKey.create(Registries.RECIPE, UselessMod.id("advanced_alloy/gear/useless_gear_tier_" + i)));
         }
     }
 
@@ -562,12 +564,12 @@ public class CraftingRecipes extends RecipeProvider {
                                              .energy(1000 * i)
                                              .processTime(40)
                                              .mode(AlloyFurnaceMode.NORMAL)
-                                             .save(output, UselessMod.id("advanced_alloy/glass/useless_glass_tier_" + i));
+                                             .save(output, ResourceKey.create(Registries.RECIPE, UselessMod.id("advanced_alloy/glass/useless_glass_tier_" + i)));
         }
     }
 
     private void addEndlessBeafItemRecipe(RecipeOutput consumer) {
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.ENDLESS_BEAF_ITEM.get(), 1)
+        ShapedRecipeBuilder.shaped(items, RecipeCategory.MISC, ModItems.ENDLESS_BEAF_ITEM.get(), 1)
                            .pattern("ABC")
                            .pattern("DEF")
                            .pattern("IGH")
@@ -585,7 +587,7 @@ public class CraftingRecipes extends RecipeProvider {
     }
 
     private void addOreGeneratorBlockRecipe(RecipeOutput consumer) {
-        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS,
+        ShapedRecipeBuilder.shaped(items, RecipeCategory.BUILDING_BLOCKS,
                                    ModBlocks.ORE_GENERATOR_BLOCK.get(),
                                    1
                            )
@@ -598,7 +600,7 @@ public class CraftingRecipes extends RecipeProvider {
     }
 
     private void addTeleportBlockRecipes(RecipeOutput consumer) {
-        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS,
+        ShapedRecipeBuilder.shaped(items, RecipeCategory.BUILDING_BLOCKS,
                                    ModBlocks.TELEPORT_BLOCK.get(),
                                    1
                            )
@@ -608,9 +610,9 @@ public class CraftingRecipes extends RecipeProvider {
                            .define('A', ItemTags.PLANKS)
                            .define('B', Blocks.DIRT)
                            .unlockedBy("has_planks", has(ItemTags.PLANKS))
-                           .save(consumer, UselessMod.id("teleport/teleport_block"));
+                           .save(consumer, ResourceKey.create(Registries.RECIPE, UselessMod.id("teleport/teleport_block")));
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS,
+        ShapedRecipeBuilder.shaped(items, RecipeCategory.BUILDING_BLOCKS,
                                    ModBlocks.TELEPORT_BLOCK_2.get(),
                                    1
                            )
@@ -620,9 +622,9 @@ public class CraftingRecipes extends RecipeProvider {
                            .define('A', ItemTags.PLANKS)
                            .define('B', Blocks.DIRT)
                            .unlockedBy("has_planks", has(ItemTags.PLANKS))
-                           .save(consumer, UselessMod.id("teleport/teleport_block_2"));
+                           .save(consumer, ResourceKey.create(Registries.RECIPE, UselessMod.id("teleport/teleport_block_2")));
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.BUILDING_BLOCKS,
+        ShapedRecipeBuilder.shaped(items, RecipeCategory.BUILDING_BLOCKS,
                                    ModBlocks.TELEPORT_BLOCK_3.get(),
                                    1
                            )
@@ -632,6 +634,6 @@ public class CraftingRecipes extends RecipeProvider {
                            .define('B', ItemTags.PLANKS)
                            .define('A', Blocks.DIRT)
                            .unlockedBy("has_planks", has(ItemTags.PLANKS))
-                           .save(consumer, UselessMod.id("teleport/teleport_block_3"));
+                           .save(consumer, ResourceKey.create(Registries.RECIPE, UselessMod.id("teleport/teleport_block_3")));
     }
 }

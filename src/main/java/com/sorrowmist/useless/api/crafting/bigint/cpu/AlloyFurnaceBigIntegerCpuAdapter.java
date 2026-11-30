@@ -2,7 +2,7 @@ package com.sorrowmist.useless.api.crafting.bigint.cpu;
 
 import appeng.api.stacks.AEKey;
 import com.sorrowmist.useless.api.crafting.bigint.AlloyFurnaceBigIntegerOutput;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.NotNull;
 
 import java.math.BigInteger;
@@ -40,7 +40,7 @@ import java.util.Map;
 public interface AlloyFurnaceBigIntegerCpuAdapter {
 
     /** @return 全局唯一的适配器 id，用于注册去重与持久化 */
-    @NotNull ResourceLocation id();
+    @NotNull Identifier id();
 
     /**
      * 批次已被机器接受（材料所有权已转移）。

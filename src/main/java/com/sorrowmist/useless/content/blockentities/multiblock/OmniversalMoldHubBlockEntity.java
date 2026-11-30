@@ -1,5 +1,8 @@
 package com.sorrowmist.useless.content.blockentities.multiblock;
 
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
+
 import com.sorrowmist.useless.content.blockentities.PagedMenuPageMemory;
 import com.sorrowmist.useless.content.blockentities.RecoverableItemStackHandler;
 import com.sorrowmist.useless.content.recipe.AlloyFurnaceRecipeCatalog;
@@ -11,6 +14,7 @@ import com.sorrowmist.useless.init.ModBlockEntities;
 import com.sorrowmist.useless.init.ModTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
+import com.sorrowmist.useless.utils.NbtValueIo;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -82,7 +86,7 @@ public final class OmniversalMoldHubBlockEntity extends BlockEntity implements M
     public void bindExternalInventory(@Nullable ExternalInventoryReference requested,
                                       @Nullable CompoundTag legacyInventory,
                                       HolderLookup.Provider registries) {
-        if (level == null || level.isClientSide) return;
+        if (level == null || level.isClientSide()) return;
         if (externalInventoryLoaded) {
             // 放置方块时 vanilla 会先调 clearRemoved()、后调 setPlacedBy()，前者可能在物品上的引用
             // 尚未写入 BE 组件字段时抢先绑定了临时占位。此处必须用物品携带的引用覆盖它，
@@ -100,7 +104,7 @@ public final class OmniversalMoldHubBlockEntity extends BlockEntity implements M
     }
 
     private void ensureExternalInventory() {
-        if (externalInventoryLoaded || level == null || level.isClientSide) return;
+        if (externalInventoryLoaded || level == null || level.isClientSide()) return;
         bindExternalInventory(
                 ExternalInventoryStore.getReference(this),
                 pendingLegacyInventory,
@@ -188,7 +192,7 @@ public final class OmniversalMoldHubBlockEntity extends BlockEntity implements M
         moldMatchCache.clear();
         cachedAvailableMolds = null;
         cachedPreparedMolds = null;
-        if (externalInventoryLoaded && level != null && !level.isClientSide) {
+        if (externalInventoryLoaded && level != null && !level.isClientSide()) {
             ExternalInventoryStore.save(level, inventoryReference, molds, level.registryAccess());
         }
         setChanged();
@@ -225,26 +229,28 @@ public final class OmniversalMoldHubBlockEntity extends BlockEntity implements M
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        CompoundTag tag = NbtValueIo.toTag(input);
         pendingLegacyInventory = tag.contains("Molds")
-                ? tag.getCompound("Molds").copy() : null;
+                ? tag.getCompoundOrEmpty("Molds").copy() : null;
         moldMatchCache.clear();
         cachedAvailableMolds = null;
         cachedPreparedMolds = null;
         cachedActiveSlots = -1;
         cachedRecipeCatalogGeneration = -1L;
-        controllerPos = tag.contains("Controller") ? BlockPos.of(tag.getLong("Controller")) : null;
-        structureGeneration = tag.getLong("StructureGeneration");
-        pageMemory.load(tag);
+        controllerPos = input.keySet().contains("Controller")
+                ? BlockPos.of(input.getLongOr("Controller", 0L)) : null;
+        structureGeneration = input.getLongOr("StructureGeneration", 0L);
+        pageMemory.load(input);
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        if (controllerPos != null) tag.putLong("Controller", controllerPos.asLong());
-        tag.putLong("StructureGeneration", structureGeneration);
-        pageMemory.save(tag);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        if (controllerPos != null) output.putLong("Controller", controllerPos.asLong());
+        output.putLong("StructureGeneration", structureGeneration);
+        pageMemory.save(output);
     }
 
     @Override

@@ -16,6 +16,9 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.item.ItemResource;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
 import static com.sorrowmist.useless.content.machines.advanced_alloy_furnace.layout.AdvancedAlloyFurnaceLayout.CATALYST_SLOT;
@@ -128,7 +131,7 @@ public final class FurnaceAutoIoController {
      * 周围容器与 AE 网络的变化无从得知，最迟一个封顶间隔后被发现。
      */
     public void tick(Level level) {
-        if (level.isClientSide) return;
+        if (level.isClientSide()) return;
 
         if (this.idleWaitTicks > 0) {
             if (this.context.getIoStateRevision() == this.observedRevision) {
@@ -191,8 +194,9 @@ public final class FurnaceAutoIoController {
 
             // 输入物品
             if (mode.allowsMaterialInput() || mode.allowsCatalystInput() || mode.allowsMoldInput()) {
-                IItemHandler srcHandler = level.getCapability(
-                        Capabilities.ItemHandler.BLOCK, srcPos, srcEntity.getBlockState(), srcEntity, dir.getOpposite());
+                ResourceHandler<ItemResource> srcResources = level.getCapability(
+                        Capabilities.Item.BLOCK, srcPos, srcEntity.getBlockState(), srcEntity, dir.getOpposite());
+                IItemHandler srcHandler = srcResources == null ? null : IItemHandler.of(srcResources);
                 if (srcHandler != null) {
                     IItemHandler selfHandler = new FurnaceSidedItemHandler(this.itemHandler, dir, this.context);
                     int[] targetSlots = getAutoInputSlotCandidates(mode);
@@ -218,8 +222,9 @@ public final class FurnaceAutoIoController {
 
             // 输入流体
             if (mode.allowsMaterialInput()) {
-                IFluidHandler srcFluidHandler = level.getCapability(
-                        Capabilities.FluidHandler.BLOCK, srcPos, srcEntity.getBlockState(), srcEntity, dir.getOpposite());
+                ResourceHandler<FluidResource> srcFluidResources = level.getCapability(
+                        Capabilities.Fluid.BLOCK, srcPos, srcEntity.getBlockState(), srcEntity, dir.getOpposite());
+                IFluidHandler srcFluidHandler = srcFluidResources == null ? null : IFluidHandler.of(srcFluidResources);
                 if (srcFluidHandler != null) {
                     IFluidHandler selfFluidHandler = new FurnaceSidedFluidHandler(this.inputFluidTanks, this.outputFluidTanks, dir, this.context);
                     FluidStack drained = srcFluidHandler.drain(Integer.MAX_VALUE, IFluidHandler.FluidAction.SIMULATE);
@@ -385,13 +390,14 @@ public final class FurnaceAutoIoController {
 
         if (targetEntity == null) return false;
 
-        IItemHandler targetHandler = level.getCapability(
-                Capabilities.ItemHandler.BLOCK,
+        ResourceHandler<ItemResource> targetResources = level.getCapability(
+                Capabilities.Item.BLOCK,
                 targetPos,
                 targetEntity.getBlockState(),
                 targetEntity,
                 direction.getOpposite()
         );
+        IItemHandler targetHandler = targetResources == null ? null : IItemHandler.of(targetResources);
 
         if (targetHandler == null) return false;
 
@@ -425,13 +431,14 @@ public final class FurnaceAutoIoController {
 
         if (targetEntity == null) return 0;
 
-        IFluidHandler targetHandler = level.getCapability(
-                Capabilities.FluidHandler.BLOCK,
+        ResourceHandler<FluidResource> targetFluidResources = level.getCapability(
+                Capabilities.Fluid.BLOCK,
                 targetPos,
                 targetEntity.getBlockState(),
                 targetEntity,
                 direction.getOpposite()
         );
+        IFluidHandler targetHandler = targetFluidResources == null ? null : IFluidHandler.of(targetFluidResources);
 
         if (targetHandler == null) return 0;
 

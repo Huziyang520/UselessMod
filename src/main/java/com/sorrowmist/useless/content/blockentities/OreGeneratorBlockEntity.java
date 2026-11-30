@@ -21,7 +21,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.Containers;
@@ -37,6 +39,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
@@ -53,11 +57,11 @@ public final class OreGeneratorBlockEntity extends BlockEntity
 
     private static final TagKey<Item> RAW_MATERIALS = TagKey.create(
             Registries.ITEM,
-            ResourceLocation.fromNamespaceAndPath("c", "raw_materials")
+            Identifier.fromNamespaceAndPath("c", "raw_materials")
     );
     private static final TagKey<Item> ORES = TagKey.create(
             Registries.ITEM,
-            ResourceLocation.fromNamespaceAndPath("c", "ores")
+            Identifier.fromNamespaceAndPath("c", "ores")
     );
 
     private final OreGeneratorSampleHandler samples = new OreGeneratorSampleHandler(
@@ -159,7 +163,7 @@ public final class OreGeneratorBlockEntity extends BlockEntity
     }
 
     public void tick() {
-        if (level == null || level.isClientSide || unloading || isRemoved()) return;
+        if (level == null || level.isClientSide() || unloading || isRemoved()) return;
 
         outputTickCounter++;
         if (outputTickCounter < OUTPUT_INTERVAL_TICKS) {
@@ -227,9 +231,10 @@ public final class OreGeneratorBlockEntity extends BlockEntity
         ItemStack remainder = stack;
         for (Direction direction : Direction.values()) {
             BlockPos adjacentPos = worldPosition.relative(direction);
-            IItemHandler targetHandler = level.getCapability(
-                    Capabilities.ItemHandler.BLOCK, adjacentPos, direction.getOpposite());
-            if (targetHandler == null) continue;
+            ResourceHandler<ItemResource> targetResources = level.getCapability(
+                    Capabilities.Item.BLOCK, adjacentPos, direction.getOpposite());
+            if (targetResources == null) continue;
+            IItemHandler targetHandler = IItemHandler.of(targetResources);
 
             for (int slot = 0; slot < targetHandler.getSlots() && !remainder.isEmpty(); slot++) {
                 remainder = targetHandler.insertItem(slot, remainder, false);
@@ -257,24 +262,23 @@ public final class OreGeneratorBlockEntity extends BlockEntity
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        if (tag.contains("Samples")) {
-            samples.deserializeNBT(registries, tag.getCompound("Samples"));
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        if (input.keySet().contains("Samples")) {
+            samples.deserialize(input.childOrEmpty("Samples"));
             normalizeSamples();
-        } else if (tag.contains("Inventory")) {
-            // Migrate the old single-slot generator input into the first sample
-            // slot while deliberately discarding its former stack multiplier.
+        } else if (input.keySet().contains("Inventory")) {
+            // 旧存档的单槽输入迁进第一个样本槽，原倍率丢弃。
             ItemStackHandler legacy = new ItemStackHandler(1);
-            legacy.deserializeNBT(registries, tag.getCompound("Inventory"));
+            legacy.deserialize(input.childOrEmpty("Inventory"));
             ItemStack oldSample = legacy.getStackInSlot(0);
             if (isValidSample(oldSample)) samples.setStackInSlot(0, oldSample);
         }
-        outputRate = Math.max(1L, tag.getLong("OutputRate"));
+        outputRate = Math.max(1L, input.getLongOr("OutputRate", 0L));
         outputTickCounter = Math.max(0,
-                Math.min(OUTPUT_INTERVAL_TICKS - 1, tag.getInt("OutputTickCounter")));
-        outputToAe = tag.getBoolean("OutputToAe");
-        mainNode.loadFromNBT(tag);
+                Math.min(OUTPUT_INTERVAL_TICKS - 1, input.getIntOr("OutputTickCounter", 0)));
+        outputToAe = input.getBooleanOr("OutputToAe", false);
+        mainNode.deserialize(input);
     }
 
     private void normalizeSamples() {
@@ -294,13 +298,13 @@ public final class OreGeneratorBlockEntity extends BlockEntity
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.put("Samples", samples.serializeNBT(registries));
-        tag.putLong("OutputRate", outputRate);
-        tag.putInt("OutputTickCounter", outputTickCounter);
-        tag.putBoolean("OutputToAe", outputToAe);
-        mainNode.saveToNBT(tag);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        samples.serialize(output.child("Samples"));
+        output.putLong("OutputRate", outputRate);
+        output.putInt("OutputTickCounter", outputTickCounter);
+        output.putBoolean("OutputToAe", outputToAe);
+        mainNode.serialize(output);
     }
 
     public void drops() {

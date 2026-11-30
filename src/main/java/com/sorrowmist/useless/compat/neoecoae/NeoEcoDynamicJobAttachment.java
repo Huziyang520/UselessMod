@@ -7,7 +7,7 @@ import cn.dancingsnow.neoecoae.api.me.lifecycle.ECOCraftingJobResult;
 import com.sorrowmist.useless.content.machines.advanced_alloy_furnace.ae.DynamicPatternCpuStateManager;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
@@ -27,7 +27,7 @@ public final class NeoEcoDynamicJobAttachment implements ECOCraftingJobAttachmen
     }
 
     @Override
-    public ResourceLocation id() {
+    public Identifier id() {
         return NeoEcoCompat.DYNAMIC_OUTPUT_ATTACHMENT;
     }
 

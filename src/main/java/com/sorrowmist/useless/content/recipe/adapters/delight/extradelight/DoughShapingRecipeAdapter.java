@@ -7,11 +7,11 @@ import com.sorrowmist.useless.content.recipe.AdvancedAlloyFurnaceRecipe;
 import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.RecipeSourceIds;
-import com.sorrowmist.useless.content.recipe.adapters.delight.DelightRecipeAdapterUtils;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.fluids.FluidStack;
 import org.jetbrains.annotations.Nullable;
@@ -21,8 +21,8 @@ import java.util.List;
 import java.util.Map;
 
 public final class DoughShapingRecipeAdapter implements IRecipeAdapter<DoughShapingRecipe> {
-    private static final ResourceLocation MOLD_ID =
-            ResourceLocation.fromNamespaceAndPath("extradelight", "dough_shaping");
+    private static final Identifier MOLD_ID =
+            Identifier.fromNamespaceAndPath("extradelight", "dough_shaping");
 
     @Override
     public String sourceId() {
@@ -47,14 +47,14 @@ public final class DoughShapingRecipeAdapter implements IRecipeAdapter<DoughShap
         }
         DoughShapingRecipe source = holder.value();
         ItemStack output = source.getResultItem(level == null ? null : level.registryAccess());
-        if (source.getIngredients().isEmpty() || output == null || output.isEmpty()) {
+        if (source.placementInfo().ingredients().isEmpty() || output == null || output.isEmpty()) {
             return List.of();
         }
         return List.of(new AdvancedAlloyFurnaceRecipe(
                 AdapterUtils.convertedId(holder.id()),
-                List.of(new CountedIngredient(source.getIngredients().getFirst(), 1L)),
+                List.of(new CountedIngredient(source.placementInfo().ingredients().getFirst(), 1L)),
                 List.of(), List.of(), List.of(output.copy()), List.of(), List.of(),
-                AdapterUtils.DEFAULT_ENERGY, AdapterUtils.DEFAULT_PROCESS_TIME, Ingredient.EMPTY, 0,
+                AdapterUtils.DEFAULT_ENERGY, AdapterUtils.DEFAULT_PROCESS_TIME, Ingredient.of(), 0,
                 List.of(AdapterUtils.toMoldIngredient(getMoldItem())), AlloyFurnaceMode.NORMAL));
     }
 
@@ -66,11 +66,9 @@ public final class DoughShapingRecipeAdapter implements IRecipeAdapter<DoughShap
             return List.of();
         }
         List<RecipeHolder<DoughShapingRecipe>> matches = new ArrayList<>();
-        for (RecipeHolder<DoughShapingRecipe> holder : DelightRecipeAdapterUtils.allOf(
-                level.getRecipeManager(), DoughShapingRecipe.class)) {
-            if (!holder.value().getIngredients().isEmpty()
-                    && DelightRecipeAdapterUtils.matchesItems(
-                    List.of(new CountedIngredient(holder.value().getIngredients().getFirst(), 1L)),
+                (RecipeManager) level.recipeAccess(), DoughShapingRecipe.class)) {
+            if (!holder.value().placementInfo().ingredients().isEmpty()
+                    List.of(new CountedIngredient(holder.value().placementInfo().ingredients().getFirst(), 1L)),
                     mergedInputs, List.of())) {
                 matches.add(holder);
             }

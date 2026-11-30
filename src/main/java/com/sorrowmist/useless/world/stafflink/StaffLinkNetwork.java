@@ -1,5 +1,7 @@
 package com.sorrowmist.useless.world.stafflink;
 
+import com.sorrowmist.useless.utils.NbtValueIo;
+
 import com.sorrowmist.useless.content.stafflink.LinkFlow;
 import com.sorrowmist.useless.content.stafflink.ResourceFamily;
 import com.sorrowmist.useless.content.stafflink.StaffLinkRoute;
@@ -7,6 +9,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -14,7 +17,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -290,7 +293,7 @@ public final class StaffLinkNetwork {
 
     public CompoundTag save(HolderLookup.Provider registries) {
         CompoundTag tag = new CompoundTag();
-        tag.putUUID(TAG_ID, id);
+        tag.store(TAG_ID, net.minecraft.core.UUIDUtil.CODEC, id);
         tag.putString(TAG_NAME, name);
 
         ListTag routeList = new ListTag();
@@ -302,7 +305,7 @@ public final class StaffLinkNetwork {
         ListTag nameList = new ListTag();
         anchorNames.forEach((anchor, anchorName) -> {
             CompoundTag entry = new CompoundTag();
-            entry.putString(TAG_DIMENSION, anchor.dimension().location().toString());
+            entry.putString(TAG_DIMENSION, anchor.dimension().identifier().toString());
             entry.putLong(TAG_POS, anchor.pos().asLong());
             entry.putString(TAG_LABEL, anchorName);
             nameList.add(entry);
@@ -313,28 +316,28 @@ public final class StaffLinkNetwork {
 
     public static StaffLinkNetwork load(CompoundTag tag, HolderLookup.Provider registries) {
         StaffLinkNetwork network = new StaffLinkNetwork(
-                tag.hasUUID(TAG_ID) ? tag.getUUID(TAG_ID) : UUID.randomUUID(),
-                tag.getString(TAG_NAME));
+                tag.read(TAG_ID, UUIDUtil.CODEC).orElseGet(UUID::randomUUID),
+                tag.getStringOr(TAG_NAME, ""));
 
-        ListTag routeList = tag.getList(TAG_ROUTES, Tag.TAG_COMPOUND);
+        ListTag routeList = tag.getListOrEmpty(TAG_ROUTES);
         for (int i = 0; i < routeList.size(); i++) {
-            StaffLinkRoute route = StaffLinkRoute.load(routeList.getCompound(i), registries);
+            StaffLinkRoute route = StaffLinkRoute.load(routeList.getCompoundOrEmpty(i), registries);
             if (route != null) {
                 network.routes.add(route);
             }
         }
 
-        ListTag nameList = tag.getList(TAG_ANCHOR_NAMES, Tag.TAG_COMPOUND);
+        ListTag nameList = tag.getListOrEmpty(TAG_ANCHOR_NAMES);
         for (int i = 0; i < nameList.size(); i++) {
-            CompoundTag entry = nameList.getCompound(i);
-            ResourceLocation dimensionId = ResourceLocation.tryParse(entry.getString(TAG_DIMENSION));
-            String anchorName = entry.getString(TAG_LABEL);
+            CompoundTag entry = nameList.getCompoundOrEmpty(i);
+            Identifier dimensionId = Identifier.tryParse(entry.getStringOr(TAG_DIMENSION, ""));
+            String anchorName = entry.getStringOr(TAG_LABEL, "");
             if (dimensionId == null || anchorName.isEmpty()) {
                 continue;
             }
             network.anchorNames.put(
                     GlobalPos.of(ResourceKey.create(Registries.DIMENSION, dimensionId),
-                            BlockPos.of(entry.getLong(TAG_POS))),
+                            BlockPos.of(entry.getLongOr(TAG_POS, 0L))),
                     anchorName);
         }
         return network;

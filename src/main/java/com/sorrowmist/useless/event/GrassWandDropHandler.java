@@ -6,12 +6,14 @@ import com.sorrowmist.useless.content.items.EndlessBeafItem;
 import com.sorrowmist.useless.core.component.UComponents;
 import com.sorrowmist.useless.core.config.ConfigManager;
 import com.sorrowmist.useless.init.ModItems;
+
+import java.util.List;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomModelData;
 import net.minecraft.world.level.block.Blocks;
@@ -26,7 +28,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 @EventBusSubscriber(modid = UselessMod.MODID)
 public final class GrassWandDropHandler {
-    private static final ResourceLocation ADVANCEMENT_ID = UselessMod.id("grass_wand_drop");
+    private static final Identifier ADVANCEMENT_ID = UselessMod.id("grass_wand_drop");
     private static final String ADVANCEMENT_CRITERION = "main";
     private static final Set<UUID> COMPLETED_PLAYERS = ConcurrentHashMap.newKeySet();
 
@@ -74,7 +76,8 @@ public final class GrassWandDropHandler {
 
         ItemStack wand = new ItemStack(ModItems.ENDLESS_BEAF_ITEM.get());
         wand.set(UComponents.EnchantModeComponent.get(), EnchantMode.FORTUNE);
-        wand.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(0));
+        wand.set(DataComponents.CUSTOM_MODEL_DATA,
+                new CustomModelData(List.of(0.0F), List.of(), List.of(), List.of()));
         EndlessBeafItem.refreshEnchantments(wand, event.getLevel());
         BlockPos pos = event.getPos();
         event.getDrops().add(new ItemEntity(
@@ -86,7 +89,7 @@ public final class GrassWandDropHandler {
     }
 
     private static AdvancementHolder getAdvancement(ServerPlayer player) {
-        return player.getServer().getAdvancements().get(ADVANCEMENT_ID);
+        return player.level().getServer().getAdvancements().get(ADVANCEMENT_ID);
     }
 
     private static boolean hasCompletedAdvancement(ServerPlayer player) {

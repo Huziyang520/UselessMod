@@ -8,7 +8,7 @@ import com.sorrowmist.useless.world.teleport.UselessDimTeleporter2;
 import com.sorrowmist.useless.world.teleport.UselessDimTeleporter3;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.neoforged.bus.api.IEventBus;
@@ -60,7 +60,7 @@ public class UselessDimensions {
 
     private static ResourceKey<Level> key(String path) {
         return ResourceKey.create(Registries.DIMENSION,
-                ResourceLocation.fromNamespaceAndPath(UselessMod.MODID, path));
+                Identifier.fromNamespaceAndPath(UselessMod.MODID, path));
     }
 
     public static void init(IEventBus modEventBus) {

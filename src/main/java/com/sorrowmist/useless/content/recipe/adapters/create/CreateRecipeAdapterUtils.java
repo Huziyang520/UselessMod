@@ -18,7 +18,7 @@ import com.sorrowmist.useless.content.recipe.AdvancedAlloyFurnaceRecipe;
 import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.ExpectedOutputScaler;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -60,13 +60,13 @@ final class CreateRecipeAdapterUtils {
 
     static boolean isCreateMachineMold(@Nullable ItemStack stack) {
         if (stack == null || stack.isEmpty()) return false;
-        ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        Identifier id = BuiltInRegistries.ITEM.getKey(stack.getItem());
         return id != null && "create".equals(id.getNamespace()) && MACHINE_MOLD_PATHS.contains(id.getPath());
     }
 
     static boolean isCreateMold(@Nullable ItemStack stack, String path) {
         if (stack == null || stack.isEmpty()) return false;
-        ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        Identifier id = BuiltInRegistries.ITEM.getKey(stack.getItem());
         return id != null && "create".equals(id.getNamespace()) && path.equals(id.getPath());
     }
 
@@ -111,12 +111,12 @@ final class CreateRecipeAdapterUtils {
     }
 
     static Ingredient blockMold(@Nullable ItemLike block) {
-        if (block == null || block.asItem() == Items.AIR) return Ingredient.EMPTY;
+        if (block == null || block.asItem() == Items.AIR) return Ingredient.of();
         return Ingredient.of(block);
     }
 
     static Block createBlock(String path) {
-        return BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("create", path));
+        return BuiltInRegistries.BLOCK.getValue(Identifier.fromNamespaceAndPath("create", path));
     }
 
     static ItemStack createBlockItem(String path) {
@@ -138,7 +138,7 @@ final class CreateRecipeAdapterUtils {
 
     @Nullable
     static AdvancedAlloyFurnaceRecipe convertProcessing(
-            ResourceLocation originalId, ProcessingRecipe<?, ?> source,
+            Identifier originalId, ProcessingRecipe<?, ?> source,
             List<Ingredient> molds, Logger logger) {
         if (source == null || originalId == null || molds == null || molds.isEmpty()) return null;
         if (!supportsProcessing(source)) return null;
@@ -151,8 +151,8 @@ final class CreateRecipeAdapterUtils {
         int baseTime = declaredTime > 0 ? declaredTime : AdapterUtils.DEFAULT_PROCESS_TIME;
 
         Map<Ingredient, Long> itemRequirements = new LinkedHashMap<>();
-        if (source.getIngredients() != null) {
-            for (Ingredient ingredient : source.getIngredients()) {
+        if (source.placementInfo().ingredients() != null) {
+            for (Ingredient ingredient : source.placementInfo().ingredients()) {
                 if (ingredient == null || ingredient.isEmpty()) {
                     logger.warn("Skipping empty Create item input declaration in {}", originalId);
                     continue;
@@ -165,7 +165,7 @@ final class CreateRecipeAdapterUtils {
         if (source.getFluidIngredients() != null) {
             for (SizedFluidIngredient ingredient : source.getFluidIngredients()) {
                 if (ingredient == null || ingredient.ingredient() == null
-                        || ingredient.ingredient().isEmpty() || ingredient.amount() <= 0) {
+                        || ingredient.ingredient().fluids().isEmpty() || ingredient.amount() <= 0) {
                     logger.warn("Skipping empty Create fluid input declaration in {}", originalId);
                     continue;
                 }
@@ -225,7 +225,7 @@ final class CreateRecipeAdapterUtils {
                 List.of(),
                 energy.getAsLong(),
                 (int) processTime.getAsLong(),
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 molds,
                 AlloyFurnaceMode.NORMAL
@@ -234,7 +234,7 @@ final class CreateRecipeAdapterUtils {
 
     static List<CountedIngredient> scaleItemInputs(
             Map<Ingredient, Long> requirements, long operations,
-            ResourceLocation id, Logger logger) {
+            Identifier id, Logger logger) {
         Map<Ingredient, Long> scaled = new LinkedHashMap<>();
         for (Map.Entry<Ingredient, Long> entry : requirements.entrySet()) {
             OptionalLong count = multiplyToLong(entry.getValue(), operations);
@@ -251,7 +251,7 @@ final class CreateRecipeAdapterUtils {
 
     static List<SizedFluidIngredient> scaleFluidInputs(
             List<SizedFluidIngredient> inputs, long operations,
-            ResourceLocation id, Logger logger) {
+            Identifier id, Logger logger) {
         List<SizedFluidIngredient> result = new ArrayList<>();
         for (SizedFluidIngredient input : inputs) {
             OptionalLong amount = multiplyToLong(input.amount(), operations);
@@ -266,7 +266,7 @@ final class CreateRecipeAdapterUtils {
 
     static List<FluidStack> scaleFluidOutputs(
             @Nullable List<FluidStack> outputs, long operations,
-            ResourceLocation id, Logger logger) {
+            Identifier id, Logger logger) {
         if (outputs == null || outputs.isEmpty()) return List.of();
         List<FluidStack> result = new ArrayList<>();
         for (FluidStack output : outputs) {

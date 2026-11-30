@@ -13,7 +13,7 @@ import com.sorrowmist.useless.content.recipe.FluidIngredientAllocator;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.LongSizedFluidIngredient;
 import com.sorrowmist.useless.content.recipe.RecipeSourceIds;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -116,9 +116,9 @@ public final class BioReactorRecipeAdapter
     }
 
     private static AdvancedAlloyFurnaceRecipe createRecipe(TagKey<Item> inputTag) {
-        ResourceLocation tagId = inputTag.location();
+        Identifier tagId = inputTag.identifier();
         String tagPath = tagId.getNamespace() + "_" + tagId.getPath().replace('/', '_');
-        ResourceLocation recipeId = ResourceLocation.fromNamespaceAndPath(
+        Identifier recipeId = Identifier.fromNamespaceAndPath(
                 RecipeSourceIds.INDUSTRIAL_FOREGOING, "bioreactor_" + tagPath);
         FluidIngredient water = FluidIngredient.single(Fluids.WATER);
         FluidStack biofuel = new FluidStack(
@@ -133,7 +133,7 @@ public final class BioReactorRecipeAdapter
                 List.of(),
                 Math.max(1, BioReactorConfig.powerPerOperation),
                 Math.max(1, BioReactorConfig.maxProgress),
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 List.of(Ingredient.of(new ItemStack(ModuleGenerator.BIOREACTOR.getBlock()))),
                 AlloyFurnaceMode.NORMAL);

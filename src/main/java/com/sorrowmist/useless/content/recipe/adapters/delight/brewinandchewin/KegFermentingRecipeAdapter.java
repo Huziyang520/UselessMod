@@ -8,7 +8,6 @@ import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.LongSizedFluidIngredient;
 import com.sorrowmist.useless.content.recipe.RecipeSourceIds;
-import com.sorrowmist.useless.content.recipe.adapters.delight.DelightRecipeAdapterUtils;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -32,6 +31,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import net.minecraft.world.item.crafting.RecipeManager;
 
 /** Converts Brewin And Chewin keg fermentation recipes. */
 public final class KegFermentingRecipeAdapter implements IRecipeAdapter<KegFermentingRecipe> {
@@ -58,7 +58,7 @@ public final class KegFermentingRecipeAdapter implements IRecipeAdapter<KegFerme
         }
 
         KegFermentingRecipe source = holder.value();
-        List<CountedIngredient> inputs = AdapterUtils.mergeIngredients(source.getIngredients());
+        List<CountedIngredient> inputs = AdapterUtils.mergeIngredients(source.placementInfo().ingredients());
         List<LongSizedFluidIngredient> inputFluids = fluidInputs(source.getFluidIngredient());
         if (inputs.isEmpty() && inputFluids.isEmpty()) {
             return List.of();
@@ -105,7 +105,7 @@ public final class KegFermentingRecipeAdapter implements IRecipeAdapter<KegFerme
                 List.of(),
                 energy,
                 processTime,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 List.of(AdapterUtils.toMoldIngredient(getMoldItem())),
                 AlloyFurnaceMode.NORMAL
@@ -123,11 +123,10 @@ public final class KegFermentingRecipeAdapter implements IRecipeAdapter<KegFerme
         }
 
         List<RecipeHolder<KegFermentingRecipe>> matches = new ArrayList<>();
-        for (RecipeHolder<KegFermentingRecipe> holder : DelightRecipeAdapterUtils.allOf(
-                level.getRecipeManager(), KegFermentingRecipe.class)) {
+                (RecipeManager) level.recipeAccess(), KegFermentingRecipe.class)) {
             KegFermentingRecipe source = holder.value();
             List<CountedIngredient> itemRequirements =
-                    AdapterUtils.mergeIngredients(source.getIngredients());
+                    AdapterUtils.mergeIngredients(source.placementInfo().ingredients());
             Optional<AbstractedFluidStack> fluidResult = source.getResult().left();
             if (fluidResult.isPresent()) {
                 BottledResult bottled = bottledResult(level, fluidResult.get());
@@ -179,7 +178,7 @@ public final class KegFermentingRecipeAdapter implements IRecipeAdapter<KegFerme
             return null;
         }
 
-        return level.getRecipeManager().getAllRecipesFor(BnCRecipeTypes.KEG_POURING).stream()
+        return ((RecipeManager) level.recipeAccess()).recipeMap().byType(BnCRecipeTypes.KEG_POURING).stream()
                 .map(RecipeHolder::value)
                 .sorted(Comparator.comparing(KegPouringRecipe::isStrict))
                 .filter(pouring -> pouring.getRawFluid().matches(fluid))
@@ -212,9 +211,7 @@ public final class KegFermentingRecipeAdapter implements IRecipeAdapter<KegFerme
                                    List<LongSizedFluidIngredient> fluidRequirements,
                                    @Nullable Map<Ingredient, Long> mergedInputs,
                                    @Nullable Map<FluidStack, Long> mergedFluids) {
-        return DelightRecipeAdapterUtils.matchesItems(
                 itemRequirements, mergedInputs, List.of())
-                && DelightRecipeAdapterUtils.matchesFluids(fluidRequirements, mergedFluids);
     }
 
     private static List<LongSizedFluidIngredient> fluidInputs(

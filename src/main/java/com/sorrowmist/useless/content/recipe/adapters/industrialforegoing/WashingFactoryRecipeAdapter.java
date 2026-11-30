@@ -9,7 +9,7 @@ import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.LongSizedFluidIngredient;
 import com.sorrowmist.useless.content.recipe.RecipeSourceIds;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -45,10 +45,10 @@ public final class WashingFactoryRecipeAdapter
     public List<RecipeHolder<IndustrialForegoingSyntheticRecipe>> getGeneratedRecipes(Level level) {
         if (level == null) return List.of();
         List<AdvancedAlloyFurnaceRecipe> recipes = new ArrayList<>();
-        for (ResourceLocation rawTag : IndustrialForegoingRecipeAdapterUtils.validRawMaterialTags()) {
+        for (Identifier rawTag : IndustrialForegoingRecipeAdapterUtils.validRawMaterialTags()) {
             FluidStack meat = new FluidStack(ModuleCore.MEAT.getSourceFluid().get(), FLUID_AMOUNT);
             FluidStack output = IndustrialForegoingRecipeAdapterUtils.rawOreMeat(rawTag, FLUID_AMOUNT);
-            ResourceLocation id = ResourceLocation.fromNamespaceAndPath(
+            Identifier id = Identifier.fromNamespaceAndPath(
                     RecipeSourceIds.INDUSTRIAL_FOREGOING,
                     "washing_factory_" + IndustrialForegoingRecipeAdapterUtils.tagPath(rawTag));
             int processTime = IndustrialForegoingRecipeAdapterUtils.positive(
@@ -60,7 +60,7 @@ public final class WashingFactoryRecipeAdapter
                     List.of(LongSizedFluidIngredient.from(meat)), List.of(), List.of(),
                     List.of(output), List.of(), IndustrialForegoingRecipeAdapterUtils.energyPerTick(
                             WashingFactoryConfig.powerPerTick, processTime), processTime,
-                    Ingredient.EMPTY, 0,
+                    Ingredient.of(), 0,
                     List.of(Ingredient.of(new ItemStack(ModuleResourceProduction.WASHING_FACTORY.getBlock()))),
                     AlloyFurnaceMode.NORMAL));
         }

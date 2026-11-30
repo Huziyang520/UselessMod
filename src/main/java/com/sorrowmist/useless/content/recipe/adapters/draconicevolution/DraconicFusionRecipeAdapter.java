@@ -37,6 +37,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import net.minecraft.world.item.crafting.RecipeManager;
 
 public final class DraconicFusionRecipeAdapter implements IRecipeAdapter<IFusionRecipe> {
     private static final Logger LOGGER = LogUtils.getLogger();
@@ -93,7 +94,7 @@ public final class DraconicFusionRecipeAdapter implements IRecipeAdapter<IFusion
         }
 
         CatalystRequirement sourceCatalyst = catalystRequirement(source.getCatalyst());
-        if (sourceCatalyst.ingredient().isEmpty()) {
+        if (sourceCatalyst.ingredient().fluids().isEmpty()) {
             return List.of();
         }
 
@@ -149,7 +150,7 @@ public final class DraconicFusionRecipeAdapter implements IRecipeAdapter<IFusion
             return Optional.empty();
         }
         return findDynamicPatternProfileLong(
-                level.getRecipeManager().getAllRecipesFor(DraconicAPI.FUSION_RECIPE_TYPE.get()),
+                ((RecipeManager) level.recipeAccess()).recipeMap().byType(DraconicAPI.FUSION_RECIPE_TYPE.get()),
                 level, pattern);
     }
 
@@ -282,7 +283,7 @@ public final class DraconicFusionRecipeAdapter implements IRecipeAdapter<IFusion
     private static int findUniqueCatalystSlot(
             List<GenericStack> patternInputs, List<ItemStack> inputRepresentatives,
             CatalystRequirement catalyst) {
-        if (catalyst.ingredient().isEmpty() || catalyst.count() <= 0
+        if (catalyst.ingredient().fluids().isEmpty() || catalyst.count() <= 0
                 || inputRepresentatives.size() != patternInputs.size()) {
             return -1;
         }
@@ -369,7 +370,7 @@ public final class DraconicFusionRecipeAdapter implements IRecipeAdapter<IFusion
                 List.of(),
                 source.getEnergyCost(),
                 processTime(source.getRecipeTier()),
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 injectorMold(source.getRecipeTier()),
                 AlloyFurnaceMode.NORMAL
@@ -386,7 +387,7 @@ public final class DraconicFusionRecipeAdapter implements IRecipeAdapter<IFusion
         }
 
         List<RecipeHolder<IFusionRecipe>> matches = new ArrayList<>();
-        for (RecipeHolder<IFusionRecipe> holder : level.getRecipeManager().getAllRecipesFor(
+        for (RecipeHolder<IFusionRecipe> holder : ((RecipeManager) level.recipeAccess()).recipeMap().byType(
                 DraconicAPI.FUSION_RECIPE_TYPE.get())) {
             IFusionRecipe recipe = holder.value();
             if (moldTier < tierIndex(recipe.getRecipeTier())) {
@@ -476,10 +477,10 @@ public final class DraconicFusionRecipeAdapter implements IRecipeAdapter<IFusion
 
     private static CatalystRequirement catalystRequirement(Ingredient catalyst) {
         if (catalyst == null || catalyst.isEmpty()) {
-            return new CatalystRequirement(Ingredient.EMPTY, 0L);
+            return new CatalystRequirement(Ingredient.of(), 0L);
         }
         if (catalyst.getCustomIngredient() instanceof StackIngredient stackIngredient) {
-            Ingredient itemOnly = Ingredient.of(stackIngredient.getItems()
+            Ingredient itemOnly = Ingredient.of(AdapterUtils.itemStacks(stackIngredient)
                     .map(stack -> stack.copyWithCount(1)));
             return new CatalystRequirement(itemOnly, Math.max(1, stackIngredient.getCount()));
         }
@@ -487,7 +488,7 @@ public final class DraconicFusionRecipeAdapter implements IRecipeAdapter<IFusion
     }
 
     private static ItemStack singleReturnStack(Ingredient ingredient) {
-        ItemStack[] candidates = ingredient.getItems();
+        ItemStack[] candidates = AdapterUtils.itemStacks(ingredient);
         if (candidates.length == 0) {
             return ItemStack.EMPTY;
         }

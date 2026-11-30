@@ -8,7 +8,7 @@ import cy.jdkdigital.productivebees.setup.BeeReloadListener;
 import cy.jdkdigital.productivebees.util.BeeCreator;
 import cy.jdkdigital.productivelib.common.recipe.TagOutputRecipe;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import org.jetbrains.annotations.Nullable;
@@ -54,15 +54,15 @@ final class ProductiveBeesAdapterUtils {
         }
     }
 
-    static Ingredient breedingIngredient(ResourceLocation beeType) {
+    static Ingredient breedingIngredient(Identifier beeType) {
         CompoundTag data = BeeReloadListener.INSTANCE.getData(beeType);
         return data == null
                 ? Ingredient.of(ModTags.DEFAULT_BREEDING)
-                : ConfigurableBee.getBreedingIngredientFromString(data.getString("breedingItem"));
+                : ConfigurableBee.getBreedingIngredientFromString(data.getStringOr("breedingItem", ""));
     }
 
-    static int breedingItemCount(ResourceLocation beeType) {
+    static int breedingItemCount(Identifier beeType) {
         CompoundTag data = BeeReloadListener.INSTANCE.getData(beeType);
-        return data == null ? 1 : data.getInt("breedingItemCount");
+        return data == null ? 1 : data.getIntOr("breedingItemCount", 0);
     }
 }

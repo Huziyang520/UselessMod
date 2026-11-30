@@ -14,15 +14,15 @@ import com.sorrowmist.useless.init.ModItems;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.npc.Villager;
-import net.minecraft.world.entity.npc.VillagerData;
-import net.minecraft.world.entity.npc.VillagerProfession;
-import net.minecraft.world.entity.npc.VillagerTrades;
-import net.minecraft.world.entity.npc.VillagerType;
-import net.minecraft.world.entity.npc.WanderingTrader;
+import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.entity.npc.villager.VillagerData;
+import net.minecraft.world.entity.npc.villager.VillagerProfession;
+import net.minecraft.world.item.trading.VillagerTrades;
+import net.minecraft.world.entity.npc.villager.VillagerType;
+import net.minecraft.world.entity.npc.wanderingtrader.WanderingTrader;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -127,13 +127,13 @@ public final class VillagerTradeRecipeAdapter
     }
 
     private static String professionKey(VillagerProfession profession) {
-        ResourceLocation id =
+        Identifier id =
                 BuiltInRegistries.VILLAGER_PROFESSION.getKey(profession);
         return id == null ? profession.toString() : id.toString();
     }
 
     private static String itemKey(Item item) {
-        ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
+        Identifier id = BuiltInRegistries.ITEM.getKey(item);
         return id == null ? item.toString() : id.toString();
     }
 
@@ -228,7 +228,7 @@ public final class VillagerTradeRecipeAdapter
 
     private static List<RecipeHolder<VillagerTradeSyntheticRecipe>> buildRecipes(
             Level level, boolean experimental) {
-        Map<ResourceLocation,
+        Map<Identifier,
                 RecipeHolder<VillagerTradeSyntheticRecipe>> recipes = new LinkedHashMap<>();
 
         addSupplementalVillagerRecipe(recipes);
@@ -288,7 +288,7 @@ public final class VillagerTradeRecipeAdapter
     private static void addWanderingTraderRecipes(
             Level level,
             boolean experimental,
-            Map<ResourceLocation,
+            Map<Identifier,
                     RecipeHolder<VillagerTradeSyntheticRecipe>> recipes) {
         if (experimental) {
             int groupIndex = 0;
@@ -314,7 +314,7 @@ public final class VillagerTradeRecipeAdapter
             boolean experimental,
             int groupIndex,
             @Nullable VillagerTrades.ItemListing[] listings,
-            Map<ResourceLocation,
+            Map<Identifier,
                     RecipeHolder<VillagerTradeSyntheticRecipe>> recipes) {
         if (listings == null) {
             return;
@@ -347,10 +347,10 @@ public final class VillagerTradeRecipeAdapter
     }
 
     private static void addSupplementalVillagerRecipe(
-            Map<ResourceLocation,
+            Map<Identifier,
                     RecipeHolder<VillagerTradeSyntheticRecipe>> recipes) {
-        ResourceLocation id =
-                ResourceLocation.fromNamespaceAndPath(
+        Identifier id =
+                Identifier.fromNamespaceAndPath(
                         RECIPE_NAMESPACE, "villager_trade/supplemental/tier_1_useless_ingot_to_dirt");
         AdvancedAlloyFurnaceRecipe converted = new AdvancedAlloyFurnaceRecipe(
                 id,
@@ -363,7 +363,7 @@ public final class VillagerTradeRecipeAdapter
                 List.of(),
                 AdapterUtils.DEFAULT_ENERGY,
                 AdapterUtils.DEFAULT_PROCESS_TIME,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 List.of(AdapterUtils.toMoldIngredient(new ItemStack(Items.VILLAGER_SPAWN_EGG))),
                 AlloyFurnaceMode.NORMAL);
@@ -514,7 +514,7 @@ public final class VillagerTradeRecipeAdapter
 
     @Nullable
     private static AdvancedAlloyFurnaceRecipe convertOffer(
-            ResourceLocation id,
+            Identifier id,
             MerchantOffer offer,
             List<Ingredient> moldIngredients) {
         if (offer == null || offer.getResult() == null || offer.getResult().isEmpty()) {
@@ -548,7 +548,7 @@ public final class VillagerTradeRecipeAdapter
                 List.of(),
                 AdapterUtils.DEFAULT_ENERGY,
                 AdapterUtils.DEFAULT_PROCESS_TIME,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 molds,
                 AlloyFurnaceMode.NORMAL);
@@ -600,14 +600,14 @@ public final class VillagerTradeRecipeAdapter
      * 可读前缀保留。内容完全相同的两条报价会得到相同 id，由调用方的 {@code putIfAbsent} 合并，
      * 与二者配方等价的事实一致。</p>
      */
-    private static ResourceLocation recipeId(
+    private static Identifier recipeId(
             VillagerProfession profession,
             int villagerLevel,
             @Nullable VillagerType villagerType,
             boolean experimental,
             MerchantOffer offer,
             HolderLookup.Provider registries) {
-        ResourceLocation professionId =
+        Identifier professionId =
                 BuiltInRegistries.VILLAGER_PROFESSION.getKey(profession);
         String professionPart;
         if (professionId == null) {
@@ -626,17 +626,17 @@ public final class VillagerTradeRecipeAdapter
             path += "/type_" + pathPart(villagerType.toString());
         }
         path += "/mold_spawn_egg_and_workstation";
-        return ResourceLocation.fromNamespaceAndPath(
+        return Identifier.fromNamespaceAndPath(
                 RECIPE_NAMESPACE, path);
     }
 
-    private static ResourceLocation wanderingRecipeId(
+    private static Identifier wanderingRecipeId(
             boolean experimental, MerchantOffer offer, HolderLookup.Provider registries) {
         String path = "villager_trade/"
                 + (experimental ? "experimental" : "vanilla")
                 + "/wandering_trader/trade_" + offerKey(offer, registries)
                 + "/mold_spawn_egg";
-        return ResourceLocation.fromNamespaceAndPath(
+        return Identifier.fromNamespaceAndPath(
                 RECIPE_NAMESPACE, path);
     }
 

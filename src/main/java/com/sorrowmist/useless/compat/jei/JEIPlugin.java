@@ -28,7 +28,7 @@ import mezz.jei.api.runtime.IJeiRuntime;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
@@ -43,13 +43,13 @@ import java.util.Map;
 
 @JeiPlugin
 public final class JEIPlugin implements IModPlugin {
-    private static final ResourceLocation UID = UselessMod.id("jei_plugin");
+    private static final Identifier UID = UselessMod.id("jei_plugin");
     private static IJeiRuntime runtime;
     private static final Map<AlloyFurnaceRecipeIdentity, AlloyFurnaceRecipeCatalog.Entry>
             registeredAlloyFurnaceRecipes = new LinkedHashMap<>();
 
     @Override
-    public @NotNull ResourceLocation getPluginUid() {
+    public @NotNull Identifier getPluginUid() {
         return UID;
     }
 
@@ -118,7 +118,7 @@ public final class JEIPlugin implements IModPlugin {
                                                    boolean doStart) {
             ItemStack stack = ingredient.getItemStack().orElse(ItemStack.EMPTY);
             if (!(stack.getItem() instanceof BlockItem blockItem)) return List.of();
-            ResourceLocation blockId = BuiltInRegistries.BLOCK.getKey(blockItem.getBlock());
+            Identifier blockId = BuiltInRegistries.BLOCK.getKey(blockItem.getBlock());
 
             List<Target<I>> targets = new ArrayList<>(screen.chainGroupCount());
             for (int index = 0; index < screen.chainGroupCount(); index++) {
@@ -355,11 +355,9 @@ public final class JEIPlugin implements IModPlugin {
                 new ItemStack(ModBlocks.MULTIBLOCK_ALLOY_FURNACE_CORE.get()),
                 CatalystInfoCategory.TYPE);
 
-        BuiltInRegistries.ITEM.getTag(ModTags.CATALYSTS).ifPresent(tag -> {
-            for (var holder : tag) {
-                registration.addRecipeCatalyst(new ItemStack(holder.value()), CatalystInfoCategory.TYPE);
-            }
-        });
+        for (var holder : BuiltInRegistries.ITEM.getTagOrEmpty(ModTags.CATALYSTS)) {
+            registration.addRecipeCatalyst(new ItemStack(holder.value()), CatalystInfoCategory.TYPE);
+        }
     }
 
     @Override

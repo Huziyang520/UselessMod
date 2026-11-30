@@ -52,7 +52,7 @@ public final class PatternUploadNotice {
      */
     public static @Nullable ServerPlayer resolvePlayer(Object logic, IPatternTerminalLogicHost host) {
         Level level = host.getLevel();
-        if (level == null || level.isClientSide) {
+        if (level == null || level.isClientSide()) {
             return null;
         }
         MinecraftServer server = level.getServer();
@@ -77,7 +77,7 @@ public final class PatternUploadNotice {
      */
     public static void notifyUploaded(@Nullable ServerPlayer player, GlobalPos target) {
         if (player != null) {
-            player.displayClientMessage(uploaded(player, target), false);
+            player.sendSystemMessage(uploaded(player, target), false);
         }
     }
 
@@ -88,7 +88,7 @@ public final class PatternUploadNotice {
      */
     public static void notifyDuplicate(@Nullable ServerPlayer player) {
         if (player != null) {
-            player.displayClientMessage(Component.translatable(DUPLICATE_KEY), false);
+            player.sendSystemMessage(Component.translatable(DUPLICATE_KEY), false);
         }
     }
 
@@ -106,20 +106,16 @@ public final class PatternUploadNotice {
         Component coordinates = Component.literal("[" + pos.toShortString() + "]")
                 .withStyle(style -> style
                         .withColor(ChatFormatting.GREEN)
-                        .withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND,
-                                teleportCommand(landingX, landingY, landingZ)))
-                        .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
-                                Component.translatable(TOOLTIP_KEY))));
+                        .withClickEvent(new ClickEvent.SuggestCommand(teleportCommand(landingX, landingY, landingZ)))
+                        .withHoverEvent(new HoverEvent.ShowText(Component.translatable(TOOLTIP_KEY))));
 
-        String dimensionId = target.dimension().location().toString();
+        String dimensionId = target.dimension().identifier().toString();
         Component dimensionComponent = Component.literal(dimensionId)
                 .withStyle(style -> style
                         .withColor(ChatFormatting.AQUA)
-                        .withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND,
-                                String.format(Locale.ROOT, "/execute in %s run tp @s %.1f %d %.1f",
+                        .withClickEvent(new ClickEvent.SuggestCommand(String.format(Locale.ROOT, "/execute in %s run tp @s %.1f %d %.1f",
                                         dimensionId, landingX, landingY, landingZ)))
-                        .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
-                                Component.translatable(TOOLTIP_KEY))));
+                        .withHoverEvent(new HoverEvent.ShowText(Component.translatable(TOOLTIP_KEY))));
 
         int distance = (int) Math.sqrt(player.blockPosition().distSqr(pos));
         return Component.translatable(MESSAGE_KEY, coordinates, dimensionComponent, distance);

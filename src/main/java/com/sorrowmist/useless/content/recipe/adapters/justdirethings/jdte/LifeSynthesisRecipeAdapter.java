@@ -22,6 +22,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.world.item.crafting.RecipeManager;
 
 /** Converts JDTE Life Synthesis Vat recipes into alloy-furnace recipes. */
 public final class LifeSynthesisRecipeAdapter implements IRecipeAdapter<LifeSynthesisRecipe> {
@@ -67,7 +68,7 @@ public final class LifeSynthesisRecipeAdapter implements IRecipeAdapter<LifeSynt
                 List.of(),
                 source.energy(),
                 source.processTicks(),
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 List.of(AdapterUtils.toMoldIngredient(getMoldItem())),
                 AlloyFurnaceMode.NORMAL);
@@ -84,8 +85,8 @@ public final class LifeSynthesisRecipeAdapter implements IRecipeAdapter<LifeSynt
         Map<Ingredient, Long> availableInputs = mergedInputs == null ? Map.of() : mergedInputs;
         Map<FluidStack, Long> availableFluids = mergedFluids == null ? Map.of() : mergedFluids;
         List<RecipeHolder<LifeSynthesisRecipe>> matches = new ArrayList<>();
-        for (RecipeHolder<LifeSynthesisRecipe> holder : level.getRecipeManager()
-                .getAllRecipesFor(JDTERecipes.LIFE_SYNTHESIS_RECIPE_TYPE.get())) {
+        for (RecipeHolder<LifeSynthesisRecipe> holder : ((RecipeManager) level.recipeAccess()).recipeMap()
+                .byType(JDTERecipes.LIFE_SYNTHESIS_RECIPE_TYPE.get())) {
             LifeSynthesisRecipe source = holder.value();
             if (convert(holder, level) == null || !matchesInputs(source, availableInputs)
                     || !matchesNutrient(source, availableFluids)) {
@@ -101,7 +102,7 @@ public final class LifeSynthesisRecipeAdapter implements IRecipeAdapter<LifeSynt
 
         List<CountedIngredient> result = new ArrayList<>();
         for (LifeSynthesisRecipe.InputSlot slot : source.inputs()) {
-            if (slot == null || slot.ingredient() == null || slot.ingredient().isEmpty()
+            if (slot == null || slot.ingredient() == null || slot.ingredient().fluids().isEmpty()
                     || slot.count() <= 0) {
                 continue;
             }
@@ -115,7 +116,7 @@ public final class LifeSynthesisRecipeAdapter implements IRecipeAdapter<LifeSynt
         Map<Ingredient, Long> required = new LinkedHashMap<>();
         if (source.inputs() != null) {
             for (LifeSynthesisRecipe.InputSlot slot : source.inputs()) {
-                if (slot == null || slot.ingredient() == null || slot.ingredient().isEmpty()
+                if (slot == null || slot.ingredient() == null || slot.ingredient().fluids().isEmpty()
                         || slot.count() <= 0) {
                     continue;
                 }

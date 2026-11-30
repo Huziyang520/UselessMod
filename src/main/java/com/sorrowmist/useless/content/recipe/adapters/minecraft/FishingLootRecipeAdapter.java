@@ -15,12 +15,13 @@ import com.sorrowmist.useless.content.recipe.LongSizedFluidIngredient;
 import com.sorrowmist.useless.content.recipe.RecipeSourceIds;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.GsonHelper;
-import net.minecraft.world.item.Equipable;
+import net.minecraft.world.item.equipment.Equippable;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -57,8 +58,8 @@ import java.util.Set;
  */
 public final class FishingLootRecipeAdapter implements IRecipeAdapter<FishingLootSyntheticRecipe> {
     /** 原版钓鱼战利品表：data/minecraft/loot_table/gameplay/fishing.json。 */
-    private static final ResourceLocation FISHING_TABLE_ID =
-            ResourceLocation.withDefaultNamespace("gameplay/fishing");
+    private static final Identifier FISHING_TABLE_ID =
+            Identifier.withDefaultNamespace("gameplay/fishing");
     private static final int WATER_PER_OUTPUT = 1_000;
     /** 战利品表可以引用子表，限制递归深度避免异常数据导致栈溢出。 */
     private static final int MAX_TABLE_DEPTH = 8;
@@ -93,7 +94,7 @@ public final class FishingLootRecipeAdapter implements IRecipeAdapter<FishingLoo
         // 物品标签在客户端由服务端标签包重绑，这里只用注册表本身，不依赖标签。
         Registry<Item> itemRegistry = BuiltInRegistries.ITEM;
         List<RecipeHolder<FishingLootSyntheticRecipe>> recipes = new ArrayList<>();
-        Set<ResourceLocation> usedIds = new HashSet<>();
+        Set<Identifier> usedIds = new HashSet<>();
 
         // 原版自己的钓鱼表。
         generateFromTable(itemRegistry, resourceManager, FISHING_TABLE_ID, "vanilla_",
@@ -112,10 +113,10 @@ public final class FishingLootRecipeAdapter implements IRecipeAdapter<FishingLoo
      */
     private static void generateFromTable(Registry<Item> itemRegistry,
                                           ResourceManager resourceManager,
-                                          ResourceLocation tableId,
+                                          Identifier tableId,
                                           String idPrefix,
                                           List<RecipeHolder<FishingLootSyntheticRecipe>> recipes,
-                                          Set<ResourceLocation> usedIds) {
+                                          Set<Identifier> usedIds) {
         JsonObject table = readLootTable(resourceManager, tableId);
         if (table == null) {
             return;
@@ -147,20 +148,20 @@ public final class FishingLootRecipeAdapter implements IRecipeAdapter<FishingLoo
     private static void appendGroupedRecipes(Map<String, List<ItemStack>> grouped,
                                              String idPrefix,
                                              List<RecipeHolder<FishingLootSyntheticRecipe>> recipes,
-                                             Set<ResourceLocation> usedIds) {
+                                             Set<Identifier> usedIds) {
         for (Map.Entry<String, List<ItemStack>> group : grouped.entrySet()) {
             List<ItemStack> outputs = group.getValue();
             if (outputs.isEmpty()) {
                 continue;
             }
 
-            ResourceLocation recipeId = nextRecipeId(idPrefix + group.getKey(), outputs, usedIds);
+            Identifier recipeId = nextRecipeId(idPrefix + group.getKey(), outputs, usedIds);
             if (recipeId == null) {
                 continue;
             }
             AdvancedAlloyFurnaceRecipe converted = convertOutputs(recipeId, outputs);
             if (converted != null) {
-                recipes.add(new RecipeHolder<>(converted.id(),
+                recipes.add(new RecipeHolder<>(AdapterUtils.recipeKey(converted.id()),
                         new FishingLootSyntheticRecipe(converted)));
             }
         }
@@ -180,15 +181,15 @@ public final class FishingLootRecipeAdapter implements IRecipeAdapter<FishingLoo
     private static void generateFromExternalTables(Registry<Item> itemRegistry,
                                                    ResourceManager resourceManager,
                                                    List<RecipeHolder<FishingLootSyntheticRecipe>> recipes,
-                                                   Set<ResourceLocation> usedIds) {
-        Map<ResourceLocation, JsonObject> candidates = new LinkedHashMap<>();
+                                                   Set<Identifier> usedIds) {
+        Map<Identifier, JsonObject> candidates = new LinkedHashMap<>();
         try {
-            Map<ResourceLocation, Resource> found = resourceManager.listResources(
+            Map<Identifier, Resource> found = resourceManager.listResources(
                     "loot_table/gameplay/fishing",
                     id -> !id.getNamespace().equals("minecraft")
                             && id.getPath().endsWith(".json"));
-            for (ResourceLocation resourceId : found.keySet()) {
-                ResourceLocation tableId = toTableId(resourceId);
+            for (Identifier resourceId : found.keySet()) {
+                Identifier tableId = toTableId(resourceId);
                 if (tableId == null) {
                     continue;
                 }
@@ -206,12 +207,12 @@ public final class FishingLootRecipeAdapter implements IRecipeAdapter<FishingLoo
         }
 
         // 先扫出所有被引用的子表，剩下的才是根表。
-        Set<ResourceLocation> referenced = new HashSet<>();
+        Set<Identifier> referenced = new HashSet<>();
         for (JsonObject table : candidates.values()) {
             collectReferencedTables(table, referenced);
         }
 
-        for (ResourceLocation tableId : candidates.keySet()) {
+        for (Identifier tableId : candidates.keySet()) {
             if (referenced.contains(tableId)) {
                 continue;
             }
@@ -222,20 +223,20 @@ public final class FishingLootRecipeAdapter implements IRecipeAdapter<FishingLoo
 
     /** 把 {@code aquaculture:loot_table/gameplay/fishing/fish.json} 还原成表 id。 */
     @Nullable
-    private static ResourceLocation toTableId(ResourceLocation resourceId) {
+    private static Identifier toTableId(Identifier resourceId) {
         String path = resourceId.getPath();
         String prefix = "loot_table/";
         String suffix = ".json";
         if (!path.startsWith(prefix) || !path.endsWith(suffix)) {
             return null;
         }
-        return ResourceLocation.tryParse(resourceId.getNamespace() + ":"
+        return Identifier.tryParse(resourceId.getNamespace() + ":"
                 + path.substring(prefix.length(), path.length() - suffix.length()));
     }
 
     /** 递归收集一张表里引用的全部子表 id（含嵌套在条目、函数里的引用）。 */
     private static void collectReferencedTables(@Nullable JsonElement element,
-                                                Set<ResourceLocation> referenced) {
+                                                Set<Identifier> referenced) {
         if (element == null) {
             return;
         }
@@ -251,7 +252,7 @@ public final class FishingLootRecipeAdapter implements IRecipeAdapter<FishingLoo
 
         JsonObject object = element.getAsJsonObject();
         if ("minecraft:loot_table".equals(stringValue(object.get("type")))) {
-            ResourceLocation childId = ResourceLocation.tryParse(
+            Identifier childId = Identifier.tryParse(
                     firstNonBlank(stringValue(object.get("value")),
                             stringValue(object.get("name"))));
             if (childId != null) {
@@ -361,7 +362,7 @@ public final class FishingLootRecipeAdapter implements IRecipeAdapter<FishingLoo
                     if (fixedCount == null) {
                         continue;
                     }
-                    ResourceLocation itemId = ResourceLocation.tryParse(stringValue(entry.get("name")));
+                    Identifier itemId = Identifier.tryParse(stringValue(entry.get("name")));
                     Item item = itemId == null ? null : itemRegistry.getOptional(itemId).orElse(null);
                     if (item == null || item == Items.AIR) {
                         continue;
@@ -380,7 +381,7 @@ public final class FishingLootRecipeAdapter implements IRecipeAdapter<FishingLoo
                     // 子表引用上的 conditions 只决定「是否抽取该子表」——例如原版宝藏要求
                     // 必须在开阔水域——它不影响子表内产物的确定性，因此这里忽略条件继续递归，
                     // 否则原版宝藏条目会被整体丢弃。
-                    ResourceLocation childId = ResourceLocation.tryParse(
+                    Identifier childId = Identifier.tryParse(
                             firstNonBlank(stringValue(entry.get("value")),
                                     stringValue(entry.get("name"))));
                     if (childId == null) {
@@ -413,7 +414,7 @@ public final class FishingLootRecipeAdapter implements IRecipeAdapter<FishingLoo
     }
 
     /** 取子表路径的最后一段作为分组名，例如 gameplay/fishing/fish -> fish。 */
-    private static String groupName(ResourceLocation tableId) {
+    private static String groupName(Identifier tableId) {
         String path = tableId.getPath();
         int slash = path.lastIndexOf('/');
         String name = slash >= 0 ? path.substring(slash + 1) : path;
@@ -434,7 +435,7 @@ public final class FishingLootRecipeAdapter implements IRecipeAdapter<FishingLoo
         if (stack.isDamageableItem()) {
             return true;
         }
-        return item instanceof Equipable;
+        return new ItemStack(item).has(DataComponents.EQUIPPABLE);
     }
 
     /**
@@ -501,15 +502,15 @@ public final class FishingLootRecipeAdapter implements IRecipeAdapter<FishingLoo
     }
 
     @Nullable
-    private static AdvancedAlloyFurnaceRecipe convertOutputs(ResourceLocation recipeId,
+    private static AdvancedAlloyFurnaceRecipe convertOutputs(Identifier recipeId,
                                                              List<ItemStack> outputs) {
         List<ItemStack> normalizedOutputs = new ArrayList<>();
-        Set<ResourceLocation> seen = new HashSet<>();
+        Set<Identifier> seen = new HashSet<>();
         for (ItemStack output : outputs) {
             if (output == null || output.isEmpty() || output.getCount() <= 0) {
                 continue;
             }
-            ResourceLocation id = BuiltInRegistries.ITEM.getKey(output.getItem());
+            Identifier id = BuiltInRegistries.ITEM.getKey(output.getItem());
             if (id == null || !seen.add(id)) {
                 continue;
             }
@@ -528,14 +529,14 @@ public final class FishingLootRecipeAdapter implements IRecipeAdapter<FishingLoo
         return new AdvancedAlloyFurnaceRecipe(
                 recipeId,
                 List.of(),
-                List.of(new LongSizedFluidIngredient(FluidIngredient.single(Fluids.WATER), waterAmount)),
+                List.of(new LongSizedFluidIngredient(FluidIngredient.of(Fluids.WATER), waterAmount)),
                 List.of(),
                 normalizedOutputs,
                 List.of(),
                 List.of(),
                 energy,
                 processTime,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 List.of(Ingredient.of(Items.FISHING_ROD)),
                 AlloyFurnaceMode.NORMAL);
@@ -547,14 +548,14 @@ public final class FishingLootRecipeAdapter implements IRecipeAdapter<FishingLoo
      * <p>id 取自排序后首个产物的注册名，绝不使用集合下标或身份哈希，否则万象样板会在重建索引后失效。</p>
      */
     @Nullable
-    private static ResourceLocation nextRecipeId(String groupKey, List<ItemStack> outputs,
-                                                 Set<ResourceLocation> usedIds) {
-        ResourceLocation anchor = null;
+    private static Identifier nextRecipeId(String groupKey, List<ItemStack> outputs,
+                                                 Set<Identifier> usedIds) {
+        Identifier anchor = null;
         for (ItemStack output : outputs) {
             if (output == null || output.isEmpty()) {
                 continue;
             }
-            ResourceLocation id = BuiltInRegistries.ITEM.getKey(output.getItem());
+            Identifier id = BuiltInRegistries.ITEM.getKey(output.getItem());
             if (id == null) {
                 continue;
             }
@@ -568,11 +569,11 @@ public final class FishingLootRecipeAdapter implements IRecipeAdapter<FishingLoo
 
         String basePath = "fishing_" + sanitize(groupKey) + "_"
                 + anchor.getNamespace() + "_" + anchor.getPath().replace('/', '_');
-        ResourceLocation candidate = ResourceLocation.fromNamespaceAndPath(
+        Identifier candidate = Identifier.fromNamespaceAndPath(
                 RecipeSourceIds.MINECRAFT_FISHING, basePath + "_converted");
         int suffix = 2;
         while (!usedIds.add(candidate)) {
-            candidate = ResourceLocation.fromNamespaceAndPath(
+            candidate = Identifier.fromNamespaceAndPath(
                     RecipeSourceIds.MINECRAFT_FISHING, basePath + "_converted_" + suffix);
             suffix++;
         }
@@ -596,8 +597,8 @@ public final class FishingLootRecipeAdapter implements IRecipeAdapter<FishingLoo
 
     @Nullable
     private static JsonObject readLootTable(ResourceManager resourceManager,
-                                            ResourceLocation tableId) {
-        ResourceLocation resourceId = ResourceLocation.fromNamespaceAndPath(
+                                            Identifier tableId) {
+        Identifier resourceId = Identifier.fromNamespaceAndPath(
                 tableId.getNamespace(), "loot_table/" + tableId.getPath() + ".json");
         Optional<Resource> resource = resourceManager.getResource(resourceId);
         if (resource.isEmpty()) {

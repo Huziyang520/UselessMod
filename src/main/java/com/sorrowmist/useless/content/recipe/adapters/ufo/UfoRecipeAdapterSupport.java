@@ -8,7 +8,7 @@ import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.FluidIngredientAllocator;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -27,8 +27,8 @@ import java.util.function.Function;
 import java.util.function.ToLongFunction;
 
 final class UfoRecipeAdapterSupport {
-    private static final ResourceLocation COOLANTS_ID =
-            ResourceLocation.fromNamespaceAndPath("c", "coolants");
+    private static final Identifier COOLANTS_ID =
+            Identifier.fromNamespaceAndPath("c", "coolants");
     private static final TagKey<Fluid> COOLANTS =
             TagKey.create(Registries.FLUID, COOLANTS_ID);
 
@@ -130,9 +130,9 @@ final class UfoRecipeAdapterSupport {
         if (amount > Integer.MAX_VALUE) {
             return null;
         }
-        final ResourceLocation location;
+        final Identifier location;
         try {
-            location = ResourceLocation.parse(id);
+            location = Identifier.parse(id);
         } catch (IllegalArgumentException exception) {
             return null;
         }
@@ -149,7 +149,7 @@ final class UfoRecipeAdapterSupport {
 
     static <T> List<GenericStack> chemicalInputs(
             @Nullable Iterable<T> source,
-            Function<T, ResourceLocation> idGetter,
+            Function<T, Identifier> idGetter,
             ToLongFunction<T> amountGetter) {
         if (source == null) {
             return List.of();

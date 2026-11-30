@@ -6,22 +6,25 @@ import com.sorrowmist.useless.content.blocks.IColoredBlock;
 import com.sorrowmist.useless.world.dimension.DimensionGenerationConfig;
 import com.sorrowmist.useless.world.dimension.PlatformLayout;
 import com.sorrowmist.useless.world.dimension.PlatformStyle;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
+import net.minecraft.client.color.block.BlockTintSource;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.block.BlockModelShaper;
-import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.renderer.texture.SpriteContents;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureManager;
-import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
-import net.neoforged.neoforge.client.model.data.ModelData;
+import net.neoforged.neoforge.model.data.ModelData;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -36,7 +39,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * <p><b>两种渲染模式</b>：一格方块能分到的屏幕像素足够（≥ {@link #MIN_TEXTURE_CELL}）时
  * 绘制真实材质，否则自动降级为平均色块——采样周期很大时贴图会退化为噪点，此时色块的辨识度更高。
  *
- * <p><b>为什么烘焙成贴图</b>：{@code GuiGraphics} 的每次 blit 都会单独提交一次绘制，
+ * <p><b>为什么烘焙成贴图</b>：{@code GuiGraphicsExtractor} 的每次 blit 都会单独提交一次绘制，
  * 逐格画材质在密集网格下会到上千次 draw call；所以配置变化时把整个预览烘焙进一张
  * {@link DynamicTexture}，每帧只画一次。色块模式同样走这条路，顺带省掉了逐行合并。
  */
@@ -65,8 +68,8 @@ final class PlatformPreview implements AutoCloseable {
     private final int sideH;
     private final DynamicTexture topTexture;
     private final DynamicTexture sideTexture;
-    private final ResourceLocation topTextureId;
-    private final ResourceLocation sideTextureId;
+    private final Identifier topTextureId;
+    private final Identifier sideTextureId;
     private boolean closed;
 
     private PlatformStyle style;
@@ -97,12 +100,12 @@ final class PlatformPreview implements AutoCloseable {
         this.viewH = Math.max(1, viewH);
         this.sideW = Math.max(1, sideW);
         this.sideH = Math.max(1, sideH);
-        this.topTexture = new DynamicTexture(this.viewW, this.viewH, false);
-        this.sideTexture = new DynamicTexture(this.sideW, this.sideH, false);
+        this.topTexture = new DynamicTexture("useless_platform_top", this.viewW, this.viewH, false);
+        this.sideTexture = new DynamicTexture("useless_platform_side", this.sideW, this.sideH, false);
         int suffix = NEXT_ID.incrementAndGet();
-        this.topTextureId = ResourceLocation.fromNamespaceAndPath(
+        this.topTextureId = Identifier.fromNamespaceAndPath(
                 UselessMod.MODID, "dynamic/dimension_preview_top_" + suffix);
-        this.sideTextureId = ResourceLocation.fromNamespaceAndPath(
+        this.sideTextureId = Identifier.fromNamespaceAndPath(
                 UselessMod.MODID, "dynamic/dimension_preview_side_" + suffix);
         TextureManager manager = Minecraft.getInstance().getTextureManager();
         manager.register(topTextureId, topTexture);
@@ -351,7 +354,7 @@ final class PlatformPreview implements AutoCloseable {
                 // Y 越大越靠上：剖面要像真实侧视，不能把基岩画到平台上方。
                 int py = (sideRows - 1 - row) * sideCellY;
                 for (int dy = 0; dy < sideCellY && py + dy < sideH; dy++) {
-                    image.setPixelRGBA(col, py + dy, abgr);
+                    image.setPixelABGR(col, py + dy, abgr);
                 }
             }
         }
@@ -361,7 +364,7 @@ final class PlatformPreview implements AutoCloseable {
             int abgr = argbToAbgr(BEDROCK_COLOR);
             for (int dy = 0; dy < Math.max(1, sideCellY) && py + dy < sideH; dy++) {
                 for (int col = 0; col < sideW; col++) {
-                    image.setPixelRGBA(col, py + dy, abgr);
+                    image.setPixelABGR(col, py + dy, abgr);
                 }
             }
         }
@@ -403,7 +406,7 @@ final class PlatformPreview implements AutoCloseable {
                 if (dx >= clipWidth) break;
                 int x0 = x * sourceWidth / cell;
                 int x1 = Math.min(sourceWidth, Math.max(x0 + 1, (x + 1) * sourceWidth / cell));
-                image.setPixelRGBA(dx, dy,
+                image.setPixelABGR(dx, dy,
                         multiplyTint(boxAverage(source, x0, x1, y0, y1), tintR, tintG, tintB));
             }
         }
@@ -434,7 +437,7 @@ final class PlatformPreview implements AutoCloseable {
             for (int x = x0; x < x1; x++) {
                 int pixel;
                 try {
-                    pixel = source.getPixelRGBA(x, y);
+                    pixel = source.getPixel(x, y);
                 } catch (Throwable ignored) {
                     continue;
                 }
@@ -486,12 +489,12 @@ final class PlatformPreview implements AutoCloseable {
                              int px, int py, int width, int height, int abgr) {
         for (int y = py; y < py + height && y < imageHeight; y++) {
             for (int x = px; x < px + width && x < imageWidth; x++) {
-                image.setPixelRGBA(x, y, abgr);
+                image.setPixelABGR(x, y, abgr);
             }
         }
     }
 
-    /** ARGB（{@code GuiGraphics.fill} 用）转 ABGR（{@code NativeImage} 用）。 */
+    /** ARGB（{@code GuiGraphicsExtractor.fill} 用）转 ABGR（{@code NativeImage} 用）。 */
     private static int argbToAbgr(int argb) {
         return (argb & 0xFF00FF00)
                 | ((argb & 0x00FF0000) >>> 16)
@@ -511,13 +514,18 @@ final class PlatformPreview implements AutoCloseable {
 
     private static TextureAtlasSprite resolveSprite(BlockState state) {
         try {
-            BlockModelShaper shaper = Minecraft.getInstance().getBlockRenderer().getBlockModelShaper();
-            BakedModel model = shaper.getBlockModel(state);
-            // NeoForge 的 getQuads 重载；renderType 传 null 表示不限渲染层。
-            List<BakedQuad> up = model.getQuads(state, Direction.UP, RandomSource.create(),
-                    ModelData.EMPTY, null);
-            if (!up.isEmpty()) return up.get(0).getSprite();
-            return model.getParticleIcon(ModelData.EMPTY);
+            BlockStateModel model = Minecraft.getInstance().getModelManager()
+                    .getBlockStateModelSet().get(state);
+            List<BlockStateModelPart> parts = new ArrayList<>();
+            model.collectParts(RandomSource.create(), parts);
+            for (BlockStateModelPart part : parts) {
+                List<BakedQuad> up = part.getQuads(Direction.UP);
+                if (!up.isEmpty()) {
+                    return up.get(0).materialInfo().sprite();
+                }
+            }
+            return Minecraft.getInstance().getModelManager()
+                    .getBlockStateModelSet().getParticleMaterial(state).sprite();
         } catch (Throwable ignored) {
             return null;
         }
@@ -546,7 +554,8 @@ final class PlatformPreview implements AutoCloseable {
         if (cached != null) return cached;
         int tint = NO_TINT;
         try {
-            int resolved = Minecraft.getInstance().getBlockColors().getColor(state, null, null, 0);
+            BlockTintSource source = Minecraft.getInstance().getBlockColors().getTintSource(state, 0);
+            int resolved = source == null ? -1 : source.color(state);
             // -1 表示该方块没有染色（原版约定），此时按白色处理。
             if (resolved != -1) tint = 0xFF000000 | resolved;
         } catch (Throwable ignored) {
@@ -600,28 +609,27 @@ final class PlatformPreview implements AutoCloseable {
 
     /* ================= 绘制 ================= */
 
-    void renderTop(GuiGraphics graphics, int x0, int y0) {
+    void renderTop(GuiGraphicsExtractor graphics, int x0, int y0) {
         if (!isValid()) return;
         // 贴图是立即绘制，网格与原点标记是 fill（排队）——先后顺序天然正确：
         // 网格会在帧末提交，落在贴图之上。
-        graphics.blit(topTextureId, x0, y0, viewW, viewH, 0.0F, 0.0F,
+        graphics.blit(RenderPipelines.GUI_TEXTURED, topTextureId, x0, y0, 0.0F, 0.0F,
                 viewW, viewH, viewW, viewH);
         graphics.enableScissor(x0, y0, x0 + viewW, y0 + viewH);
         drawChunkGrid(graphics, x0, y0);
         drawOriginMarker(graphics, x0, y0);
         // 排队的 fill 要在这里提交，否则裁剪在帧末已经解除，裁剪形同虚设。
-        graphics.flush();
         graphics.disableScissor();
     }
 
-    void renderSide(GuiGraphics graphics, int x0, int y0) {
+    void renderSide(GuiGraphicsExtractor graphics, int x0, int y0) {
         if (!isValid()) return;
-        graphics.blit(sideTextureId, x0, y0, sideW, sideH, 0.0F, 0.0F,
+        graphics.blit(RenderPipelines.GUI_TEXTURED, sideTextureId, x0, y0, 0.0F, 0.0F,
                 sideW, sideH, sideW, sideH);
     }
 
     /** 每 16 格一条区块分界线；超采样时线宽不足 1 像素，直接跳过。 */
-    private void drawChunkGrid(GuiGraphics graphics, int x0, int y0) {
+    private void drawChunkGrid(GuiGraphicsExtractor graphics, int x0, int y0) {
         if (stepX != 1 || stepZ != 1) return;
         for (int cx = 0; cx < cols; cx++) {
             int baseX = PlatformLayout.mod((cx - offsetCols) * stepX, periodX);
@@ -642,7 +650,7 @@ final class PlatformPreview implements AutoCloseable {
     }
 
     /** 周期原点（区块 0,0 的角落）标记，便于对位。 */
-    private void drawOriginMarker(GuiGraphics graphics, int x0, int y0) {
+    private void drawOriginMarker(GuiGraphicsExtractor graphics, int x0, int y0) {
         int px = x0 + offsetCols * cell;
         int py = y0 + offsetRows * cell;
         if (px < x0 || px >= x0 + viewW || py < y0 || py >= y0 + viewH) return;

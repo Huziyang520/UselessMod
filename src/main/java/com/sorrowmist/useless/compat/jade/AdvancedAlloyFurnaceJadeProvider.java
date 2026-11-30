@@ -8,7 +8,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.IBlockComponentProvider;
 import snownee.jade.api.IServerDataProvider;
@@ -18,7 +18,7 @@ import snownee.jade.api.config.IPluginConfig;
 public enum AdvancedAlloyFurnaceJadeProvider implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
     INSTANCE;
 
-    static final ResourceLocation UID = UselessMod.id("advanced_alloy_furnace_tasks");
+    static final Identifier UID = UselessMod.id("advanced_alloy_furnace_tasks");
     private static final String TAG_TASKS = "UselessModAeTasks";
     private static final String TAG_PRODUCT = "Product";
     private static final String TAG_PROGRESS = "Progress";
@@ -29,7 +29,7 @@ public enum AdvancedAlloyFurnaceJadeProvider implements IBlockComponentProvider,
 
     @Override
     public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
-        ListTag tasks = accessor.getServerData().getList(TAG_TASKS, Tag.TAG_COMPOUND);
+        ListTag tasks = accessor.getServerData().getListOrEmpty(TAG_TASKS);
         if (tasks.isEmpty()) {
             return;
         }
@@ -37,13 +37,13 @@ public enum AdvancedAlloyFurnaceJadeProvider implements IBlockComponentProvider,
         tooltip.add(Component.translatable("gui.useless_mod.advanced_alloy_furnace.ae_tasks", tasks.size())
                 .withStyle(ChatFormatting.DARK_PURPLE));
         for (int i = 0; i < tasks.size(); i++) {
-            CompoundTag task = tasks.getCompound(i);
-            String productName = task.getString(TAG_PRODUCT);
-            int progress = task.getInt(TAG_PROGRESS);
-            int maxProgress = task.getInt(TAG_MAX_PROGRESS);
-            long totalOutput = task.getLong(TAG_TOTAL_OUTPUT);
-            String statusKey = task.getString(TAG_STATUS_KEY);
-            String statusDetail = task.getString(TAG_STATUS_DETAIL);
+            CompoundTag task = tasks.getCompoundOrEmpty(i);
+            String productName = task.getStringOr(TAG_PRODUCT, "");
+            int progress = task.getIntOr(TAG_PROGRESS, 0);
+            int maxProgress = task.getIntOr(TAG_MAX_PROGRESS, 0);
+            long totalOutput = task.getLongOr(TAG_TOTAL_OUTPUT, 0L);
+            String statusKey = task.getStringOr(TAG_STATUS_KEY, "");
+            String statusDetail = task.getStringOr(TAG_STATUS_DETAIL, "");
             Component product = Component.literal(productName);
             Component status = Component.translatable(statusKey);
 
@@ -88,7 +88,7 @@ public enum AdvancedAlloyFurnaceJadeProvider implements IBlockComponentProvider,
     }
 
     @Override
-    public ResourceLocation getUid() {
+    public Identifier getUid() {
         return UID;
     }
 }

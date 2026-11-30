@@ -5,7 +5,7 @@ import com.sorrowmist.useless.api.enums.AlloyFurnaceMode;
 import com.sorrowmist.useless.content.recipe.AdvancedAlloyFurnaceRecipe;
 import com.sorrowmist.useless.content.recipe.AdvancedAlloyFurnaceRecipeBuilder;
 import com.sorrowmist.useless.content.recipe.LongSizedFluidIngredient;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.ItemLike;
@@ -132,7 +132,7 @@ public final class AlloyFurnaceRecipeBuilder extends AdvancedAlloyFurnaceRecipeB
     }
 
     @Override
-    public AdvancedAlloyFurnaceRecipe build(ResourceLocation id) {
+    public AdvancedAlloyFurnaceRecipe build(Identifier id) {
         return super.build(id);
     }
 }

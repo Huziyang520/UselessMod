@@ -1,7 +1,7 @@
 package com.sorrowmist.useless.client.gui;
 
 import appeng.client.gui.style.BackgroundGenerator;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.inventory.Slot;
 
 final class MachineScreenStyle {
@@ -30,21 +30,21 @@ final class MachineScreenStyle {
     private MachineScreenStyle() {
     }
 
-    static void drawPanel(GuiGraphics graphics, int left, int top, int width, int height) {
+    static void drawPanel(GuiGraphicsExtractor graphics, int left, int top, int width, int height) {
         BackgroundGenerator.draw(width, height, graphics, left, top);
     }
 
-    static void drawInset(GuiGraphics graphics, int left, int top, int right, int bottom) {
+    static void drawInset(GuiGraphicsExtractor graphics, int left, int top, int right, int bottom) {
         graphics.fill(left, top, right, bottom, HIGHLIGHT_COLOR);
         graphics.fill(left + 1, top + 1, right - 1, bottom - 1, PANEL_COLOR);
     }
 
-    static void drawSlotGroup(GuiGraphics graphics, int leftPos, int topPos,
+    static void drawSlotGroup(GuiGraphicsExtractor graphics, int leftPos, int topPos,
                               int x, int y, int columns, int rows) {
         drawSlotGroup(graphics, leftPos, topPos, x, y, columns, rows, 18, 18);
     }
 
-    static void drawSlotGroup(GuiGraphics graphics, int leftPos, int topPos,
+    static void drawSlotGroup(GuiGraphicsExtractor graphics, int leftPos, int topPos,
                               int x, int y, int columns, int rows,
                               int columnSpacing, int rowSpacing) {
         int left = leftPos + x - 1;
@@ -54,7 +54,7 @@ final class MachineScreenStyle {
         drawInset(graphics, left, top, right, bottom);
     }
 
-    static void drawSlotBackground(GuiGraphics graphics, int leftPos, int topPos, Slot slot) {
+    static void drawSlotBackground(GuiGraphicsExtractor graphics, int leftPos, int topPos, Slot slot) {
         int left = leftPos + slot.x;
         int top = topPos + slot.y;
         graphics.fill(left, top, left + 16, top + 16, SLOT_COLOR);
@@ -67,7 +67,7 @@ final class MachineScreenStyle {
      * <p>淡化由渲染管线的颜色混合完成，而非改用更浅的字面量颜色，使高亮边框与底部暗边在
      * 同一系数下一起变淡；颜色字面量各自减淡会让两层失去原有的相对明暗关系。</p>
      */
-    static void drawDisabledSlotBackground(GuiGraphics graphics, int leftPos, int topPos, Slot slot) {
+    static void drawDisabledSlotBackground(GuiGraphicsExtractor graphics, int leftPos, int topPos, Slot slot) {
         int left = leftPos + slot.x;
         int top = topPos + slot.y;
         graphics.fill(left, top, left + 16, top + 16, withAlpha(SLOT_COLOR));
@@ -79,7 +79,7 @@ final class MachineScreenStyle {
         return color & 0x00FFFFFF | DISABLED_SLOT_ALPHA << 24;
     }
 
-    static void drawRoadSlotBackground(GuiGraphics graphics, int leftPos, int topPos,
+    static void drawRoadSlotBackground(GuiGraphicsExtractor graphics, int leftPos, int topPos,
                                         Slot slot, boolean active, boolean pressed) {
         int left = leftPos + slot.x;
         int top = topPos + slot.y;

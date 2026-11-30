@@ -32,7 +32,7 @@ import com.sorrowmist.useless.content.recipe.FluidIngredientAllocator;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.RecipeSourceIds;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -51,6 +51,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import net.minecraft.world.item.crafting.RecipeManager;
 
 /** Converts Immersive Engineering machine recipes to alloy-furnace recipes. */
 public final class ImmersiveEngineeringRecipeAdapter
@@ -92,7 +93,7 @@ public final class ImmersiveEngineeringRecipeAdapter
     @Override
     public boolean matchesMold(@Nullable ItemStack mold) {
         if (mold == null || mold.isEmpty()) return false;
-        ResourceLocation id = BuiltInRegistries.ITEM.getKey(mold.getItem());
+        Identifier id = BuiltInRegistries.ITEM.getKey(mold.getItem());
         return id != null && MOD_ID.equals(id.getNamespace()) && MACHINE_MOLD_PATHS.contains(id.getPath());
     }
 
@@ -122,7 +123,7 @@ public final class ImmersiveEngineeringRecipeAdapter
         Map<Ingredient, Long> safeInputs = mergedInputs == null ? Map.of() : mergedInputs;
         Map<FluidStack, Long> safeFluids = mergedFluids == null ? Map.of() : mergedFluids;
         List<RecipeHolder<IESerializableRecipe>> matches = new ArrayList<>();
-        for (RecipeHolder<?> rawHolder : level.getRecipeManager().getRecipes()) {
+        for (RecipeHolder<?> rawHolder : (RecipeManager) level.recipeAccess().getRecipes()) {
             if (!(rawHolder.value() instanceof IESerializableRecipe source) || !isSupported(source)) {
                 continue;
             }
@@ -180,7 +181,7 @@ public final class ImmersiveEngineeringRecipeAdapter
     }
 
     private static AdvancedAlloyFurnaceRecipe convertAlloy(
-            ResourceLocation id, AlloyRecipe source) {
+            Identifier id, AlloyRecipe source) {
         return build(id,
                 countedInputs(source.input0, source.input1),
                 List.of(),
@@ -193,7 +194,7 @@ public final class ImmersiveEngineeringRecipeAdapter
     }
 
     private static AdvancedAlloyFurnaceRecipe convertArcFurnace(
-            ResourceLocation id, ArcFurnaceRecipe source) {
+            Identifier id, ArcFurnaceRecipe source) {
         List<CountedIngredient> inputs = new ArrayList<>();
         inputs.addAll(countedInputs(source.input));
         for (IngredientWithSize additive : source.additives) {
@@ -211,7 +212,7 @@ public final class ImmersiveEngineeringRecipeAdapter
     }
 
     private static AdvancedAlloyFurnaceRecipe convertBlastFurnace(
-            ResourceLocation id, BlastFurnaceRecipe source) {
+            Identifier id, BlastFurnaceRecipe source) {
         return build(id,
                 countedInputs(source.input),
                 List.of(),
@@ -224,7 +225,7 @@ public final class ImmersiveEngineeringRecipeAdapter
     }
 
     private static AdvancedAlloyFurnaceRecipe convertBlueprint(
-            ResourceLocation id, BlueprintCraftingRecipe source) {
+            Identifier id, BlueprintCraftingRecipe source) {
         Ingredient blueprint = blueprintMold(source.blueprintCategory);
         if (blueprint.isEmpty()) return null;
         return build(id,
@@ -239,7 +240,7 @@ public final class ImmersiveEngineeringRecipeAdapter
     }
 
     private static AdvancedAlloyFurnaceRecipe convertBottling(
-            ResourceLocation id, BottlingMachineRecipe source) {
+            Identifier id, BottlingMachineRecipe source) {
         List<IngredientWithSize> remainingInputs = new ArrayList<>();
         List<Ingredient> reusableMolds = new ArrayList<>();
         List<ItemStack> outputs = new ArrayList<>(tagOutputs(source.output));
@@ -284,7 +285,7 @@ public final class ImmersiveEngineeringRecipeAdapter
     }
 
     private static AdvancedAlloyFurnaceRecipe convertCloche(
-            ResourceLocation id, ClocheRecipe source) {
+            Identifier id, ClocheRecipe source) {
         List<SizedFluidIngredient> inputFluids = new ArrayList<>();
         int fluidAmount = IEServerConfig.getOrDefault(IEServerConfig.MACHINES.cloche_fluid);
         if (source.requiredFluid != null && !source.requiredFluid.isEmpty()) {
@@ -306,7 +307,7 @@ public final class ImmersiveEngineeringRecipeAdapter
     }
 
     private static AdvancedAlloyFurnaceRecipe convertCokeOven(
-            ResourceLocation id, CokeOvenRecipe source) {
+            Identifier id, CokeOvenRecipe source) {
         List<FluidStack> outputFluids = new ArrayList<>();
         if (source.creosoteOutput > 0) {
             Fluid creosote = BuiltInRegistries.FLUID.getOptional(id("creosote")).orElse(null);
@@ -325,7 +326,7 @@ public final class ImmersiveEngineeringRecipeAdapter
     }
 
     private static AdvancedAlloyFurnaceRecipe convertCrusher(
-            ResourceLocation id, CrusherRecipe source) {
+            Identifier id, CrusherRecipe source) {
         return build(id,
                 countedInputs(new IngredientWithSize(source.input)),
                 List.of(),
@@ -338,7 +339,7 @@ public final class ImmersiveEngineeringRecipeAdapter
     }
 
     private static AdvancedAlloyFurnaceRecipe convertFermenter(
-            ResourceLocation id, FermenterRecipe source) {
+            Identifier id, FermenterRecipe source) {
         return build(id,
                 countedInputs(source.input),
                 List.of(),
@@ -351,7 +352,7 @@ public final class ImmersiveEngineeringRecipeAdapter
     }
 
     private static AdvancedAlloyFurnaceRecipe convertMetalPress(
-            ResourceLocation id, MetalPressRecipe source) {
+            Identifier id, MetalPressRecipe source) {
         if (source.mold == null) return null;
         return build(id,
                 countedInputs(source.input),
@@ -365,7 +366,7 @@ public final class ImmersiveEngineeringRecipeAdapter
     }
 
     private static AdvancedAlloyFurnaceRecipe convertMixer(
-            ResourceLocation id, MixerRecipe source) {
+            Identifier id, MixerRecipe source) {
         return build(id,
                 countedInputs(source.itemInputs),
                 fluidInputs(source.fluidInput),
@@ -378,7 +379,7 @@ public final class ImmersiveEngineeringRecipeAdapter
     }
 
     private static AdvancedAlloyFurnaceRecipe convertRefinery(
-            ResourceLocation id, RefineryRecipe source) {
+            Identifier id, RefineryRecipe source) {
         return build(id,
                 List.of(),
                 fluidInputs(source.input0, source.input1),
@@ -391,7 +392,7 @@ public final class ImmersiveEngineeringRecipeAdapter
     }
 
     private static AdvancedAlloyFurnaceRecipe convertSawmill(
-            ResourceLocation id, SawmillRecipe source) {
+            Identifier id, SawmillRecipe source) {
         return build(id,
                 countedInputs(new IngredientWithSize(source.input)),
                 List.of(),
@@ -404,7 +405,7 @@ public final class ImmersiveEngineeringRecipeAdapter
     }
 
     private static AdvancedAlloyFurnaceRecipe convertSqueezer(
-            ResourceLocation id, SqueezerRecipe source) {
+            Identifier id, SqueezerRecipe source) {
         return build(id,
                 countedInputs(source.input),
                 List.of(),
@@ -417,7 +418,7 @@ public final class ImmersiveEngineeringRecipeAdapter
     }
 
     private static AdvancedAlloyFurnaceRecipe build(
-            ResourceLocation id,
+            Identifier id,
             List<CountedIngredient> inputs,
             List<SizedFluidIngredient> inputFluids,
             List<ItemStack> deterministicOutputs,
@@ -431,7 +432,7 @@ public final class ImmersiveEngineeringRecipeAdapter
     }
 
     private static AdvancedAlloyFurnaceRecipe build(
-            ResourceLocation id,
+            Identifier id,
             List<CountedIngredient> inputs,
             List<SizedFluidIngredient> inputFluids,
             List<ItemStack> deterministicOutputs,
@@ -475,7 +476,7 @@ public final class ImmersiveEngineeringRecipeAdapter
                     List.of(),
                     scaledEnergy,
                     (int) scaledTime,
-                    Ingredient.EMPTY,
+                    Ingredient.of(),
                     0,
                     molds,
                     AlloyFurnaceMode.NORMAL);
@@ -539,7 +540,7 @@ public final class ImmersiveEngineeringRecipeAdapter
         if (inputs != null) {
             for (SizedFluidIngredient input : inputs) {
                 if (input != null && input.ingredient() != null
-                        && !input.ingredient().isEmpty() && input.amount() > 0) {
+                        && !input.ingredient().fluids().isEmpty() && input.amount() > 0) {
                     result.add(input);
                 }
             }
@@ -696,24 +697,24 @@ public final class ImmersiveEngineeringRecipeAdapter
 
     private static Ingredient machineMold(String path) {
         Item item = BuiltInRegistries.ITEM.getOptional(id(path)).orElse(null);
-        return item == null || item == Items.AIR ? Ingredient.EMPTY : Ingredient.of(item);
+        return item == null || item == Items.AIR ? Ingredient.of() : Ingredient.of(item);
     }
 
     private static Ingredient blueprintMold(@Nullable String category) {
-        if (category == null || category.isBlank()) return Ingredient.EMPTY;
+        if (category == null || category.isBlank()) return Ingredient.of();
         ItemStack blueprint;
         try {
             blueprint = BlueprintCraftingRecipe.getTypedBlueprint(category);
         } catch (RuntimeException exception) {
-            return Ingredient.EMPTY;
+            return Ingredient.of();
         }
         return blueprint == null || blueprint.isEmpty()
-                ? Ingredient.EMPTY
+                ? Ingredient.of()
                 : DataComponentIngredient.of(true, blueprint);
     }
 
-    private static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath(MOD_ID, path);
+    private static Identifier id(String path) {
+        return Identifier.fromNamespaceAndPath(MOD_ID, path);
     }
 
     private static List<ItemStack> append(List<ItemStack> first, List<ItemStack> second) {

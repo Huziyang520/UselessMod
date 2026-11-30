@@ -47,7 +47,7 @@ public final class JewelCraftingRecipeAdapter implements IRecipeAdapter<JewelCra
         Ingredient table = Multiblock4DRecipeAdapter.mold("jewelcrafting_table");
         if (result.isEmpty() || table.isEmpty()) return List.of();
         Map<Ingredient, Long> materials = new LinkedHashMap<>();
-        for (Ingredient ingredient : source.getIngredients()) {
+        for (Ingredient ingredient : source.placementInfo().ingredients()) {
             if (ingredient.isEmpty()) return List.of();
             AdapterUtils.mergeIngredient(materials, ingredient, 1);
         }
@@ -61,7 +61,7 @@ public final class JewelCraftingRecipeAdapter implements IRecipeAdapter<JewelCra
                 materials.entrySet().stream().map(e -> new CountedIngredient(e.getKey(), e.getValue())).toList(),
                 List.of(), List.of(), List.of(result), List.of(), List.of(),
                 AdapterUtils.energyForProcessTime(AdapterUtils.DEFAULT_PROCESS_TIME),
-                AdapterUtils.DEFAULT_PROCESS_TIME, Ingredient.EMPTY, 0,
+                AdapterUtils.DEFAULT_PROCESS_TIME, Ingredient.of(), 0,
                 List.of(table, Ingredient.of(source.getResult().getItem())), AlloyFurnaceMode.NORMAL));
     }
 }

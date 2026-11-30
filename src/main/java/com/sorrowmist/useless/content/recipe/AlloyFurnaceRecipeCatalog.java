@@ -12,12 +12,9 @@ import com.sorrowmist.useless.content.machines.advanced_alloy_furnace.ae.Dynamic
 import com.sorrowmist.useless.core.component.OmniversalPatternData;
 import com.sorrowmist.useless.core.config.ConfigManager;
 import com.sorrowmist.useless.content.recipe.adapters.RecipeAdapterCompatRegistry;
-import com.sorrowmist.useless.content.recipe.adapters.ae.ae2cs.CrystalGrowthRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.ae.ae2lt.AELightningTechCompatLoader;
-import com.sorrowmist.useless.content.recipe.adapters.mysticalagriculture.SeedEssenceRecipeAdapter;
 import com.sorrowmist.useless.init.ModRecipeTypes;
 import com.mojang.logging.LogUtils;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
@@ -43,7 +40,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
-import java.util.function.Supplier;
 import org.slf4j.Logger;
 
 /** Server/client recipe directory used by JEI, the encoder and pattern validation. */
@@ -272,7 +268,7 @@ public final class AlloyFurnaceRecipeCatalog {
 
         Entry match = null;
         for (Entry entry : snapshot.byRecipeId.getOrDefault(legacyIdentity.recipeId(), List.of())) {
-            boolean validLegacyIdentity = level.isClientSide
+            boolean validLegacyIdentity = level.isClientSide()
                     ? matchesPattern(entry.recipe, pattern)
                     : legacyFingerprint(entry.recipe, level, version)
                             .equals(legacyIdentity.fingerprint());
@@ -304,7 +300,7 @@ public final class AlloyFurnaceRecipeCatalog {
         Entry match = null;
         for (Entry entry : snapshot.bySourceAndRecipeId
                 .getOrDefault(new SourceRecipeKey(normalizedSource, legacyIdentity.recipeId()), List.of())) {
-            boolean valid = level.isClientSide
+            boolean valid = level.isClientSide()
                     ? matchesPattern(entry.recipe(), pattern)
                     : legacyFingerprint(entry.recipe(), level, version).equals(legacyIdentity.fingerprint());
             if (!valid) continue;
@@ -452,7 +448,7 @@ public final class AlloyFurnaceRecipeCatalog {
             return;
         }
 
-        discardSnapshot(level.getRecipeManager());
+        discardSnapshot((RecipeManager) level.recipeAccess());
         CURRENT_RECIPE_COUNT.set(0);
         GENERATION.incrementAndGet();
     }
@@ -471,7 +467,7 @@ public final class AlloyFurnaceRecipeCatalog {
     }
 
     private static Snapshot snapshot(Level level) {
-        Object cacheKey = level.getRecipeManager();
+        Object cacheKey = (RecipeManager) level.recipeAccess();
         while (true) {
             long generation;
             Snapshot cached;
@@ -518,7 +514,7 @@ public final class AlloyFurnaceRecipeCatalog {
      */
     private static Snapshot snapshotIfReady(Level level) {
         if (level == null) return null;
-        Object cacheKey = level.getRecipeManager();
+        Object cacheKey = (RecipeManager) level.recipeAccess();
         synchronized (CACHE) {
             long generation = currentGenerationLocked(cacheKey);
             Snapshot cached = CACHE.get(cacheKey);
@@ -554,8 +550,8 @@ public final class AlloyFurnaceRecipeCatalog {
         Map<String, Stopwatch> sourceTimers = new HashMap<>();
         List<CollectedRecipe> recipes = new ArrayList<>();
         Stopwatch coreTimer = Stopwatch.createStarted();
-        for (RecipeHolder<AdvancedAlloyFurnaceRecipe> holder : level.getRecipeManager()
-                .getAllRecipesFor(ModRecipeTypes.ADVANCED_ALLOY_FURNACE_TYPE.get())) {
+        for (RecipeHolder<AdvancedAlloyFurnaceRecipe> holder : ((RecipeManager) level.recipeAccess()).recipeMap()
+                .byType(ModRecipeTypes.ADVANCED_ALLOY_FURNACE_TYPE.get())) {
             recipes.add(new CollectedRecipe(holder.value(), RecipeSourceIds.CORE));
         }
         sourceTimers.put(RecipeSourceIds.CORE, coreTimer.stop());
@@ -566,32 +562,12 @@ public final class AlloyFurnaceRecipeCatalog {
             if (adapter.getClass().getPackageName().contains(".ae.ae2lt")) continue;
             String sourceId = AlloyFurnaceRecipeManager.getInstance().getAdapterSourceId(adapter);
             Stopwatch timer = sourceTimers.computeIfAbsent(sourceId, ignored -> Stopwatch.createUnstarted()).start();
-            // 合成型适配器直接枚举结果，不经过 convertAll；同样可能因兼容模组版本错配抛
-            // LinkageError，统一走守卫降级为空列表。
-            if (adapter instanceof SeedEssenceRecipeAdapter synthetic) {
-                collectSynthetic(adapter, sourceId, synthetic::getAllRecipes, recipes);
-            } else if (adapter instanceof CrystalGrowthRecipeAdapter synthetic) {
-                collectSynthetic(adapter, sourceId, synthetic::getAllRecipes, recipes);
-            } else {
-                collectGenerated(adapter, sourceId, level, recipes);
-                converting.add(new AdapterSource(adapter, sourceId, timer));
-            }
+            collectGenerated(adapter, sourceId, level, recipes);
+            converting.add(new AdapterSource(adapter, sourceId, timer));
             timer.stop();
         }
 
-        collectConverted(converting, level.getRecipeManager().getRecipes(), level, recipes);
-        if (RecipeAdapterCompatRegistry.isLoaded(RecipeAdapterCompatRegistry.AE2LT)
-                && ConfigManager.isRecipeConversionEnabled(RecipeSourceIds.AE2LT)) {
-            Stopwatch timer = sourceTimers.computeIfAbsent(RecipeSourceIds.AE2LT, ignored -> Stopwatch.createUnstarted()).start();
-            // 该加载器把反射调用中的 LinkageError 包装成 IllegalStateException，只影响 AE2LT
-            // 一个来源。此处单独降级，避免它拖垮整张目录。
-            List<AdvancedAlloyFurnaceRecipe> ae2ltRecipes = AdapterGuards.guard(
-                    "AE2LT JEI recipes",
-                    () -> AELightningTechCompatLoader.getJeiRecipes(level.getRecipeManager(), level),
-                    List.of());
-            ae2ltRecipes.forEach(recipe -> recipes.add(new CollectedRecipe(recipe, RecipeSourceIds.AE2LT)));
-            timer.stop();
-        }
+        collectConverted(converting, ((RecipeManager) level.recipeAccess()).getRecipes(), level, recipes);
         // 指纹计算是纯 CPU 密集操作（codec 整条编码 + 成分规范化 + canonicalize + SHA-256），
         // 数万条配方时它占据了目录构建剩余耗时的绝大部分。这里并行计算指纹，再按原有先后
         // 顺序合并：putIfAbsent 的次序与串行版本完全一致，去重结果因此保持不变。
@@ -611,7 +587,7 @@ public final class AlloyFurnaceRecipeCatalog {
                         .thenComparing(entry -> entry.identity.fingerprint()))
                 .toList();
         CURRENT_RECIPE_COUNT.set(ordered.size());
-        Map<ResourceLocation, List<Entry>> byRecipeId = new LinkedHashMap<>();
+        Map<Identifier, List<Entry>> byRecipeId = new LinkedHashMap<>();
         for (Entry entry : ordered) {
             byRecipeId.computeIfAbsent(entry.identity.recipeId(), ignored -> new ArrayList<>()).add(entry);
         }
@@ -739,25 +715,6 @@ public final class AlloyFurnaceRecipeCatalog {
             RecipeConversionUtils.convertAll(source.adapter(), holder, level)
                     .forEach(recipe -> output.add(new CollectedRecipe(recipe, source.sourceId())));
             source.timer().stop();
-        }
-    }
-
-    /**
-     * 收集由适配器直接枚举结果的合成型配方。
-     *
-     * <p>这类适配器不经过 {@code convertAll}，但枚举过程同样会触达兼容模组的类与静态字段；
-     * 版本错配抛出的 {@link LinkageError} 若冒泡会中断整次目录构建。统一交给守卫降级为空列表，
-     * 代价只是该来源的配方暂时缺席。</p>
-     */
-    private static void collectSynthetic(
-            IRecipeAdapter<?> adapter, String sourceId,
-            Supplier<List<AdvancedAlloyFurnaceRecipe>> supplier,
-            List<CollectedRecipe> output) {
-        List<AdvancedAlloyFurnaceRecipe> collected = AdapterGuards.call(
-                adapter, "getAllRecipes", supplier, null);
-        if (collected == null) return;
-        for (AdvancedAlloyFurnaceRecipe recipe : collected) {
-            if (recipe != null) output.add(new CollectedRecipe(recipe, sourceId));
         }
     }
 
@@ -1177,7 +1134,7 @@ public final class AlloyFurnaceRecipeCatalog {
     private record Snapshot(
             List<Entry> entries,
             Map<AlloyFurnaceRecipeIdentity, Entry> byIdentity,
-            Map<ResourceLocation, List<Entry>> byRecipeId,
+            Map<Identifier, List<Entry>> byRecipeId,
             Map<String, List<Entry>> bySource,
             Map<SourceRecipeKey, List<Entry>> bySourceAndRecipeId,
             long generation,
@@ -1192,7 +1149,7 @@ public final class AlloyFurnaceRecipeCatalog {
         }
     }
 
-    private record SourceRecipeKey(String sourceId, ResourceLocation recipeId) {
+    private record SourceRecipeKey(String sourceId, Identifier recipeId) {
         private SourceRecipeKey {
             sourceId = RecipeSourceIds.normalize(sourceId);
         }

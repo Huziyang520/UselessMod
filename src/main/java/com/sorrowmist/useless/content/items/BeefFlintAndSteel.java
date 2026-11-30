@@ -55,17 +55,17 @@ public final class BeefFlintAndSteel {
             tnt.onCaughtFire(state, level, pos, ctx.getClickedFace(), player);
             level.setBlock(pos, Blocks.AIR.defaultBlockState(), 11);
             awardStat(level, player, ctx.getItemInHand());
-            return InteractionResult.sidedSuccess(level.isClientSide);
+            return (level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER);
         }
 
         if (CampfireBlock.canLight(state) || CandleBlock.canLight(state) || CandleCakeBlock.canLight(state)) {
             level.playSound(player, pos, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 1.0F,
                     level.getRandom().nextFloat() * 0.4F + 0.8F);
-            if (!level.isClientSide) {
+            if (!level.isClientSide()) {
                 level.setBlock(pos, state.setValue(BlockStateProperties.LIT, Boolean.TRUE), 11);
                 awardStat(level, player, ctx.getItemInHand());
             }
-            return InteractionResult.sidedSuccess(level.isClientSide);
+            return (level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER);
         }
 
         BlockPos firePos = pos.relative(ctx.getClickedFace());
@@ -75,11 +75,11 @@ public final class BeefFlintAndSteel {
 
         level.playSound(player, firePos, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 1.0F,
                 level.getRandom().nextFloat() * 0.4F + 0.8F);
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             level.setBlock(firePos, BaseFireBlock.getState(level, firePos), 11);
             awardStat(level, player, ctx.getItemInHand());
         }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return (level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER);
     }
 
     private static void awardStat(Level level, Player player, ItemStack tool) {

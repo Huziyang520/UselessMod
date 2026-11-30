@@ -4,7 +4,7 @@ import com.sorrowmist.useless.UselessMod;
 import com.sorrowmist.useless.content.blocks.multiblock.MultiblockAlloyFurnaceCoreBlock;
 import com.sorrowmist.useless.content.items.MultiblockAlloyFurnaceCoreBlockItem;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.IBlockComponentProvider;
 import snownee.jade.api.ITooltip;
@@ -15,7 +15,7 @@ import snownee.jade.api.config.IPluginConfig;
 public enum MultiblockAlloyFurnaceCoreJadeProvider implements IBlockComponentProvider {
     INSTANCE;
 
-    private static final ResourceLocation UID = UselessMod.id("multiblock_alloy_furnace_core_name");
+    private static final Identifier UID = UselessMod.id("multiblock_alloy_furnace_core_name");
 
     @Override
     public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
@@ -31,7 +31,7 @@ public enum MultiblockAlloyFurnaceCoreJadeProvider implements IBlockComponentPro
     }
 
     @Override
-    public ResourceLocation getUid() {
+    public Identifier getUid() {
         return UID;
     }
 }

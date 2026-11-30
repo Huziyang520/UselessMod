@@ -4,7 +4,7 @@ import com.mojang.logging.LogUtils;
 import com.simibubi.create.content.processing.recipe.ProcessingRecipe;
 import com.sorrowmist.useless.content.recipe.AdvancedAlloyFurnaceRecipe;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -16,6 +16,7 @@ import org.slf4j.Logger;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.world.item.crafting.RecipeManager;
 
 /** Converts Create's item/fluid processing recipes into multi-machine mold recipes. */
 public final class CreateProcessingRecipeAdapter implements IRecipeAdapter<ProcessingRecipe<?, ?>> {
@@ -48,7 +49,7 @@ public final class CreateProcessingRecipeAdapter implements IRecipeAdapter<Proce
     }
 
     static List<AdvancedAlloyFurnaceRecipe> converted(
-            ResourceLocation id, ProcessingRecipe<?, ?> source) {
+            Identifier id, ProcessingRecipe<?, ?> source) {
         AdvancedAlloyFurnaceRecipe converted = CreateRecipeAdapterUtils.convertProcessing(
                 id, source, CreateRecipeAdapterUtils.processingMolds(source), LOGGER);
         return converted == null ? List.of() : List.of(converted);
@@ -61,7 +62,7 @@ public final class CreateProcessingRecipeAdapter implements IRecipeAdapter<Proce
             Map<FluidStack, Long> mergedFluids, @Nullable ItemStack mold) {
         if (level == null || !matchesMold(mold)) return List.of();
         List<RecipeHolder<ProcessingRecipe<?, ?>>> result = new ArrayList<>();
-        for (RecipeHolder<?> holder : level.getRecipeManager().getRecipes()) {
+        for (RecipeHolder<?> holder : (RecipeManager) level.recipeAccess().getRecipes()) {
             if (!(holder.value() instanceof ProcessingRecipe<?, ?> source)
                     || !CreateRecipeAdapterUtils.supportsProcessing(source)
                     || !CreateRecipeAdapterUtils.hasMoldForProcessing(source, mold)) {

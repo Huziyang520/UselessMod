@@ -1,7 +1,7 @@
 package com.sorrowmist.useless.core.config;
 
 import com.mojang.logging.LogUtils;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 
 import java.util.ArrayList;
@@ -23,11 +23,11 @@ public final class AlloyFurnaceTierRules {
     private AlloyFurnaceTierRules() {
     }
 
-    public static int requiredTier(ResourceLocation recipeId) {
+    public static int requiredTier(Identifier recipeId) {
         return requiredTier(recipeId, -1);
     }
 
-    public static int requiredTier(ResourceLocation recipeId, int explicitTier) {
+    public static int requiredTier(Identifier recipeId, int explicitTier) {
         if (explicitTier >= MIN_TIER && explicitTier <= MAX_TIER) {
             return explicitTier;
         }
@@ -44,11 +44,11 @@ public final class AlloyFurnaceTierRules {
         return best == null ? 0 : best.tier();
     }
 
-    public static boolean allows(ResourceLocation recipeId, int machineTier) {
+    public static boolean allows(Identifier recipeId, int machineTier) {
         return allows(recipeId, -1, machineTier);
     }
 
-    public static boolean allows(ResourceLocation recipeId, int explicitTier, int machineTier) {
+    public static boolean allows(Identifier recipeId, int explicitTier, int machineTier) {
         return machineTier == NO_MACHINE_TIER
                 || machineTier >= requiredTier(recipeId, explicitTier);
     }

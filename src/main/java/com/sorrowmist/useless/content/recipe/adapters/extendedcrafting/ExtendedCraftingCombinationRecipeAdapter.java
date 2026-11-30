@@ -60,7 +60,7 @@ public class ExtendedCraftingCombinationRecipeAdapter implements IRecipeAdapter<
                 List.of(),
                 converted.energy(),
                 converted.processTime(),
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 AdapterUtils.toMoldIngredient(getMoldItem()),
                 AlloyFurnaceMode.NORMAL
@@ -77,8 +77,8 @@ public class ExtendedCraftingCombinationRecipeAdapter implements IRecipeAdapter<
             return List.of();
         }
         List<RecipeHolder<ICombinationRecipe>> matches = new ArrayList<>();
-        RecipeManager recipeManager = level.getRecipeManager();
-        for (RecipeHolder<ICombinationRecipe> holder : recipeManager.getAllRecipesFor(ModRecipeTypes.COMBINATION.get())) {
+        RecipeManager recipeManager = (RecipeManager) level.recipeAccess();
+        for (RecipeHolder<ICombinationRecipe> holder : recipeManager.recipeMap().byType(ModRecipeTypes.COMBINATION.get())) {
             Converted converted = convertData(holder.value());
             if (converted != null && AdapterUtils.matchesRequired(mergedInputs, converted.requirements())) {
                 matches.add(holder);
@@ -93,7 +93,7 @@ public class ExtendedCraftingCombinationRecipeAdapter implements IRecipeAdapter<
             return null;
         }
         Ingredient center = source.getInput();
-        List<Ingredient> pedestals = source.getIngredients();
+        List<Ingredient> pedestals = source.placementInfo().ingredients();
         if (center == null || center.isEmpty() || pedestals == null || pedestals.isEmpty()) {
             return null;
         }

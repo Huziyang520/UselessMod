@@ -17,10 +17,10 @@ import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
@@ -32,8 +32,8 @@ public class CatalystInfoCategory implements IRecipeCategory<CatalystInfoCategor
     public static final RecipeType<CatalystInfo> TYPE =
             RecipeType.create(UselessMod.MODID, "catalyst_info", CatalystInfo.class);
 
-    private static final ResourceLocation GUI_TEXTURE =
-            ResourceLocation.fromNamespaceAndPath(UselessMod.MODID, "textures/gui/jei_catalyst_info_gui.png");
+    private static final Identifier GUI_TEXTURE =
+            Identifier.fromNamespaceAndPath(UselessMod.MODID, "textures/gui/jei_catalyst_info_gui.png");
 
     // 显示尺寸
     private static final int DISPLAY_WIDTH = 150;
@@ -43,12 +43,9 @@ public class CatalystInfoCategory implements IRecipeCategory<CatalystInfoCategor
     // 催化剂物品堆栈列表
     private final List<ItemStack> catalystStacks;
 
-    private final IDrawable background;
     private final IDrawable icon;
     private final Component title;
     CatalystInfoCategory(IGuiHelper guiHelper) {
-        // 创建一个空白的背景，尺寸与显示尺寸相同
-        this.background = guiHelper.createBlankDrawable(DISPLAY_WIDTH, DISPLAY_HEIGHT);
         this.icon = guiHelper.createDrawableItemStack(new ItemStack(ModItems.USEFUL_INGOT.get()));
         this.title = Component.translatable("jei.useless_mod.catalyst_info");
 
@@ -70,13 +67,6 @@ public class CatalystInfoCategory implements IRecipeCategory<CatalystInfoCategor
     @Override
     public @NotNull Component getTitle() {
         return this.title;
-    }
-
-    @Override
-    @Deprecated
-    @SuppressWarnings("removal")
-    public IDrawable getBackground() {
-        return this.background;
     }
 
     @Override
@@ -122,7 +112,7 @@ public class CatalystInfoCategory implements IRecipeCategory<CatalystInfoCategor
     }
 
     @Override
-    public void draw(@NotNull CatalystInfo recipe, @NotNull IRecipeSlotsView recipeSlotsView, GuiGraphics guiGraphics, double mouseX, double mouseY) {
+    public void draw(@NotNull CatalystInfo recipe, @NotNull IRecipeSlotsView recipeSlotsView, GuiGraphicsExtractor guiGraphics, double mouseX, double mouseY) {
         Minecraft minecraft = Minecraft.getInstance();
 
         // 手动绘制背景，确保不缩放
@@ -136,7 +126,7 @@ public class CatalystInfoCategory implements IRecipeCategory<CatalystInfoCategor
         String titleText = Component.translatable("jei.useless_mod.catalyst_info.title").getString();
         int titleWidth = minecraft.font.width(titleText);
         int titleX = (DISPLAY_WIDTH - titleWidth) / 2;
-        guiGraphics.drawString(minecraft.font, titleText, titleX, 10, 0x404040, false);
+        guiGraphics.text(minecraft.font, titleText, titleX, 10, 0x404040, false);
 
         // 调整说明文字的位置，并居中显示
         String[] explanationLines = {
@@ -154,7 +144,7 @@ public class CatalystInfoCategory implements IRecipeCategory<CatalystInfoCategor
         for (String line : explanationLines) {
             int lineWidth = minecraft.font.width(line);
             int lineX = (DISPLAY_WIDTH - lineWidth) / 2;
-            guiGraphics.drawString(minecraft.font, line, lineX, explanationY, 0x404040, false);
+            guiGraphics.text(minecraft.font, line, lineX, explanationY, 0x404040, false);
             explanationY += 9;
         }
     }

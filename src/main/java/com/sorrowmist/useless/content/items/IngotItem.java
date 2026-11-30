@@ -37,7 +37,7 @@ public class IngotItem extends Item {
         
         // 检查是否是万象合金炉且玩家正在潜行
         if (state.getBlock() instanceof AdvancedAlloyFurnaceBlock && player != null && player.isShiftKeyDown()) {
-            if (level.isClientSide) {
+            if (level.isClientSide()) {
                 return InteractionResult.SUCCESS;
             }
             

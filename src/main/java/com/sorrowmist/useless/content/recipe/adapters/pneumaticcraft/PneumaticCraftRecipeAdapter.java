@@ -24,7 +24,7 @@ import me.desht.pneumaticcraft.common.registry.ModItems;
 import me.desht.pneumaticcraft.common.registry.ModRecipeTypes;
 import me.desht.pneumaticcraft.common.recipes.machine.PressureDisenchantingRecipe;
 import me.desht.pneumaticcraft.common.recipes.machine.PressureEnchantingRecipe;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -237,8 +237,8 @@ public final class PneumaticCraftRecipeAdapter<T extends PneumaticCraftRecipe>
 
     @Nullable
     private static AdvancedAlloyFurnaceRecipe convertAssembly(
-            ResourceLocation id, AssemblyRecipe source) {
-        if (source.getInput() == null || source.getInput().ingredient().isEmpty()
+            Identifier id, AssemblyRecipe source) {
+        if (source.getInput() == null || source.getInput().ingredient().fluids().isEmpty()
                 || source.getInput().count() <= 0 || source.getOutput().isEmpty()) {
             return null;
         }
@@ -259,7 +259,7 @@ public final class PneumaticCraftRecipeAdapter<T extends PneumaticCraftRecipe>
 
     @Nullable
     private static AdvancedAlloyFurnaceRecipe convertPressureChamber(
-            ResourceLocation id, PressureChamberRecipe source) {
+            Identifier id, PressureChamberRecipe source) {
         if (source instanceof PressureEnchantingRecipe
                 || source instanceof PressureDisenchantingRecipe) {
             return null;
@@ -274,7 +274,7 @@ public final class PneumaticCraftRecipeAdapter<T extends PneumaticCraftRecipe>
 
     @Nullable
     private static AdvancedAlloyFurnaceRecipe convertFluidMixer(
-            ResourceLocation id, FluidMixerRecipe source) {
+            Identifier id, FluidMixerRecipe source) {
         List<SizedFluidIngredient> inputs = sizedFluids(source.getInput1(), source.getInput2());
         List<ItemStack> outputs = source.getOutputItem().isEmpty()
                 ? List.of() : List.of(source.getOutputItem().copy());
@@ -289,10 +289,10 @@ public final class PneumaticCraftRecipeAdapter<T extends PneumaticCraftRecipe>
 
     @Nullable
     private static AdvancedAlloyFurnaceRecipe convertHeatFrameCooling(
-            ResourceLocation id, HeatFrameCoolingRecipe source) {
+            Identifier id, HeatFrameCoolingRecipe source) {
         Ingredient input = source.getInput().map(
                 ingredient -> ingredient,
-                container -> Ingredient.of(container.getItems()));
+                container -> Ingredient.of(AdapterUtils.itemStacks(container)));
         if (input == null || input.isEmpty() || source.getOutput().isEmpty()) return null;
 
         int outputCount = maximumHeatFrameOutput(source);
@@ -307,7 +307,7 @@ public final class PneumaticCraftRecipeAdapter<T extends PneumaticCraftRecipe>
 
     @Nullable
     private static AdvancedAlloyFurnaceRecipe convertRefinery(
-            ResourceLocation id, RefineryRecipe source) {
+            Identifier id, RefineryRecipe source) {
         List<SizedFluidIngredient> inputs = sizedFluids(source.getInput());
         List<FluidStack> outputs = copiedFluids(source.getOutputs());
         if (inputs.isEmpty() || outputs.isEmpty()) return null;
@@ -318,7 +318,7 @@ public final class PneumaticCraftRecipeAdapter<T extends PneumaticCraftRecipe>
 
     @Nullable
     private static AdvancedAlloyFurnaceRecipe convertThermoPlant(
-            ResourceLocation id, ThermoPlantRecipe source) {
+            Identifier id, ThermoPlantRecipe source) {
         List<CountedIngredient> inputs = new ArrayList<>();
         source.getInputItem().filter(ingredient -> !ingredient.isEmpty())
                 .ifPresent(ingredient -> inputs.add(new CountedIngredient(ingredient, 1L)));
@@ -340,7 +340,7 @@ public final class PneumaticCraftRecipeAdapter<T extends PneumaticCraftRecipe>
 
     @Nullable
     private static AdvancedAlloyFurnaceRecipe convertAmadron(
-            ResourceLocation id, AmadronRecipe source) {
+            Identifier id, AmadronRecipe source) {
         AmadronTradeResource input = source.getInput();
         AmadronTradeResource output = source.getOutput();
         if (input == null || output == null || input.isEmpty() || output.isEmpty()) return null;
@@ -372,7 +372,7 @@ public final class PneumaticCraftRecipeAdapter<T extends PneumaticCraftRecipe>
     }
 
     private static AdvancedAlloyFurnaceRecipe build(
-            ResourceLocation id,
+            Identifier id,
             List<CountedIngredient> inputs,
             List<SizedFluidIngredient> inputFluids,
             List<ItemStack> outputs,
@@ -382,7 +382,7 @@ public final class PneumaticCraftRecipeAdapter<T extends PneumaticCraftRecipe>
     }
 
     private static AdvancedAlloyFurnaceRecipe build(
-            ResourceLocation id,
+            Identifier id,
             List<CountedIngredient> inputs,
             List<SizedFluidIngredient> inputFluids,
             List<ItemStack> outputs,
@@ -392,7 +392,7 @@ public final class PneumaticCraftRecipeAdapter<T extends PneumaticCraftRecipe>
         return new AdvancedAlloyFurnaceRecipe(
                 AdapterUtils.convertedId(id), inputs, inputFluids, List.of(), outputs,
                 outputFluids, List.of(), AdapterUtils.DEFAULT_ENERGY,
-                Math.max(1, processTime), Ingredient.EMPTY, 0, molds, AlloyFurnaceMode.NORMAL);
+                Math.max(1, processTime), Ingredient.of(), 0, molds, AlloyFurnaceMode.NORMAL);
     }
 
     private static List<CountedIngredient> countedInputs(
@@ -400,7 +400,7 @@ public final class PneumaticCraftRecipeAdapter<T extends PneumaticCraftRecipe>
         List<CountedIngredient> result = new ArrayList<>();
         if (inputs == null) return result;
         for (SizedIngredient input : inputs) {
-            if (input != null && input.ingredient() != null && !input.ingredient().isEmpty()
+            if (input != null && input.ingredient() != null && !input.ingredient().fluids().isEmpty()
                     && input.count() > 0) {
                 result.add(new CountedIngredient(input.ingredient(), input.count()));
             }
@@ -419,7 +419,7 @@ public final class PneumaticCraftRecipeAdapter<T extends PneumaticCraftRecipe>
     }
 
     private static boolean validFluid(SizedFluidIngredient input) {
-        return input != null && input.ingredient() != null && !input.ingredient().isEmpty()
+        return input != null && input.ingredient() != null && !input.ingredient().fluids().isEmpty()
                 && input.amount() > 0;
     }
 

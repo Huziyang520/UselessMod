@@ -7,11 +7,11 @@ import com.sorrowmist.useless.content.recipe.AdvancedAlloyFurnaceRecipe;
 import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.RecipeSourceIds;
-import com.sorrowmist.useless.content.recipe.adapters.delight.DelightRecipeAdapterUtils;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.fluids.FluidStack;
 import org.jetbrains.annotations.Nullable;
@@ -22,8 +22,8 @@ import java.util.Map;
 
 /** Converts Extra Delight melting-pot recipes, which produce fluids. */
 public final class MeltingPotRecipeAdapter implements IRecipeAdapter<MeltingPotRecipe> {
-    private static final ResourceLocation MOLD_ID =
-            ResourceLocation.fromNamespaceAndPath("extradelight", "melting_pot");
+    private static final Identifier MOLD_ID =
+            Identifier.fromNamespaceAndPath("extradelight", "melting_pot");
 
     @Override
     public String sourceId() {
@@ -57,7 +57,7 @@ public final class MeltingPotRecipeAdapter implements IRecipeAdapter<MeltingPotR
                 AdapterUtils.convertedId(holder.id()),
                 List.of(new CountedIngredient(input, 1L)), List.of(), List.of(), List.of(),
                 List.of(output.copy()), List.of(), ExtraDelightRecipeAdapterUtils.energy(time), time,
-                Ingredient.EMPTY, 0, List.of(AdapterUtils.toMoldIngredient(getMoldItem())),
+                Ingredient.of(), 0, List.of(AdapterUtils.toMoldIngredient(getMoldItem())),
                 AlloyFurnaceMode.NORMAL));
     }
 
@@ -69,11 +69,9 @@ public final class MeltingPotRecipeAdapter implements IRecipeAdapter<MeltingPotR
             return List.of();
         }
         List<RecipeHolder<MeltingPotRecipe>> matches = new ArrayList<>();
-        for (RecipeHolder<MeltingPotRecipe> holder : DelightRecipeAdapterUtils.allOf(
-                level.getRecipeManager(), MeltingPotRecipe.class)) {
+                (RecipeManager) level.recipeAccess(), MeltingPotRecipe.class)) {
             Ingredient input = holder.value().input;
             if (input != null && !input.isEmpty()
-                    && DelightRecipeAdapterUtils.matchesItems(
                     List.of(new CountedIngredient(input, 1L)), mergedInputs, List.of())) {
                 matches.add(holder);
             }

@@ -1,5 +1,7 @@
 package com.sorrowmist.useless.compat.jei;
 
+import com.sorrowmist.useless.client.gui.KeyModifiers;
+
 import appeng.api.stacks.GenericStack;
 import com.sorrowmist.useless.UselessMod;
 import com.sorrowmist.useless.content.machines.advanced_alloy_furnace.catalyst.CatalystParallelManager;
@@ -23,11 +25,11 @@ import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -44,8 +46,8 @@ public class AdvancedAlloyFurnaceRecipeCategory implements IRecipeCategory<Alloy
             RecipeType.create(UselessMod.MODID, "advanced_alloy_furnace", AlloyFurnaceRecipeCatalog.Entry.class);
 
     // 使用JEI渲染贴图
-    private static final ResourceLocation GUI_TEXTURE =
-            ResourceLocation.fromNamespaceAndPath(UselessMod.MODID, "textures/gui/jei_advanced_alloy_furnace_gui.png");
+    private static final Identifier GUI_TEXTURE =
+            Identifier.fromNamespaceAndPath(UselessMod.MODID, "textures/gui/jei_advanced_alloy_furnace_gui.png");
 
     // JEI中显示的背景区域 (212x72)
     private static final int DISPLAY_WIDTH = 212;
@@ -212,7 +214,7 @@ public class AdvancedAlloyFurnaceRecipeCategory implements IRecipeCategory<Alloy
             long count = countedIngredient.count();
             int displayCount = (int) Math.min(count, Integer.MAX_VALUE);
 
-            ItemStack[] matchingStacks = ingredient.getItems();
+            ItemStack[] matchingStacks = AdapterUtils.itemStacks(ingredient);
             if (matchingStacks.length == 0) {
                 ItemStack representative = AdapterUtils.itemRepresentative(ingredient);
                 matchingStacks = representative == null ? new ItemStack[0]
@@ -226,10 +228,8 @@ public class AdvancedAlloyFurnaceRecipeCategory implements IRecipeCategory<Alloy
                     displayStacks[j] = displayStack;
                 }
 
-                Ingredient displayIngredient = Ingredient.of(displayStacks);
-
                 builder.addSlot(RecipeIngredientRole.INPUT, x, y)
-                       .addIngredients(displayIngredient)
+                       .addIngredients(VanillaTypes.ITEM_STACK, List.of(displayStacks))
                        .setCustomRenderer(VanillaTypes.ITEM_STACK, ItemStackCountRenderer.INSTANCE)
                        .addRichTooltipCallback((slot, tooltip) -> {
                            if (count > 1) {
@@ -389,18 +389,16 @@ public class AdvancedAlloyFurnaceRecipeCategory implements IRecipeCategory<Alloy
 
         if (!isUselessRecipe) {
             // 普通配方：使用ModTags.CATALYSTS轮询显示所有催化剂（可选）
-            BuiltInRegistries.ITEM.getTag(ModTags.CATALYSTS).ifPresent(tag -> {
-                for (var holder : tag) {
-                    ItemStack displayStack = new ItemStack(holder.value());
-                    displayStack.setCount(1);
-                    catalystStacks.add(displayStack);
-                }
-            });
+            for (var holder : BuiltInRegistries.ITEM.getTagOrEmpty(ModTags.CATALYSTS)) {
+                ItemStack displayStack = new ItemStack(holder.value());
+                displayStack.setCount(1);
+                catalystStacks.add(displayStack);
+            }
         }
 
         if (!catalystStacks.isEmpty()) {
-            builder.addSlot(RecipeIngredientRole.CATALYST, CATALYST_SLOT_X, CATALYST_SLOT_Y)
-                   .addIngredients(Ingredient.of(catalystStacks.toArray(new ItemStack[0])))
+            builder.addSlot(RecipeIngredientRole.RENDER_ONLY, CATALYST_SLOT_X, CATALYST_SLOT_Y)
+                   .addIngredients(VanillaTypes.ITEM_STACK, catalystStacks)
                    .addRichTooltipCallback((slot, tooltip) -> {
                        tooltip.add(Component.translatable("jei.useless_mod.tooltip.catalyst").withStyle(ChatFormatting.GOLD));
                        int tier = getTargetUselessIngotTier(recipe);
@@ -425,16 +423,20 @@ public class AdvancedAlloyFurnaceRecipeCategory implements IRecipeCategory<Alloy
         for (Map.Entry<Ingredient, Integer> moldEntry : moldCounts.entrySet()) {
             Ingredient mold = moldEntry.getKey();
             int count = moldEntry.getValue();
-            ItemStack[] matchingStacks = mold.getItems();
+            ItemStack[] matchingStacks = AdapterUtils.itemStacks(mold);
             if (matchingStacks.length == 0) {
                 ItemStack representative = AdapterUtils.itemRepresentative(mold);
                 matchingStacks = representative == null || representative.isEmpty()
                         ? new ItemStack[0] : new ItemStack[] {representative};
             }
             IRecipeSlotBuilder slot = builder.addSlot(
-                            RecipeIngredientRole.CATALYST, moldSlotX(moldCounts.size(), moldIndex++), MOLD_SLOT_Y)
-                    .addIngredients(matchingStacks.length == 0 ? mold : countedMoldDisplay(matchingStacks, count))
+                            RecipeIngredientRole.RENDER_ONLY, moldSlotX(moldCounts.size(), moldIndex++), MOLD_SLOT_Y)
                     .setCustomRenderer(VanillaTypes.ITEM_STACK, ItemStackCountRenderer.INSTANCE);
+            if (matchingStacks.length == 0) {
+                slot.addIngredients(mold);
+            } else {
+                slot.addIngredients(VanillaTypes.ITEM_STACK, countedMoldDisplay(matchingStacks, count));
+            }
             if (count > 1) {
                 slot.addRichTooltipCallback((slotView, tooltip) -> tooltip.add(
                         Component.translatable("jei.useless_mod.tooltip.amount", formatCount(count))
@@ -446,7 +448,7 @@ public class AdvancedAlloyFurnaceRecipeCategory implements IRecipeCategory<Alloy
     @Override
     public void draw(@NotNull AlloyFurnaceRecipeCatalog.Entry entry,
                      @NotNull IRecipeSlotsView recipeSlotsView,
-                     @NotNull GuiGraphics guiGraphics, double mouseX, double mouseY) {
+                     @NotNull GuiGraphicsExtractor guiGraphics, double mouseX, double mouseY) {
         AdvancedAlloyFurnaceRecipe recipe = entry.recipe();
         // 绘制背景
         this.background.draw(guiGraphics);
@@ -473,30 +475,30 @@ public class AdvancedAlloyFurnaceRecipeCategory implements IRecipeCategory<Alloy
         String timeText = recipe.processTime() + " ticks";
 
         // 在能量显示区域居中显示能量（绿色）- 使用缩小字体
-        guiGraphics.pose().pushPose();
+        guiGraphics.pose().pushMatrix();
         float energyScale = 0.8f;
-        guiGraphics.pose().scale(energyScale, energyScale, 1.0f);
+        guiGraphics.pose().scale(energyScale, energyScale);
         int energyTextWidth = minecraft.font.width(energyText);
         int energyX = (int) ((ENERGY_DISPLAY_X + (ENERGY_DISPLAY_WIDTH - energyTextWidth * energyScale) / 2) / energyScale);
         int energyY = (int) (ENERGY_DISPLAY_Y / energyScale);
-        guiGraphics.drawString(minecraft.font, energyText, energyX, energyY, 0x00FF00, false);
-        guiGraphics.pose().popPose();
+        guiGraphics.text(minecraft.font, energyText, energyX, energyY, 0x00FF00, false);
+        guiGraphics.pose().popMatrix();
 
         // 在时间显示区域居中显示时间（绿色）- 使用缩小字体，位置往下移动
-        guiGraphics.pose().pushPose();
+        guiGraphics.pose().pushMatrix();
         float timeScale = 0.8f;
-        guiGraphics.pose().scale(timeScale, timeScale, 1.0f);
+        guiGraphics.pose().scale(timeScale, timeScale);
         int timeTextWidth = minecraft.font.width(timeText);
         int timeX = (int) ((TIME_DISPLAY_X + (TIME_DISPLAY_WIDTH - timeTextWidth * timeScale) / 2) / timeScale);
         int timeY = (int) ((TIME_DISPLAY_Y + 1) / timeScale);
-        guiGraphics.drawString(minecraft.font, timeText, timeX, timeY, 0x00FF00, false);
-        guiGraphics.pose().popPose();
+        guiGraphics.text(minecraft.font, timeText, timeX, timeY, 0x00FF00, false);
+        guiGraphics.pose().popMatrix();
 
         
 
-        guiGraphics.pose().pushPose();
+        guiGraphics.pose().pushMatrix();
         float scale = 0.7f;
-        guiGraphics.pose().scale(scale, scale, 1.0f);
+        guiGraphics.pose().scale(scale, scale);
 
         int requiredTier = AlloyFurnaceTierRules.requiredTier(recipe.id(), recipe.tier());
         String requirementText = requiredTier > 0
@@ -506,9 +508,9 @@ public class AdvancedAlloyFurnaceRecipeCategory implements IRecipeCategory<Alloy
         int centeredX = (int) ((DISPLAY_WIDTH / 2.0f - textWidth * scale / 2) / scale);
         int y = (int) (REQUIREMENT_TEXT_Y / scale);
 
-        guiGraphics.drawString(minecraft.font, requirementText, centeredX, y,
+        guiGraphics.text(minecraft.font, requirementText, centeredX, y,
                 requiredTier > 0 ? 0xFF0000 : 0x404040, false);
-        guiGraphics.pose().popPose();
+        guiGraphics.pose().popMatrix();
     }
 
     // 修改工具提示方法，添加并行数信息
@@ -549,8 +551,8 @@ public class AdvancedAlloyFurnaceRecipeCategory implements IRecipeCategory<Alloy
         }
     }
 
-    private static void addRecipeIdTooltip(ITooltipBuilder tooltip, ResourceLocation recipeId) {
-        if (Screen.hasShiftDown()) {
+    private static void addRecipeIdTooltip(ITooltipBuilder tooltip, Identifier recipeId) {
+        if (KeyModifiers.hasShiftDown()) {
             tooltip.add(Component.translatable("jei.useless_mod.tooltip.recipe_id", recipeId.toString())
                     .withStyle(ChatFormatting.GRAY));
         }
@@ -596,12 +598,12 @@ public class AdvancedAlloyFurnaceRecipeCategory implements IRecipeCategory<Alloy
         return Math.round(MOLD_SLOT_START_X + index * spacing);
     }
 
-    private static Ingredient countedMoldDisplay(ItemStack[] matchingStacks, int count) {
-        ItemStack[] displayStacks = new ItemStack[matchingStacks.length];
-        for (int index = 0; index < matchingStacks.length; index++) {
-            displayStacks[index] = matchingStacks[index].copyWithCount(count);
+    private static List<ItemStack> countedMoldDisplay(ItemStack[] matchingStacks, int count) {
+        List<ItemStack> displayStacks = new ArrayList<>(matchingStacks.length);
+        for (ItemStack matchingStack : matchingStacks) {
+            displayStacks.add(matchingStack.copyWithCount(count));
         }
-        return Ingredient.of(displayStacks);
+        return displayStacks;
     }
 
     private static IRecipeSlotBuilder addKeyStack(IRecipeLayoutBuilder builder,

@@ -20,7 +20,7 @@ import com.sorrowmist.useless.content.recipe.LongSizedFluidIngredient;
 import com.sorrowmist.useless.content.recipe.RecipeSourceIds;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -103,7 +103,7 @@ public final class InfusionRecipeAdapter implements IRecipeAdapter<InfusionRecip
                 List.of(),
                 Math.max(1, source.getEnergyCost()),
                 AdapterUtils.DEFAULT_PROCESS_TIME,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 List.of(AdapterUtils.toMoldIngredient(getMoldItem())),
                 AlloyFurnaceMode.NORMAL);
@@ -117,9 +117,9 @@ public final class InfusionRecipeAdapter implements IRecipeAdapter<InfusionRecip
 
         Map<Ingredient, Long> availableInputs = mergedInputs == null ? Map.of() : mergedInputs;
         Map<FluidStack, Long> availableFluids = mergedFluids == null ? Map.of() : mergedFluids;
-        Map<ResourceLocation, RecipeHolder<InfusionRecipe>> matches = new LinkedHashMap<>();
-        for (RecipeHolder<InfusionRecipe> holder : level.getRecipeManager()
-                .getAllRecipesFor(JDTERecipes.INFUSION_RECIPE_TYPE.get())) {
+        Map<Identifier, RecipeHolder<InfusionRecipe>> matches = new LinkedHashMap<>();
+        for (RecipeHolder<InfusionRecipe> holder : ((RecipeManager) level.recipeAccess()).recipeMap()
+                .byType(JDTERecipes.INFUSION_RECIPE_TYPE.get())) {
             addMatchingHolder(matches, holder, availableInputs, availableFluids);
         }
         for (RecipeHolder<InfusionRecipe> holder : getGeneratedRecipes(level)) {
@@ -135,7 +135,7 @@ public final class InfusionRecipeAdapter implements IRecipeAdapter<InfusionRecip
             @Nullable ItemStack mold, List<ItemStack> actualInputs) {
         if (level == null || mold == null || mold.isEmpty()) return List.of();
 
-        Map<ResourceLocation, RecipeHolder<InfusionRecipe>> matches = new LinkedHashMap<>();
+        Map<Identifier, RecipeHolder<InfusionRecipe>> matches = new LinkedHashMap<>();
         for (RecipeHolder<InfusionRecipe> holder : findMatchingRecipes(
                 level, mergedInputs, mergedFluids, mold)) {
             matches.put(holder.id(), holder);
@@ -156,7 +156,7 @@ public final class InfusionRecipeAdapter implements IRecipeAdapter<InfusionRecip
     }
 
     private static List<RecipeHolder<InfusionRecipe>> baseGeneratedRecipes(Level level) {
-        RecipeManager recipeManager = level.getRecipeManager();
+        RecipeManager recipeManager = (RecipeManager) level.recipeAccess();
         HolderLookup.Provider registries = level.registryAccess();
         synchronized (GENERATED_BASE_RECIPES) {
             return GENERATED_BASE_RECIPES.computeIfAbsent(
@@ -166,7 +166,7 @@ public final class InfusionRecipeAdapter implements IRecipeAdapter<InfusionRecip
 
     private static List<RecipeHolder<InfusionRecipe>> buildBaseGeneratedRecipes(
             HolderLookup.Provider registries) {
-        Map<ResourceLocation, RecipeHolder<InfusionRecipe>> recipes = new LinkedHashMap<>();
+        Map<Identifier, RecipeHolder<InfusionRecipe>> recipes = new LinkedHashMap<>();
 
         for (Item item : BuiltInRegistries.ITEM) {
             ItemStack input = item.getDefaultInstance();
@@ -199,7 +199,7 @@ public final class InfusionRecipeAdapter implements IRecipeAdapter<InfusionRecip
 
     private static void addBottleRecipe(
             HolderLookup.Provider registries,
-            Map<ResourceLocation, RecipeHolder<InfusionRecipe>> recipes, FluidStack fluid) {
+            Map<Identifier, RecipeHolder<InfusionRecipe>> recipes, FluidStack fluid) {
         RecipeHolder<InfusionRecipe> holder = createBottleRecipe(registries, fluid);
         if (holder != null) recipes.putIfAbsent(holder.id(), holder);
     }
@@ -211,7 +211,7 @@ public final class InfusionRecipeAdapter implements IRecipeAdapter<InfusionRecip
 
         ItemStack container = input.copyWithCount(1);
         ItemStack originalContainer = container.copy();
-        IFluidHandlerItem handler = container.getCapability(Capabilities.FluidHandler.ITEM);
+        IFluidHandlerItem handler = container.getCapability(Capabilities.Fluid.ITEM);
         if (handler == null || handler.getTanks() <= 0) return null;
 
         int fillAmount = handler.fill(available.copy(), IFluidHandler.FluidAction.SIMULATE);
@@ -272,7 +272,7 @@ public final class InfusionRecipeAdapter implements IRecipeAdapter<InfusionRecip
     }
 
     private static void addRuntimeContainerMatches(
-            Level level, Map<ResourceLocation, RecipeHolder<InfusionRecipe>> matches,
+            Level level, Map<Identifier, RecipeHolder<InfusionRecipe>> matches,
             ItemStack input, Map<FluidStack, Long> availableFluids) {
         HolderLookup.Provider registries = level.registryAccess();
         for (FluidStack available : simulationFluids(availableFluids)) {
@@ -287,7 +287,7 @@ public final class InfusionRecipeAdapter implements IRecipeAdapter<InfusionRecip
     }
 
     private static void addRuntimeBottleMatches(
-            Level level, Map<ResourceLocation, RecipeHolder<InfusionRecipe>> matches,
+            Level level, Map<Identifier, RecipeHolder<InfusionRecipe>> matches,
             ItemStack input, Map<FluidStack, Long> availableFluids) {
         if (!input.is(Items.GLASS_BOTTLE)) return;
         HolderLookup.Provider registries = level.registryAccess();
@@ -298,7 +298,7 @@ public final class InfusionRecipeAdapter implements IRecipeAdapter<InfusionRecip
     }
 
     private static void addRuntimeSpawnEggMatch(
-            Map<ResourceLocation, RecipeHolder<InfusionRecipe>> matches,
+            Map<Identifier, RecipeHolder<InfusionRecipe>> matches,
             Level level, ItemStack input, Map<FluidStack, Long> availableFluids) {
         ItemStack output = spawnEggRecipes(level).get(input.getItem());
         if (output == null || output.isEmpty()
@@ -332,7 +332,7 @@ public final class InfusionRecipeAdapter implements IRecipeAdapter<InfusionRecip
     }
 
     private static void addIfFluidIsAvailable(
-            Map<ResourceLocation, RecipeHolder<InfusionRecipe>> matches,
+            Map<Identifier, RecipeHolder<InfusionRecipe>> matches,
             @Nullable RecipeHolder<InfusionRecipe> holder,
             Map<FluidStack, Long> availableFluids) {
         if (holder == null || !hasFluid(availableFluids, holder.value().getFluidInput())) return;
@@ -353,7 +353,7 @@ public final class InfusionRecipeAdapter implements IRecipeAdapter<InfusionRecip
     }
 
     private static void addMatchingHolder(
-            Map<ResourceLocation, RecipeHolder<InfusionRecipe>> matches,
+            Map<Identifier, RecipeHolder<InfusionRecipe>> matches,
             RecipeHolder<InfusionRecipe> holder,
             Map<Ingredient, Long> availableInputs,
             Map<FluidStack, Long> availableFluids) {
@@ -375,7 +375,7 @@ public final class InfusionRecipeAdapter implements IRecipeAdapter<InfusionRecip
     private static RecipeHolder<InfusionRecipe> holder(
             HolderLookup.Provider registries,
             String kind, ItemStack input, FluidStack fluid, ItemStack output, int energyCost) {
-        ResourceLocation id = dynamicId(registries, kind, input, fluid, output);
+        Identifier id = dynamicId(registries, kind, input, fluid, output);
         return new RecipeHolder<>(id, new InfusionRecipe(
                 id, input.copy(), fluid.copy(), output.copy(), Math.max(1, energyCost)));
     }
@@ -388,14 +388,14 @@ public final class InfusionRecipeAdapter implements IRecipeAdapter<InfusionRecip
      * 不同 id；已按旧 id 编码的万象样板会因失配被判为缺失并丢弃，表现为重启后样板随机失效。
      * 这里复用指纹模块的编解码路径（组件补丁 codec + JSON 递归排序），使签名只由数据内容决定。
      */
-    private static ResourceLocation dynamicId(
+    private static Identifier dynamicId(
             HolderLookup.Provider registries,
             String kind, ItemStack input, FluidStack fluid, ItemStack output) {
         String signature = kind
                 + "|" + AlloyFurnaceRecipeFingerprint.safeItemStack(input, registries)
                 + "|" + AlloyFurnaceRecipeFingerprint.safeFluidStack(fluid, registries)
                 + "|" + AlloyFurnaceRecipeFingerprint.safeItemStack(output, registries);
-        return ResourceLocation.fromNamespaceAndPath(
+        return Identifier.fromNamespaceAndPath(
                 "jdte", "infusion/" + kind + "/"
                         + Integer.toUnsignedString(signature.hashCode(), 16));
     }
@@ -414,8 +414,8 @@ public final class InfusionRecipeAdapter implements IRecipeAdapter<InfusionRecip
 
             Map<Item, ItemStack> result = new LinkedHashMap<>();
             for (Map.Entry<?, ?> entry : synced.entrySet()) {
-                if (!(entry.getKey() instanceof ResourceLocation inputId)
-                        || !(entry.getValue() instanceof ResourceLocation outputId)) continue;
+                if (!(entry.getKey() instanceof Identifier inputId)
+                        || !(entry.getValue() instanceof Identifier outputId)) continue;
                 Item input = BuiltInRegistries.ITEM.getOptional(inputId).orElse(null);
                 Item output = BuiltInRegistries.ITEM.getOptional(outputId).orElse(null);
                 if (input != null && output != null) result.put(input, output.getDefaultInstance());

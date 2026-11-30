@@ -6,9 +6,7 @@ import com.sorrowmist.useless.content.recipe.AdvancedAlloyFurnaceRecipe;
 import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.RecipeSourceIds;
-import com.sorrowmist.useless.content.recipe.adapters.delight.DelightRecipeAdapterUtils;
-import com.sorrowmist.useless.content.recipe.adapters.delight.DelightSyntheticRecipe;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -22,19 +20,18 @@ import java.util.List;
 import java.util.Map;
 
 /** Converts Nomad's Delight's JEI-only butter churn recipes. */
-public final class ButterChurnRecipeAdapter implements IRecipeAdapter<DelightSyntheticRecipe> {
-    private static final ResourceLocation MOLD_ID =
-            ResourceLocation.fromNamespaceAndPath("nomads_delight", "butter_churn");
-    private static final ResourceLocation HORSE_MILK_BUCKET_ID =
-            ResourceLocation.fromNamespaceAndPath("nomads_delight", "horse_milk_bucket");
-    private static final ResourceLocation QUMYZ_BUCKET_ID =
-            ResourceLocation.fromNamespaceAndPath("nomads_delight", "qumyz_bucket");
-    private static final ResourceLocation CAMEL_MILK_BUCKET_ID =
-            ResourceLocation.fromNamespaceAndPath("nomads_delight", "camel_milk_bucket");
-    private static final ResourceLocation SHUBAT_BUCKET_ID =
-            ResourceLocation.fromNamespaceAndPath("nomads_delight", "shubat_bucket");
-    private static final ResourceLocation BUTTER_ID =
-            ResourceLocation.fromNamespaceAndPath("nomads_delight", "butter");
+    private static final Identifier MOLD_ID =
+            Identifier.fromNamespaceAndPath("nomads_delight", "butter_churn");
+    private static final Identifier HORSE_MILK_BUCKET_ID =
+            Identifier.fromNamespaceAndPath("nomads_delight", "horse_milk_bucket");
+    private static final Identifier QUMYZ_BUCKET_ID =
+            Identifier.fromNamespaceAndPath("nomads_delight", "qumyz_bucket");
+    private static final Identifier CAMEL_MILK_BUCKET_ID =
+            Identifier.fromNamespaceAndPath("nomads_delight", "camel_milk_bucket");
+    private static final Identifier SHUBAT_BUCKET_ID =
+            Identifier.fromNamespaceAndPath("nomads_delight", "shubat_bucket");
+    private static final Identifier BUTTER_ID =
+            Identifier.fromNamespaceAndPath("nomads_delight", "butter");
     private static final int CHURN_TIME_TICKS = 6000;
 
     @Override
@@ -43,7 +40,6 @@ public final class ButterChurnRecipeAdapter implements IRecipeAdapter<DelightSyn
     }
 
     @Override
-    public Class<DelightSyntheticRecipe> getRecipeClass() {
         return DelightSyntheticRecipe.class;
     }
 
@@ -54,7 +50,6 @@ public final class ButterChurnRecipeAdapter implements IRecipeAdapter<DelightSyn
 
     @Override
     public List<AdvancedAlloyFurnaceRecipe> convertAll(
-            RecipeHolder<DelightSyntheticRecipe> holder, Level level) {
         if (holder == null || holder.value() == null
                 || holder.value().convertedRecipe() == null) {
             return List.of();
@@ -63,20 +58,17 @@ public final class ButterChurnRecipeAdapter implements IRecipeAdapter<DelightSyn
     }
 
     @Override
-    public List<RecipeHolder<DelightSyntheticRecipe>> getGeneratedRecipes(Level level) {
         if (level == null) {
             return List.of();
         }
 
-        List<RecipeHolder<DelightSyntheticRecipe>> generated = new ArrayList<>();
         addRecipe(generated, "horse_milk", HORSE_MILK_BUCKET_ID, QUMYZ_BUCKET_ID);
         addRecipe(generated, "camel_milk", CAMEL_MILK_BUCKET_ID, SHUBAT_BUCKET_ID);
-        addRecipe(generated, "milk", ResourceLocation.withDefaultNamespace("milk_bucket"), BUTTER_ID);
+        addRecipe(generated, "milk", Identifier.withDefaultNamespace("milk_bucket"), BUTTER_ID);
         return List.copyOf(generated);
     }
 
     @Override
-    public List<RecipeHolder<DelightSyntheticRecipe>> findMatchingRecipes(
             Level level, Map<Ingredient, Long> mergedInputs,
             Map<FluidStack, Long> mergedFluids, @Nullable ItemStack mold) {
         if (level == null || !matchesMold(mold)
@@ -85,10 +77,8 @@ public final class ButterChurnRecipeAdapter implements IRecipeAdapter<DelightSyn
             return List.of();
         }
 
-        List<RecipeHolder<DelightSyntheticRecipe>> matches = new ArrayList<>();
         for (RecipeHolder<DelightSyntheticRecipe> holder : getGeneratedRecipes(level)) {
             AdvancedAlloyFurnaceRecipe recipe = holder.value().convertedRecipe();
-            if (recipe != null && DelightRecipeAdapterUtils.matchesItems(
                     recipe.inputs(), mergedInputs, List.of())) {
                 matches.add(holder);
             }
@@ -96,16 +86,15 @@ public final class ButterChurnRecipeAdapter implements IRecipeAdapter<DelightSyn
         return List.copyOf(matches);
     }
 
-    private static void addRecipe(List<RecipeHolder<DelightSyntheticRecipe>> recipes,
-                                  String name, ResourceLocation inputId,
-                                  ResourceLocation outputId) {
+                                  String name, Identifier inputId,
+                                  Identifier outputId) {
         ItemStack input = itemStack(inputId);
         ItemStack output = itemStack(outputId);
         if (input.isEmpty() || output.isEmpty()) {
             return;
         }
 
-        ResourceLocation sourceId = ResourceLocation.fromNamespaceAndPath(
+        Identifier sourceId = Identifier.fromNamespaceAndPath(
                 "nomads_delight", "butter_churn/" + name);
         AdvancedAlloyFurnaceRecipe converted = new AdvancedAlloyFurnaceRecipe(
                 AdapterUtils.convertedId(sourceId),
@@ -117,16 +106,14 @@ public final class ButterChurnRecipeAdapter implements IRecipeAdapter<DelightSyn
                 List.of(),
                 Math.max(1L, (long) CHURN_TIME_TICKS * AdapterUtils.DEFAULT_ENERGY / 200L),
                 CHURN_TIME_TICKS,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 List.of(AdapterUtils.toMoldIngredient(itemStack(MOLD_ID))),
                 AlloyFurnaceMode.NORMAL
         );
-        recipes.add(new RecipeHolder<>(converted.id(), new DelightSyntheticRecipe(converted)));
     }
 
-    private static ItemStack itemStack(ResourceLocation id) {
-        Item item = DelightRecipeAdapterUtils.registeredItem(id);
+    private static ItemStack itemStack(Identifier id) {
         return item == null ? ItemStack.EMPTY : item.getDefaultInstance();
     }
 }

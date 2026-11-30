@@ -1,5 +1,7 @@
 package com.sorrowmist.useless.mixin.ae2;
 
+import net.minecraft.world.level.storage.ValueInput;
+
 import appeng.api.crafting.IPatternDetails;
 import appeng.api.crafting.PatternDetailsHelper;
 import appeng.api.stacks.AEItemKey;
@@ -12,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 @Mixin(targets = "appeng.crafting.execution.ExecutingCraftingJob", remap = false)
 public abstract class ExecutingCraftingJobMixin {
     @Redirect(
-            method = "<init>(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/core/HolderLookup$Provider;Lappeng/crafting/execution/ExecutingCraftingJob$CraftingDifferenceListener;Lappeng/crafting/execution/CraftingCpuLogic;)V",
+            method = "<init>(Lnet/minecraft/world/level/storage/ValueInput;Lappeng/crafting/execution/ExecutingCraftingJob$CraftingDifferenceListener;Lappeng/crafting/execution/CraftingCpuLogic;)V",
             at = @At(
                     value = "INVOKE",
                     target = "Lappeng/api/crafting/PatternDetailsHelper;decodePattern(Lappeng/api/stacks/AEItemKey;Lnet/minecraft/world/level/Level;)Lappeng/api/crafting/IPatternDetails;",

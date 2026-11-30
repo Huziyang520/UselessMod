@@ -27,11 +27,6 @@ public final class ShadowStorageDriveBlockEntity extends ECODriveBlockEntity {
     }
 
     @Override
-    public @Nullable ItemStack getBuiltInCellForDisplay() {
-        return getInstalledCellStack();
-    }
-
-    @Override
     public boolean canExtractCell() {
         return installing;
     }

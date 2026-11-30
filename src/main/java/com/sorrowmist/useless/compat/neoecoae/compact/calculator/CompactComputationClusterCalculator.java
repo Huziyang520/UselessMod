@@ -17,7 +17,7 @@ public final class CompactComputationClusterCalculator extends NEComputationClus
     }
 
     @Override
-    public void updateMultiblockAfterNeighborUpdate(ServerLevel level, BlockPos pos, BlockPos changedPos) {
+    public void updateMultiblockAfterNeighborChange(ServerLevel level, BlockPos pos, BlockPos changedPos) {
     }
 
     @Override

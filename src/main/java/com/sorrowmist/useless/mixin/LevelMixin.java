@@ -61,11 +61,11 @@ public class LevelMixin {
     }
 
     @Inject(
-            method = "isDay",
+            method = "isBrightOutside",
             at = @At("HEAD"),
             cancellable = true
     )
-    private void injectIsDay(CallbackInfoReturnable<Boolean> cir) {
+    private void injectIsBrightOutside(CallbackInfoReturnable<Boolean> cir) {
         if (this.isUselessDimension()) {
             cir.setReturnValue(true);
         }
@@ -95,6 +95,6 @@ public class LevelMixin {
 
     private boolean isUselessDimension() {
         Level level = (Level) (Object) this;
-        return UselessMod.MODID.equals(level.dimension().location().getNamespace());
+        return UselessMod.MODID.equals(level.dimension().identifier().getNamespace());
     }
 }

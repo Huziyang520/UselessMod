@@ -1,7 +1,7 @@
 package com.sorrowmist.useless.core.common;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import com.sorrowmist.useless.compat.ftbultimine.FtbUltimineChainKeyCompat;
+import com.sorrowmist.useless.UselessMod;
 import net.minecraft.client.KeyMapping;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.client.settings.IKeyConflictContext;
@@ -16,7 +16,9 @@ import org.lwjgl.glfw.GLFW;
 public class KeyBindings {
 
     // ==================== 按键分类和翻译键 ====================
-    private static final String CATEGORY = "key.category.useless_mod.useless";
+    /** 分类标签走 key.category.useless_mod.useless，与语言文件一致。 */
+    private static final KeyMapping.Category CATEGORY =
+            KeyMapping.Category.register(UselessMod.id("useless"));
 
     // 精准 (Silk Touch)
     private static final String SWITCH_SILK_TOUCH = "key.useless_mod.switch_silk_touch";
@@ -97,8 +99,21 @@ public class KeyBindings {
      */
     public static boolean isChainMiningKeyDown() {
         return TRIGGER_CHAIN_MINING_KEY.get().isDown()
-                || (ModList.get().isLoaded("ftbultimine")
-                        && FtbUltimineChainKeyCompat.isChainKeyDown());
+                || (ModList.get().isLoaded("ftbultimine") && isFtbChainKeyDown());
+    }
+
+    /**
+     * 读取 FTB Ultimine 的连锁键状态。
+     * 该联动没有 26.1.2 构建，改为反射读取，缺席时返回 false。
+     */
+    private static boolean isFtbChainKeyDown() {
+        try {
+            Class<?> client = Class.forName("dev.ftb.mods.ftbultimine.client.FTBUltimineClient");
+            Object key = client.getField("keyBindUltimine").get(null);
+            return key != null && (boolean) key.getClass().getMethod("isDown").invoke(key);
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 
     // 耕地/草径模式切换（右键泥土时的优先行为）

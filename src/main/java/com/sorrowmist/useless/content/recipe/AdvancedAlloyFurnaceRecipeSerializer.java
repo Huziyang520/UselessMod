@@ -1,15 +1,16 @@
 package com.sorrowmist.useless.content.recipe;
 
-import com.mojang.serialization.MapCodec;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 
-public class AdvancedAlloyFurnaceRecipeSerializer implements RecipeSerializer<AdvancedAlloyFurnaceRecipe> {
-    public static final AdvancedAlloyFurnaceRecipeSerializer INSTANCE = new AdvancedAlloyFurnaceRecipeSerializer();
+/**
+ * 合金炉序列化器持有类。
+ *
+ * <p>26.1.2 的 {@link RecipeSerializer} 已改为 final record，只能构造实例、不能被实现。</p>
+ */
+public final class AdvancedAlloyFurnaceRecipeSerializer {
+    public static final RecipeSerializer<AdvancedAlloyFurnaceRecipe> INSTANCE =
+            new RecipeSerializer<>(AdvancedAlloyFurnaceRecipe.CODEC, AdvancedAlloyFurnaceRecipe.STREAM_CODEC);
 
-    @Override public MapCodec<AdvancedAlloyFurnaceRecipe> codec() {return AdvancedAlloyFurnaceRecipe.CODEC;}
-
-    @Override
-    public StreamCodec<RegistryFriendlyByteBuf, AdvancedAlloyFurnaceRecipe> streamCodec() {return AdvancedAlloyFurnaceRecipe.STREAM_CODEC;}
+    private AdvancedAlloyFurnaceRecipeSerializer() {
+    }
 }

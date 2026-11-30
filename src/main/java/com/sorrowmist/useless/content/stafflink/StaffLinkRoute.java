@@ -1,5 +1,7 @@
 package com.sorrowmist.useless.content.stafflink;
 
+import com.sorrowmist.useless.utils.NbtValueIo;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
@@ -13,7 +15,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -301,7 +303,7 @@ public record StaffLinkRoute(
 
     public CompoundTag save(HolderLookup.Provider registries) {
         CompoundTag tag = new CompoundTag();
-        tag.putString(TAG_DIMENSION, anchor.dimension().location().toString());
+        tag.putString(TAG_DIMENSION, anchor.dimension().identifier().toString());
         tag.putLong(TAG_POS, anchor.pos().asLong());
         tag.putInt(TAG_ROUTE, route);
         tag.putBoolean(TAG_ENABLED, enabled);
@@ -316,9 +318,9 @@ public record StaffLinkRoute(
         for (LinkFilterSlot slot : filter) {
             CompoundTag entry = new CompoundTag();
             // 空槽位写空 tag：saveOptional 对空栈返回空 CompoundTag，parseOptional 会还原成 EMPTY。
-            entry.put(TAG_MARKER_ITEM, slot.item().saveOptional(registries));
+            entry.put(TAG_MARKER_ITEM, NbtValueIo.writeItem(registries, slot.item()));
             if (!slot.fluid().isEmpty()) {
-                entry.put(TAG_MARKER_FLUID, slot.fluid().save(registries));
+                entry.put(TAG_MARKER_FLUID, NbtValueIo.writeFluid(registries, slot.fluid()));
             }
             if (slot.pattern() != null) {
                 entry.putString(TAG_MARKER_PATTERN, slot.pattern());
@@ -351,35 +353,35 @@ public record StaffLinkRoute(
     /** 读回一条配置；维度或坐标不合法时返回 {@code null}（调用方跳过该条）。 */
     @Nullable
     public static StaffLinkRoute load(CompoundTag tag, HolderLookup.Provider registries) {
-        ResourceLocation dimensionId = ResourceLocation.tryParse(tag.getString(TAG_DIMENSION));
+        Identifier dimensionId = Identifier.tryParse(tag.getStringOr(TAG_DIMENSION, ""));
         if (dimensionId == null) {
             return null;
         }
         GlobalPos anchor = GlobalPos.of(
                 ResourceKey.create(Registries.DIMENSION, dimensionId),
-                BlockPos.of(tag.getLong(TAG_POS)));
+                BlockPos.of(tag.getLongOr(TAG_POS, 0L)));
 
         // 资源类型要先读：旧格式的过滤器迁移要知道这条线路搬的是什么。
-        LinkMedium medium = readEnum(LinkMedium.class, tag.getString(TAG_MEDIUM), LinkMedium.ITEM);
+        LinkMedium medium = readEnum(LinkMedium.class, tag.getStringOr(TAG_MEDIUM, ""), LinkMedium.ITEM);
 
         List<LinkFilterSlot> filter = new ArrayList<>(FILTER_LIMIT);
-        ListTag filterTag = tag.getList(TAG_FILTER, Tag.TAG_COMPOUND);
+        ListTag filterTag = tag.getListOrEmpty(TAG_FILTER);
         for (int slot = 0; slot < FILTER_LIMIT; slot++) {
             filter.add(slot < filterTag.size()
-                    ? readFilterSlot(filterTag.getCompound(slot), medium, registries)
+                    ? readFilterSlot(filterTag.getCompoundOrEmpty(slot), medium, registries)
                     : LinkFilterSlot.EMPTY);
         }
 
         return new StaffLinkRoute(
                 anchor,
-                tag.getInt(TAG_ROUTE),
-                tag.getBoolean(TAG_ENABLED),
-                readEnum(LinkFlow.class, tag.getString(TAG_FLOW), LinkFlow.ABSORB),
+                tag.getIntOr(TAG_ROUTE, 0),
+                tag.getBooleanOr(TAG_ENABLED, false),
+                readEnum(LinkFlow.class, tag.getStringOr(TAG_FLOW, ""), LinkFlow.ABSORB),
                 medium,
                 readAmount(tag),
-                tag.getInt(TAG_INTERVAL),
-                readSide(tag.getString(TAG_SIDE)),
-                tag.getInt(TAG_WEIGHT),
+                tag.getIntOr(TAG_INTERVAL, 0),
+                readSide(tag.getStringOr(TAG_SIDE, "")),
+                tag.getIntOr(TAG_WEIGHT, 0),
                 filter);
     }
 
@@ -401,13 +403,13 @@ public record StaffLinkRoute(
         if (base.isEmpty()) {
             return LinkFilterSlot.EMPTY;
         }
-        boolean exclude = entry.getBoolean(TAG_EXCLUDE);
+        boolean exclude = entry.getBooleanOr(TAG_EXCLUDE, false);
         LinkFilterCondition out = entry.contains(TAG_OUT_COND)
-                ? readCondition(entry.getCompound(TAG_OUT_COND), registries)
-                : legacyCondition(entry.getLong(TAG_KEEP_AT_SOURCE), LinkFilterCondition.Op.AT_LEAST);
+                ? readCondition(entry.getCompoundOrEmpty(TAG_OUT_COND), registries)
+                : legacyCondition(entry.getLongOr(TAG_KEEP_AT_SOURCE, 0L), LinkFilterCondition.Op.AT_LEAST);
         LinkFilterCondition in = entry.contains(TAG_IN_COND)
-                ? readCondition(entry.getCompound(TAG_IN_COND), registries)
-                : legacyCondition(entry.getLong(TAG_MAX_INTO), LinkFilterCondition.Op.AT_MOST);
+                ? readCondition(entry.getCompoundOrEmpty(TAG_IN_COND), registries)
+                : legacyCondition(entry.getLongOr(TAG_MAX_INTO, 0L), LinkFilterCondition.Op.AT_MOST);
         return base.withExclude(exclude).withConditions(out, in);
     }
 
@@ -427,18 +429,18 @@ public record StaffLinkRoute(
                 || entry.contains(TAG_MARKER_PATTERN)) {
             // 模式优先：三态互斥，构造器会收敛。
             if (entry.contains(TAG_MARKER_PATTERN)) {
-                LinkFilterPattern pattern = LinkFilterPattern.parse(entry.getString(TAG_MARKER_PATTERN));
+                LinkFilterPattern pattern = LinkFilterPattern.parse(entry.getStringOr(TAG_MARKER_PATTERN, ""));
                 // 存档里是个非法模式（改坏了 / 旧版本写进来的）：当作空槽，不猜。
                 return pattern == null ? LinkFilterSlot.EMPTY : LinkFilterSlot.ofPattern(pattern);
             }
-            ItemStack item = ItemStack.parseOptional(registries, entry.getCompound(TAG_MARKER_ITEM));
+            ItemStack item = NbtValueIo.readItem(registries, entry.getCompoundOrEmpty(TAG_MARKER_ITEM));
             FluidStack fluid = entry.contains(TAG_MARKER_FLUID)
-                    ? FluidStack.parseOptional(registries, entry.getCompound(TAG_MARKER_FLUID))
+                    ? NbtValueIo.readFluid(registries, entry.getCompoundOrEmpty(TAG_MARKER_FLUID))
                     : FluidStack.EMPTY;
             return fluid.isEmpty() ? LinkFilterSlot.ofItem(item) : LinkFilterSlot.ofFluid(fluid);
         }
 
-        ItemStack legacy = ItemStack.parseOptional(registries, entry);
+        ItemStack legacy = NbtValueIo.readItem(registries, entry);
         if (legacy.isEmpty()) {
             return LinkFilterSlot.EMPTY;
         }
@@ -454,10 +456,10 @@ public record StaffLinkRoute(
         CompoundTag tag = new CompoundTag();
         tag.putString(TAG_COND_OP, cond.op().name());
         if (!cond.item().isEmpty()) {
-            tag.put(TAG_COND_ITEM, cond.item().saveOptional(registries));
+            tag.put(TAG_COND_ITEM, NbtValueIo.writeItem(registries, cond.item()));
         }
         if (!cond.fluid().isEmpty()) {
-            tag.put(TAG_COND_FLUID, cond.fluid().save(registries));
+            tag.put(TAG_COND_FLUID, NbtValueIo.writeFluid(registries, cond.fluid()));
         }
         tag.putLong(TAG_COND_VALUE, cond.value());
         return tag;
@@ -466,21 +468,21 @@ public record StaffLinkRoute(
     /** 读一条控制条件；方向未知 / 缺失一律当 OFF（延续「未知 → 不抛」的约定）。 */
     private static LinkFilterCondition readCondition(CompoundTag tag, HolderLookup.Provider registries) {
         LinkFilterCondition.Op op = readEnum(LinkFilterCondition.Op.class,
-                tag.getString(TAG_COND_OP), LinkFilterCondition.Op.OFF);
+                tag.getStringOr(TAG_COND_OP, ""), LinkFilterCondition.Op.OFF);
         if (op == LinkFilterCondition.Op.OFF) {
             return LinkFilterCondition.OFF;
         }
         ItemStack item = tag.contains(TAG_COND_ITEM)
-                ? ItemStack.parseOptional(registries, tag.getCompound(TAG_COND_ITEM)) : ItemStack.EMPTY;
+                ? NbtValueIo.readItem(registries, tag.getCompoundOrEmpty(TAG_COND_ITEM)) : ItemStack.EMPTY;
         FluidStack fluid = tag.contains(TAG_COND_FLUID)
-                ? FluidStack.parseOptional(registries, tag.getCompound(TAG_COND_FLUID)) : FluidStack.EMPTY;
-        return new LinkFilterCondition(op, item, fluid, tag.getLong(TAG_COND_VALUE));
+                ? NbtValueIo.readFluid(registries, tag.getCompoundOrEmpty(TAG_COND_FLUID)) : FluidStack.EMPTY;
+        return new LinkFilterCondition(op, item, fluid, tag.getLongOr(TAG_COND_VALUE, 0L));
     }
 
     /** 读单次搬运量；老存档里存的是 TAG_Int，两种都要认，否则会读成 0。 */
     private static long readAmount(CompoundTag tag) {
-        return tag.contains(TAG_AMOUNT, Tag.TAG_LONG)
-                ? tag.getLong(TAG_AMOUNT) : tag.getInt(TAG_AMOUNT);
+        return tag.contains(TAG_AMOUNT)
+                ? tag.getLongOr(TAG_AMOUNT, 0L) : tag.getIntOr(TAG_AMOUNT, 0);
     }
 
     private static <E extends Enum<E>> E readEnum(Class<E> type, String name, E fallback) {
@@ -610,13 +612,13 @@ public record StaffLinkRoute(
 
     /** 锚点（维度 + 坐标）的网络编解码；手写以避开 {@code GlobalPos.STREAM_CODEC} 的泛型歧义。 */
     public static void writeAnchor(FriendlyByteBuf buf, GlobalPos anchor) {
-        buf.writeResourceLocation(anchor.dimension().location());
+        buf.writeIdentifier(anchor.dimension().identifier());
         buf.writeBlockPos(anchor.pos());
     }
 
     public static GlobalPos readAnchor(FriendlyByteBuf buf) {
         return GlobalPos.of(
-                ResourceKey.create(Registries.DIMENSION, buf.readResourceLocation()),
+                ResourceKey.create(Registries.DIMENSION, buf.readIdentifier()),
                 buf.readBlockPos());
     }
 
@@ -625,7 +627,7 @@ public record StaffLinkRoute(
      *
      * <p>过滤器里的物品与流体都依赖 {@link RegistryFriendlyByteBuf} 携带的注册表
      * （{@code OPTIONAL_STREAM_CODEC} / {@code STREAM_CODEC}），所以整条编解码器也按该类型声明。
-     * 存档侧则走 {@code saveOptional}/{@code parseOptional} 与 {@code HolderLookup.Provider}。</p>
+     * 存档侧则经 {@link NbtValueIo} 与 {@code HolderLookup.Provider} 互转。</p>
      */
     public static final StreamCodec<RegistryFriendlyByteBuf, StaffLinkRoute> STREAM_CODEC = StreamCodec.of(
             (buf, route) -> {

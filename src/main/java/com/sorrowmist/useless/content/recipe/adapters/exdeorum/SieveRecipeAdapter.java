@@ -8,10 +8,11 @@ import com.sorrowmist.useless.content.recipe.ExpectedOutputScaler;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.RecipeSourceIds;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 import thedarkcolour.exdeorum.recipe.sieve.CompressedSieveRecipe;
@@ -89,7 +90,7 @@ public final class SieveRecipeAdapter implements IRecipeAdapter<SieveSyntheticRe
         List<RecipeHolder<SieveRecipe>> sources;
         try {
             // 重型筛子配方是普通筛子配方的子类，按基类枚举即可同时覆盖两类配方。
-            sources = ExDeorumRecipeAdapterUtils.allOf(level.getRecipeManager(), SieveRecipe.class);
+            sources = ExDeorumRecipeAdapterUtils.allOf((RecipeManager) level.recipeAccess(), SieveRecipe.class);
         }
         catch (RuntimeException exception) {
             // Ex Deorum 未安装或配方类型未注册时静默跳过，不影响其余来源的转换。
@@ -101,7 +102,7 @@ public final class SieveRecipeAdapter implements IRecipeAdapter<SieveSyntheticRe
 
         List<RecipeHolder<SieveSyntheticRecipe>> recipes = new ArrayList<>();
         for (AdvancedAlloyFurnaceRecipe converted : convertSieves(sources, level.registryAccess())) {
-            recipes.add(new RecipeHolder<>(converted.id(), new SieveSyntheticRecipe(converted)));
+            recipes.add(new RecipeHolder<>(AdapterUtils.recipeKey(converted.id()), new SieveSyntheticRecipe(converted)));
         }
         return List.copyOf(recipes);
     }
@@ -131,8 +132,11 @@ public final class SieveRecipeAdapter implements IRecipeAdapter<SieveSyntheticRe
             if (recipe == null || recipe.byHandOnly()) {
                 continue;
             }
-            if (AdapterUtils.isIngredientEmpty(recipe.ingredient())
-                    || recipe.result == null || recipe.result.isEmpty()) {
+            if (AdapterUtils.isIngredientEmpty(recipe.ingredient()) || recipe.result() == null) {
+                continue;
+            }
+            ItemStack result = recipe.result().create();
+            if (result.isEmpty()) {
                 continue;
             }
 
@@ -154,8 +158,8 @@ public final class SieveRecipeAdapter implements IRecipeAdapter<SieveSyntheticRe
                     group = new SieveGroup(compressed, mesh, recipe.ingredient(), registries);
                     groups.add(group);
                 }
-                group.add(recipe.result, expected.getAsDouble());
-                group.addSourceId(holder.id());
+                group.add(result, expected.getAsDouble());
+                group.addSourceId(holder.id().identifier());
             }
         }
 
@@ -199,7 +203,7 @@ public final class SieveRecipeAdapter implements IRecipeAdapter<SieveSyntheticRe
         private final ItemStack mesh;
         private final Ingredient input;
         private final String contentKey;
-        private final Set<ResourceLocation> sourceIds = new TreeSet<>();
+        private final Set<Identifier> sourceIds = new TreeSet<>();
         private final List<ExpectedOutputScaler.WeightedItemOutput> weightedOutputs = new ArrayList<>();
 
         private SieveGroup(boolean compressed, ItemStack mesh, Ingredient input,
@@ -225,7 +229,7 @@ public final class SieveRecipeAdapter implements IRecipeAdapter<SieveSyntheticRe
          * 源配方先被枚举到由遍历顺序决定，若把它作为 id 的固定组成部分，两端就会生成不同的
          * 配方 id。此处用有序集合消除记录顺序的影响。</p>
          */
-        private void addSourceId(ResourceLocation id) {
+        private void addSourceId(Identifier id) {
             if (id != null) {
                 sourceIds.add(id);
             }
@@ -268,7 +272,7 @@ public final class SieveRecipeAdapter implements IRecipeAdapter<SieveSyntheticRe
             // 模具按槽位排列：一号槽为筛子方块，二号槽为该配方限定的筛网。
             List<Ingredient> molds = new ArrayList<>(deviceMolds.size() + 1);
             molds.addAll(deviceMolds);
-            molds.add(Ingredient.of(mesh));
+            molds.add(Ingredient.of(mesh.getItem()));
 
             int processTime = ExDeorumRecipeAdapterUtils.processTimeFor(operations);
 
@@ -278,9 +282,9 @@ public final class SieveRecipeAdapter implements IRecipeAdapter<SieveSyntheticRe
             String path = idPath();
             if (disambiguate) {
                 path = path + "_" + AdapterUtils.stableHash(
-                        String.join("|", sourceIds.stream().map(ResourceLocation::toString).toList()));
+                        String.join("|", sourceIds.stream().map(Identifier::toString).toList()));
             }
-            ResourceLocation recipeId = ResourceLocation.fromNamespaceAndPath(
+            Identifier recipeId = Identifier.fromNamespaceAndPath(
                     RecipeSourceIds.EX_DEORUM, path);
 
             return new AdvancedAlloyFurnaceRecipe(
@@ -293,7 +297,7 @@ public final class SieveRecipeAdapter implements IRecipeAdapter<SieveSyntheticRe
                     List.of(),
                     ExDeorumRecipeAdapterUtils.energyFor(processTime),
                     processTime,
-                    Ingredient.EMPTY,
+                    Ingredient.of(),
                     0,
                     molds,
                     AlloyFurnaceMode.NORMAL);

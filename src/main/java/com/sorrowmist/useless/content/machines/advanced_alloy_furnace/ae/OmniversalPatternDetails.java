@@ -5,7 +5,6 @@ import appeng.crafting.pattern.AEProcessingPattern;
 import com.sorrowmist.useless.content.recipe.AdvancedAlloyFurnaceRecipe;
 import com.sorrowmist.useless.content.recipe.AlloyFurnaceRecipeCatalog;
 import com.sorrowmist.useless.content.recipe.RecipeSourceIds;
-import com.sorrowmist.useless.content.recipe.adapters.enderio.SoulBindingRecipeAdapter;
 import com.sorrowmist.useless.core.component.OmniversalPatternData;
 import com.sorrowmist.useless.core.component.UComponents;
 import com.sorrowmist.useless.core.config.ConfigManager;
@@ -282,15 +281,7 @@ public final class OmniversalPatternDetails extends DynamicComponentPatternDetai
                     .map(DynamicPatternProfile::inputMatchers)
                     .orElseGet(Map::of);
         }
-        if (!ModList.get().isLoaded("enderio")) {
-            return Map.of();
-        }
-        return SoulBindingRecipeAdapter.findDynamicPatternProfileLong(
-                        decoded.data.sourceId().isBlank() ? "enderio" : decoded.data.sourceId(),
-                        decoded.level,
-                        view)
-                .map(SoulBindingRecipeAdapter.DynamicPatternProfile::inputMatchers)
-                .orElseGet(Map::of);
+        return Map.of();
     }
 
     private static Map<Integer, List<TagKey<Item>>>

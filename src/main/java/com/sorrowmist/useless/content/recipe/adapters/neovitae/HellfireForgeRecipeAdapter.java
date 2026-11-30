@@ -16,7 +16,7 @@ import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.ItemIngredientAllocator;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -54,19 +54,19 @@ public final class HellfireForgeRecipeAdapter implements IRecipeAdapter<ForgeRec
         if (holder == null || holder.value() == null) return List.of();
         ForgeRecipe source = holder.value();
         if (source instanceof ForgeUpgradeRecipe upgrade) {
-            return staticUpgradeRecipes(holder.id(), upgrade);
+            return staticUpgradeRecipes(holder.id().identifier(), upgrade);
         }
         if (source instanceof ForgeSpiritusInfusionRecipe infusion) {
-            return staticInfusionRecipes(holder.id(), infusion);
+            return staticInfusionRecipes(holder.id().identifier(), infusion);
         }
         if (source instanceof ForgeTransformRecipe transform) {
-            return staticTransformRecipes(holder.id(), transform);
+            return staticTransformRecipes(holder.id().identifier(), transform);
         }
 
         ItemStack output = source.getOutput();
         if (output == null || output.isEmpty()) return List.of();
         return List.of(createRecipe(
-                holder.id(),
+                holder.id().identifier(),
                 NeoVitaeAdapterUtils.counted(source.getCraftingIngredients()),
                 output,
                 NeoVitaeAdapterUtils.energyFor(value(source.getDrain())),
@@ -79,13 +79,13 @@ public final class HellfireForgeRecipeAdapter implements IRecipeAdapter<ForgeRec
         if (holder == null || holder.value() == null || actualInputs == null) return List.of();
         ForgeRecipe source = holder.value();
         if (source instanceof ForgeUpgradeRecipe upgrade) {
-            return runtimeUpgradeRecipes(holder.id(), upgrade, actualInputs, level);
+            return runtimeUpgradeRecipes(holder.id().identifier(), upgrade, actualInputs, level);
         }
         if (source instanceof ForgeSpiritusInfusionRecipe infusion) {
-            return runtimeInfusionRecipes(holder.id(), infusion, actualInputs, level);
+            return runtimeInfusionRecipes(holder.id().identifier(), infusion, actualInputs, level);
         }
         if (source instanceof ForgeTransformRecipe transform) {
-            return runtimeTransformRecipes(holder.id(), transform, actualInputs, level);
+            return runtimeTransformRecipes(holder.id().identifier(), transform, actualInputs, level);
         }
         return convertAll(holder, level);
     }
@@ -107,8 +107,8 @@ public final class HellfireForgeRecipeAdapter implements IRecipeAdapter<ForgeRec
         if (level == null || !matchesMold(mold)) return List.of();
 
         List<RecipeHolder<ForgeRecipe>> matches = new ArrayList<>();
-        RecipeManager manager = level.getRecipeManager();
-        for (RecipeHolder<ForgeRecipe> holder : manager.getAllRecipesFor(NVRecipes.HELLFIRE_FORGE_TYPE.get())) {
+        RecipeManager manager = (RecipeManager) level.recipeAccess();
+        for (RecipeHolder<ForgeRecipe> holder : manager.recipeMap().byType(NVRecipes.HELLFIRE_FORGE_TYPE.get())) {
             ForgeRecipe source = holder.value();
             if (source == null) continue;
 
@@ -190,7 +190,7 @@ public final class HellfireForgeRecipeAdapter implements IRecipeAdapter<ForgeRec
     }
 
     private static List<AdvancedAlloyFurnaceRecipe> staticUpgradeRecipes(
-            ResourceLocation id, ForgeUpgradeRecipe source) {
+            Identifier id, ForgeUpgradeRecipe source) {
         List<ItemStack> representatives = NeoVitaeAdapterUtils.representatives(source.getCraftingIngredients());
         if (representatives.isEmpty()) return List.of();
 
@@ -219,7 +219,7 @@ public final class HellfireForgeRecipeAdapter implements IRecipeAdapter<ForgeRec
     }
 
     private static List<AdvancedAlloyFurnaceRecipe> staticInfusionRecipes(
-            ResourceLocation id, ForgeSpiritusInfusionRecipe source) {
+            Identifier id, ForgeSpiritusInfusionRecipe source) {
         List<AdvancedAlloyFurnaceRecipe> result = new ArrayList<>();
         for (ItemStack gem : NeoVitaeAdapterUtils.candidates(source.getGemInput())) {
             for (Item item : BuiltInRegistries.ITEM) {
@@ -243,7 +243,7 @@ public final class HellfireForgeRecipeAdapter implements IRecipeAdapter<ForgeRec
     }
 
     private static List<AdvancedAlloyFurnaceRecipe> staticTransformRecipes(
-            ResourceLocation id, ForgeTransformRecipe source) {
+            Identifier id, ForgeTransformRecipe source) {
         List<AdvancedAlloyFurnaceRecipe> result = new ArrayList<>();
         List<ItemStack> catalysts = NeoVitaeAdapterUtils.representatives(source.getCatalysts());
         if (catalysts.size() != source.getCatalysts().size()) return List.of();
@@ -266,7 +266,7 @@ public final class HellfireForgeRecipeAdapter implements IRecipeAdapter<ForgeRec
     }
 
     private static List<AdvancedAlloyFurnaceRecipe> runtimeUpgradeRecipes(
-            ResourceLocation id, ForgeUpgradeRecipe source, List<ItemStack> actualInputs,
+            Identifier id, ForgeUpgradeRecipe source, List<ItemStack> actualInputs,
             @Nullable Level level) {
         List<AdvancedAlloyFurnaceRecipe> result = new ArrayList<>();
         for (ItemStack target : upgradeTargets(source, actualInputs)) {
@@ -286,7 +286,7 @@ public final class HellfireForgeRecipeAdapter implements IRecipeAdapter<ForgeRec
     }
 
     private static List<AdvancedAlloyFurnaceRecipe> runtimeInfusionRecipes(
-            ResourceLocation id, ForgeSpiritusInfusionRecipe source, List<ItemStack> actualInputs,
+            Identifier id, ForgeSpiritusInfusionRecipe source, List<ItemStack> actualInputs,
             @Nullable Level level) {
         List<AdvancedAlloyFurnaceRecipe> result = new ArrayList<>();
         List<ItemStack> gems = NeoVitaeAdapterUtils.distinctMatches(actualInputs, source.getGemInput());
@@ -311,7 +311,7 @@ public final class HellfireForgeRecipeAdapter implements IRecipeAdapter<ForgeRec
     }
 
     private static List<AdvancedAlloyFurnaceRecipe> runtimeTransformRecipes(
-            ResourceLocation id, ForgeTransformRecipe source, List<ItemStack> actualInputs,
+            Identifier id, ForgeTransformRecipe source, List<ItemStack> actualInputs,
             @Nullable Level level) {
         List<AdvancedAlloyFurnaceRecipe> result = new ArrayList<>();
         for (ItemStack target : NeoVitaeAdapterUtils.distinctMatches(actualInputs, source.getTransformInput())) {
@@ -341,7 +341,7 @@ public final class HellfireForgeRecipeAdapter implements IRecipeAdapter<ForgeRec
     }
 
     private static AdvancedAlloyFurnaceRecipe createRecipe(
-            ResourceLocation id, List<CountedIngredient> inputs, ItemStack output,
+            Identifier id, List<CountedIngredient> inputs, ItemStack output,
             long energy, int processTime) {
         return NeoVitaeAdapterUtils.recipe(
                 id,
@@ -351,14 +351,13 @@ public final class HellfireForgeRecipeAdapter implements IRecipeAdapter<ForgeRec
                 List.of(),
                 energy,
                 processTime,
-                List.of(Ingredient.of(MOLD)));
+                List.of(Ingredient.of(NVBlocks.HELLFIRE_FORGE.asItem())));
     }
 
     private static ItemStack assemble(ForgeRecipe source, List<ItemStack> inputs,
                                       ItemStack gem, int gemIndex, @Nullable Level level) {
         try {
-            return source.assemble(new ForgeInput(inputs, gem, gemIndex),
-                    level == null ? null : level.registryAccess()).copy();
+            return source.assemble(new ForgeInput(inputs, gem, gemIndex)).copy();
         } catch (RuntimeException ignored) {
             return ItemStack.EMPTY;
         }

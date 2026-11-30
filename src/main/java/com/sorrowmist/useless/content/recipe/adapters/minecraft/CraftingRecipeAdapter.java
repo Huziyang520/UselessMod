@@ -13,12 +13,11 @@ import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.FluidIngredientAllocator;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.ItemIngredientAllocator;
-import com.sorrowmist.useless.content.recipe.adapters.extendedcrafting.ExtendedCraftingAdapterUtils;
+import com.sorrowmist.useless.content.recipe.adapters.ExtendedCraftingAdapterUtils;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.MilkBucketItem;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -126,9 +125,9 @@ public final class CraftingRecipeAdapter implements IRecipeAdapter<CraftingRecip
             return List.of();
         }
 
-        RecipeManager recipeManager = level.getRecipeManager();
+        RecipeManager recipeManager = (RecipeManager) level.recipeAccess();
         List<RecipeHolder<CraftingRecipe>> matches = new ArrayList<>();
-        for (RecipeHolder<CraftingRecipe> holder : recipeManager.getAllRecipesFor(RecipeType.CRAFTING)) {
+        for (RecipeHolder<CraftingRecipe> holder : recipeManager.recipeMap().byType(RecipeType.CRAFTING)) {
             if (!isSupported(holder.value())) {
                 continue;
             }
@@ -168,7 +167,7 @@ public final class CraftingRecipeAdapter implements IRecipeAdapter<CraftingRecip
             return true;
         }
         try {
-            return !recipe.getIngredients().isEmpty();
+            return !recipe.placementInfo().ingredients().isEmpty();
         } catch (RuntimeException exception) {
             return false;
         }
@@ -186,7 +185,7 @@ public final class CraftingRecipeAdapter implements IRecipeAdapter<CraftingRecip
                 List.of(),
                 AdapterUtils.DEFAULT_ENERGY,
                 AdapterUtils.DEFAULT_PROCESS_TIME,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 converted.molds(),
                 AlloyFurnaceMode.NORMAL
@@ -262,8 +261,7 @@ public final class CraftingRecipeAdapter implements IRecipeAdapter<CraftingRecip
                         input -> {
                             ItemStack result;
                             try {
-                                result = source.assemble(input,
-                                        level == null ? null : level.registryAccess());
+                                result = source.assemble(input);
                             } catch (RuntimeException exception) {
                                 return null;
                             }
@@ -310,7 +308,7 @@ public final class CraftingRecipeAdapter implements IRecipeAdapter<CraftingRecip
 
             ItemStack[] candidates;
             try {
-                candidates = ingredient.getItems();
+                candidates = AdapterUtils.itemStacks(ingredient);
             } catch (RuntimeException exception) {
                 return Optional.empty();
             }
@@ -491,7 +489,7 @@ public final class CraftingRecipeAdapter implements IRecipeAdapter<CraftingRecip
             if (!source.matches(input, level)) {
                 return null;
             }
-            ItemStack result = source.assemble(input, level == null ? null : level.registryAccess());
+            ItemStack result = source.assemble(input);
             if (result == null || result.isEmpty() || result.getCount() <= 0) {
                 return null;
             }
@@ -646,7 +644,7 @@ public final class CraftingRecipeAdapter implements IRecipeAdapter<CraftingRecip
     private static List<Ingredient> ingredientSlots(CraftingRecipe source) {
         List<Ingredient> ingredients;
         try {
-            ingredients = new ArrayList<>(source.getIngredients());
+            ingredients = new ArrayList<>(source.placementInfo().ingredients());
         } catch (RuntimeException exception) {
             return null;
         }
@@ -663,7 +661,7 @@ public final class CraftingRecipeAdapter implements IRecipeAdapter<CraftingRecip
             return null;
         }
         while (ingredients.size() < slots) {
-            ingredients.add(Ingredient.EMPTY);
+            ingredients.add(Ingredient.of());
         }
         return List.copyOf(ingredients);
     }
@@ -679,7 +677,7 @@ public final class CraftingRecipeAdapter implements IRecipeAdapter<CraftingRecip
             }
             ItemStack[] candidates;
             try {
-                candidates = ingredient.getItems();
+                candidates = AdapterUtils.itemStacks(ingredient);
             } catch (RuntimeException exception) {
                 return null;
             }
@@ -823,7 +821,7 @@ public final class CraftingRecipeAdapter implements IRecipeAdapter<CraftingRecip
 
         ItemStack[] candidates;
         try {
-            candidates = ingredient.getItems();
+            candidates = AdapterUtils.itemStacks(ingredient);
         } catch (RuntimeException exception) {
             return Optional.empty();
         }
@@ -839,7 +837,7 @@ public final class CraftingRecipeAdapter implements IRecipeAdapter<CraftingRecip
             }
             ItemStack candidate = candidateStack.copyWithCount(1);
             if (!(candidate.getItem() instanceof BucketItem)
-                    && !(candidate.getItem() instanceof MilkBucketItem)) {
+                    && !(candidate.getItem() instanceof BucketItem)) {
                 return Optional.empty();
             }
             GenericStack contained = ContainerItemStrategies.getContainedStack(candidate, AEKeyType.fluids());
@@ -854,7 +852,7 @@ public final class CraftingRecipeAdapter implements IRecipeAdapter<CraftingRecip
             }
             FluidStack fluid = fluidKey.toStack(amount);
             FluidIngredient fluidIngredient = fluid.getComponents().isEmpty()
-                    ? FluidIngredient.single(fluid)
+                    ? FluidIngredient.of(fluid)
                     : DataComponentFluidIngredient.of(true, fluid);
             if (ingredients.stream().noneMatch(fluidIngredient::equals)) {
                 ingredients.add(fluidIngredient);

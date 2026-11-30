@@ -1,8 +1,10 @@
 package com.sorrowmist.useless.client.gui;
 
 import com.sorrowmist.useless.content.menus.PagedRecoverableMenu;
-import net.minecraft.Util;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.util.Util;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
@@ -73,9 +75,7 @@ public class PagedRecoverableScreen<T extends PagedRecoverableMenu> extends Abst
     private int filterableSlots = PagedRecoverableMenu.SLOTS_PER_PAGE;
 
     public PagedRecoverableScreen(T menu, Inventory inventory, Component title) {
-        super(menu, inventory, title);
-        imageWidth = 176;
-        imageHeight = 306;
+        super(menu, inventory, title, 176, 306);
         inventoryLabelY = 213;
     }
 
@@ -205,33 +205,42 @@ public class PagedRecoverableScreen<T extends PagedRecoverableMenu> extends Abst
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+    public boolean keyPressed(KeyEvent event) {
+        int keyCode = event.key();
+        int scanCode = event.scancode();
+        int modifiers = event.modifiers();
         // 搜索框聚焦期间不把按键转交父类：AbstractContainerScreen 在子控件未消费按键时
         // 会比对容器快捷键（默认 E 打开物品栏），命中即调用 onClose 关闭本界面，
         // 导致该字母无法输入。Esc 仍然放行，保持「Esc 关闭界面」的既有行为。
         if (keyCode != GLFW.GLFW_KEY_ESCAPE && searchField != null
-                && (searchField.keyPressed(keyCode, scanCode, modifiers) || searchField.canConsumeInput())) {
+                && (searchField.keyPressed(event) || searchField.canConsumeInput())) {
             return true;
         }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return super.keyPressed(event);
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double mouseX = event.x();
+        double mouseY = event.y();
+        int button = event.button();
         // 点击落在搜索框之外时清除其焦点。原版 AbstractContainerScreen 覆写的 mouseClicked
         // 不处理组件焦点，缺少该判定时输入框会保持聚焦底纹，视觉上等同于一直处于按下状态。
         if (searchField != null && !searchField.isMouseOver(mouseX, mouseY)) {
             setFocused(null);
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(event, doubleClick);
     }
 
     @Override
-    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+    public boolean mouseReleased(MouseButtonEvent event) {
+        double mouseX = event.x();
+        double mouseY = event.y();
+        int button = event.button();
         // 逐个复位所有可按下按钮。若只复位部分按钮，未复位者会停留在按下态；
         // 该复位无法由原版完成，因为 pressed 是本项目按钮自行维护的显示状态。
         releaseButtonVisuals(previousPageButton, nextPageButton, searchModeButton);
-        return super.mouseReleased(mouseX, mouseY, button);
+        return super.mouseReleased(event);
     }
 
     /** 复位给定按钮的按下显示状态，忽略空引用。 */
@@ -250,7 +259,7 @@ public class PagedRecoverableScreen<T extends PagedRecoverableMenu> extends Abst
     }
 
     @Override
-    protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
+    public void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         MachineScreenStyle.drawPanel(graphics, leftPos, topPos, imageWidth, imageHeight);
         MachineScreenStyle.drawSlotGroup(graphics, leftPos, topPos, 8, SLOT_GRID_Y, 9, 10);
         MachineScreenStyle.drawSlotGroup(graphics, leftPos, topPos, 8, 225, 9, 3);
@@ -279,47 +288,38 @@ public class PagedRecoverableScreen<T extends PagedRecoverableMenu> extends Abst
      * {@code false}，不会误伤非存储区槽位。</p>
      */
     @Override
-    protected void renderSlotHighlight(GuiGraphics graphics, Slot slot, int mouseX, int mouseY, float partialTick) {
-        if (menu.isRecoverySlot(menu.slots.indexOf(slot))) {
-            return;
-        }
-        super.renderSlotHighlight(graphics, slot, mouseX, mouseY, partialTick);
-    }
-
-    @Override
-    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
+    public void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         String titleText = title.getString();
         if (font.width(titleText) > 88) {
             titleText = font.plainSubstrByWidth(titleText, 85) + "...";
         }
-        graphics.drawString(font, titleText, 8, 6, MachineScreenStyle.TEXT_COLOR, false);
+        graphics.text(font, titleText, 8, 6, MachineScreenStyle.TEXT_COLOR, false);
         String page = (menu.getPage() + 1) + "/" + menu.getPageCount();
-        graphics.drawString(font, page, 128 - font.width(page), 6,
+        graphics.text(font, page, 128 - font.width(page), 6,
                 menu.isRecoveryPage()
                         ? MachineScreenStyle.ERROR_TEXT_COLOR
                         : MachineScreenStyle.MUTED_TEXT_COLOR,
                 false);
-        graphics.drawString(font, playerInventoryTitle, 8, inventoryLabelY,
+        graphics.text(font, playerInventoryTitle, 8, inventoryLabelY,
                 MachineScreenStyle.MUTED_TEXT_COLOR, false);
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        super.render(graphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
         // 物品与提示框均由原版在 super.render 中绘制，先提交其批次再绘制高亮，
         // 否则同批次内的绘制顺序无法保证高亮位于物品之上。
         // 注意 flush 只解决「谁后画」，深度测试还得靠 SEARCH_HIGHLIGHT_Z 抬 z，
         // 两件事缺一不可。
-        graphics.flush();
         renderSearchHighlights(graphics, partialTick);
-        renderTooltip(graphics, mouseX, mouseY);
+        extractTooltip(graphics, mouseX, mouseY);
     }
 
     /**
      * 命中槽位高亮的绘制 z。
      *
      * <p>GUI 的深度测试是开着的（{@code RenderType.GUI} 走 {@code LEQUAL_DEPTH_TEST}），
-     * 而槽位物品画在 z=150 附近（{@code GuiGraphics#renderItem} 的 +150，再叠模型自身
+     * 而槽位物品画在 z=150 附近（{@code GuiGraphicsExtractor#renderItem} 的 +150，再叠模型自身
      * 经 {@code display.gui} 变换后的几个像素）。高亮边框留在 z=0 会比物品<b>远</b>，
      * 压在物品贴图上的那几条边会被深度测试直接丢掉 —— 贴图铺满整格的方块类物品上
      * 高亮基本看不见，且光 {@code flush()} 修不好（它只管先后，不管远近）。</p>
@@ -337,12 +337,12 @@ public class PagedRecoverableScreen<T extends PagedRecoverableMenu> extends Abst
      *
      * <p>搜索范围限于当前页内的可回填槽位：只读恢复页的条目无法回填，不参与高亮。</p>
      */
-    private void renderSearchHighlights(GuiGraphics graphics, float partialTick) {
+    private void renderSearchHighlights(GuiGraphicsExtractor graphics, float partialTick) {
         if (!menu.isFiltered() || menu.isRecoveryPage()) return;
         int limit = Math.min(filterableSlots, menu.slots.size());
         // 抬 z 放在这里而不是 highlightSlot 内部，是为了让子类覆写的标记样式一并生效。
-        graphics.pose().pushPose();
-        graphics.pose().translate(0.0F, 0.0F, SEARCH_HIGHLIGHT_Z);
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(0.0F, 0.0F);
         int order = 0;
         for (int menuSlot = 0; menuSlot < limit; menuSlot++) {
             if (!matchesSearch(menuSlot)) continue;
@@ -350,7 +350,7 @@ public class PagedRecoverableScreen<T extends PagedRecoverableMenu> extends Abst
             if (slot.getItem().isEmpty()) continue;
             highlightSlot(graphics, slot, order++, partialTick);
         }
-        graphics.pose().popPose();
+        graphics.pose().popMatrix();
     }
 
     /**
@@ -361,7 +361,7 @@ public class PagedRecoverableScreen<T extends PagedRecoverableMenu> extends Abst
      *
      * @param order 命中项在当前页内的顺序，用于制造相邻槽位之间的色相梯度
      */
-    protected void highlightSlot(GuiGraphics graphics, Slot slot, int order, float partialTick) {
+    protected void highlightSlot(GuiGraphicsExtractor graphics, Slot slot, int order, float partialTick) {
         int color = rainbowColor(order, partialTick);
         int x1 = leftPos + slot.x;
         int y1 = topPos + slot.y;

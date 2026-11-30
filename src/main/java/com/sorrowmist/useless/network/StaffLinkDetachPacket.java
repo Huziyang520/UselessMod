@@ -11,7 +11,7 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
@@ -26,7 +26,7 @@ import org.jetbrains.annotations.NotNull;
 public record StaffLinkDetachPacket(GlobalPos anchor) implements CustomPacketPayload {
 
     public static final Type<StaffLinkDetachPacket> TYPE = new Type<>(
-            ResourceLocation.fromNamespaceAndPath(UselessMod.MODID, "staff_link_detach"));
+            Identifier.fromNamespaceAndPath(UselessMod.MODID, "staff_link_detach"));
     public static final StreamCodec<RegistryFriendlyByteBuf, StaffLinkDetachPacket> STREAM_CODEC =
             StreamCodec.of(
                     (buffer, packet) -> StaffLinkRoute.writeAnchor(buffer, packet.anchor()),
@@ -41,15 +41,15 @@ public record StaffLinkDetachPacket(GlobalPos anchor) implements CustomPacketPay
                 return;
             }
             // 越权校验：界面所属的网络必须挂在他（或他队伍）名下。
-            if (!StaffLinkManager.canAccess(player.server, player, menu.getNetworkId())) {
+            if (!StaffLinkManager.canAccess(player.level().getServer(), player, menu.getNetworkId())) {
                 return;
             }
-            StaffLinkNetwork network = StaffLinkManager.networkById(player.server, menu.getNetworkId());
+            StaffLinkNetwork network = StaffLinkManager.networkById(player.level().getServer(), menu.getNetworkId());
             if (network == null || !network.isBound(packet.anchor())) {
                 return;
             }
             network.detach(packet.anchor());
-            StaffLinkSavedData data = StaffLinkSavedData.get(player.server);
+            StaffLinkSavedData data = StaffLinkSavedData.get(player.level().getServer());
             data.markDirty();
             if (network.isEmpty()) {
                 // 锚点清空 = 这张网络没有意义了：连登记一起删掉，界面随后自动关闭。
@@ -58,7 +58,7 @@ public record StaffLinkDetachPacket(GlobalPos anchor) implements CustomPacketPay
             }
             StaffLinkEngine.wake(network.id());
             PacketDistributor.sendToPlayer(player, StaffLinkSyncPacket.of(
-                    player.server, StaffLinkManager.ownerIdOf(player), network));
+                    player.level().getServer(), StaffLinkManager.ownerIdOf(player), network));
         });
     }
 

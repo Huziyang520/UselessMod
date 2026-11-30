@@ -8,11 +8,11 @@ import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.LongSizedFluidIngredient;
 import com.sorrowmist.useless.content.recipe.RecipeSourceIds;
-import com.sorrowmist.useless.content.recipe.adapters.delight.DelightRecipeAdapterUtils;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.fluids.FluidStack;
 import org.jetbrains.annotations.Nullable;
@@ -22,8 +22,8 @@ import java.util.List;
 import java.util.Map;
 
 public final class VatRecipeAdapter implements IRecipeAdapter<VatRecipe> {
-    private static final ResourceLocation MOLD_ID =
-            ResourceLocation.fromNamespaceAndPath("extradelight", "vat");
+    private static final Identifier MOLD_ID =
+            Identifier.fromNamespaceAndPath("extradelight", "vat");
 
     @Override
     public String sourceId() {
@@ -47,7 +47,7 @@ public final class VatRecipeAdapter implements IRecipeAdapter<VatRecipe> {
             return List.of();
         }
         VatRecipe source = holder.value();
-        List<Ingredient> sourceIngredients = new ArrayList<>(source.getIngredients());
+        List<Ingredient> sourceIngredients = new ArrayList<>(source.placementInfo().ingredients());
         long totalTime = 0L;
         for (VatRecipe.StageIngredient stage : source.getStageIngredients()) {
             if (stage == null) {
@@ -72,7 +72,7 @@ public final class VatRecipeAdapter implements IRecipeAdapter<VatRecipe> {
         return List.of(new AdvancedAlloyFurnaceRecipe(
                 AdapterUtils.convertedId(holder.id()), inputs, fluids, List.of(), List.of(output.copy()),
                 List.of(), List.of(), ExtraDelightRecipeAdapterUtils.energy(time), time,
-                Ingredient.EMPTY, 0, molds(source),
+                Ingredient.of(), 0, molds(source),
                 AlloyFurnaceMode.NORMAL));
     }
 
@@ -84,10 +84,9 @@ public final class VatRecipeAdapter implements IRecipeAdapter<VatRecipe> {
             return List.of();
         }
         List<RecipeHolder<VatRecipe>> matches = new ArrayList<>();
-        for (RecipeHolder<VatRecipe> holder : DelightRecipeAdapterUtils.allOf(
-                level.getRecipeManager(), VatRecipe.class)) {
+                (RecipeManager) level.recipeAccess(), VatRecipe.class)) {
             VatRecipe source = holder.value();
-            List<Ingredient> sourceIngredients = new ArrayList<>(source.getIngredients());
+            List<Ingredient> sourceIngredients = new ArrayList<>(source.placementInfo().ingredients());
             for (VatRecipe.StageIngredient stage : source.getStageIngredients()) {
                 if (stage != null && stage.ingredient != null && !stage.ingredient.isEmpty()) {
                     sourceIngredients.add(stage.ingredient);
@@ -98,7 +97,6 @@ public final class VatRecipeAdapter implements IRecipeAdapter<VatRecipe> {
             List<LongSizedFluidIngredient> fluids = source.getFluid() == null
                     ? List.of() : ExtraDelightRecipeAdapterUtils.fluids(List.of(source.getFluid()));
             if ((requirements.isEmpty() && fluids.isEmpty())
-                    || !DelightRecipeAdapterUtils.matchesItems(requirements, mergedInputs, List.of())
                     || !DelightRecipeAdapterUtils.matchesFluids(fluids, mergedFluids)) {
                 continue;
             }
@@ -113,7 +111,6 @@ public final class VatRecipeAdapter implements IRecipeAdapter<VatRecipe> {
         if (!vat.isEmpty()) {
             molds.add(vat);
         }
-        molds.addAll(DelightRecipeAdapterUtils.bakingTrayMolds(
                 source == null ? ItemStack.EMPTY : source.getUsedItem()));
         return List.copyOf(molds);
     }

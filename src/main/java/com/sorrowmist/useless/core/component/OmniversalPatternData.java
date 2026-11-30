@@ -9,7 +9,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.item.Item;
@@ -20,7 +20,7 @@ import java.util.Optional;
 
 public record OmniversalPatternData(
         int version,
-        ResourceLocation recipeId,
+        Identifier recipeId,
         String recipeFingerprint,
         String sourceId,
         boolean requiresMold,
@@ -111,7 +111,7 @@ public record OmniversalPatternData(
             // Version one was omitted by its original codec, so its decode
             // default must remain stable after introducing newer versions.
             Codec.INT.optionalFieldOf("version", LEGACY_DEFAULT_VERSION).forGetter(OmniversalPatternData::version),
-            ResourceLocation.CODEC.fieldOf("recipe_id").forGetter(OmniversalPatternData::recipeId),
+            Identifier.CODEC.fieldOf("recipe_id").forGetter(OmniversalPatternData::recipeId),
             Codec.STRING.fieldOf("recipe_fingerprint").forGetter(OmniversalPatternData::recipeFingerprint),
             Codec.STRING.optionalFieldOf("source_id", "").forGetter(OmniversalPatternData::sourceId),
             Codec.BOOL.optionalFieldOf("requires_mold", false).forGetter(OmniversalPatternData::requiresMold),
@@ -142,7 +142,7 @@ public record OmniversalPatternData(
     /** Compatibility constructor for metadata written before tag input slots were introduced. */
     public OmniversalPatternData(
             int version,
-            ResourceLocation recipeId,
+            Identifier recipeId,
             String recipeFingerprint,
             boolean requiresMold,
             Optional<AEItemKey> displayMold,
@@ -156,7 +156,7 @@ public record OmniversalPatternData(
     /** Compatibility constructor for metadata written after item tags but before fluid tags. */
     public OmniversalPatternData(
             int version,
-            ResourceLocation recipeId,
+            Identifier recipeId,
             String recipeFingerprint,
             boolean requiresMold,
             Optional<AEItemKey> displayMold,
@@ -171,7 +171,7 @@ public record OmniversalPatternData(
     /** Compatibility constructor for metadata written after fluid tags but before mold tags. */
     public OmniversalPatternData(
             int version,
-            ResourceLocation recipeId,
+            Identifier recipeId,
             String recipeFingerprint,
             boolean requiresMold,
             Optional<AEItemKey> displayMold,
@@ -187,7 +187,7 @@ public record OmniversalPatternData(
     /** Compatibility constructor for the complete v6 shape. */
     public OmniversalPatternData(
             int version,
-            ResourceLocation recipeId,
+            Identifier recipeId,
             String recipeFingerprint,
             boolean requiresMold,
             Optional<AEItemKey> displayMold,
@@ -205,7 +205,7 @@ public record OmniversalPatternData(
     /** Compatibility constructor for metadata written before display_molds was introduced. */
     public OmniversalPatternData(
             int version,
-            ResourceLocation recipeId,
+            Identifier recipeId,
             String recipeFingerprint,
             boolean requiresMold,
             Optional<AEItemKey> displayMold,
@@ -222,7 +222,7 @@ public record OmniversalPatternData(
 
     private static void write(RegistryFriendlyByteBuf buffer, OmniversalPatternData data) {
         buffer.writeVarInt(data.version);
-        ResourceLocation.STREAM_CODEC.encode(buffer, data.recipeId);
+        Identifier.STREAM_CODEC.encode(buffer, data.recipeId);
         buffer.writeUtf(data.recipeFingerprint);
         if (data.version >= SOURCE_ID_VERSION) buffer.writeUtf(data.sourceId);
         buffer.writeBoolean(data.requiresMold);
@@ -246,7 +246,7 @@ public record OmniversalPatternData(
 
     private static OmniversalPatternData read(RegistryFriendlyByteBuf buffer) {
         int version = buffer.readVarInt();
-        ResourceLocation recipeId = ResourceLocation.STREAM_CODEC.decode(buffer);
+        Identifier recipeId = Identifier.STREAM_CODEC.decode(buffer);
         String fingerprint = buffer.readUtf();
         String sourceId = version >= SOURCE_ID_VERSION ? buffer.readUtf() : "";
         boolean requiresMold = buffer.readBoolean();

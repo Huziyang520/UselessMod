@@ -17,7 +17,7 @@ import com.sorrowmist.useless.content.machines.advanced_alloy_furnace.ae.Craftin
 import com.sorrowmist.useless.content.machines.advanced_alloy_furnace.ae.DynamicPatternCpuStateManager;
 import com.sorrowmist.useless.content.machines.advanced_alloy_furnace.ae.DynamicPatternExecution;
 import com.sorrowmist.useless.content.machines.advanced_alloy_furnace.ae.SmartDoublingPatterns;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.Nullable;
 
 import java.math.BigInteger;
@@ -81,11 +81,11 @@ record NeoEcoAlloyFurnaceDispatch(ICraftingProvider provider) implements ECOFast
 
     private @Nullable CraftingTaskContext liveMachine(ECOBatchDispatchContext context) {
         if (provider instanceof AdvancedAlloyFurnaceBlockEntity furnace) {
-            return furnace.getLevel() == context.level() && !context.level().isClientSide
+            return furnace.getLevel() == context.level() && !context.level().isClientSide()
                     && !furnace.isRemoved() && furnace.getMainNode().isActive() ? furnace : null;
         }
         if (provider instanceof MePatternAssemblyBlockEntity assembly) {
-            return assembly.getLevel() == context.level() && !context.level().isClientSide
+            return assembly.getLevel() == context.level() && !context.level().isClientSide()
                     && !assembly.isRemoved() && assembly.getMainNode().isActive() ? assembly.getController() : null;
         }
         return null;
@@ -117,7 +117,7 @@ record NeoEcoAlloyFurnaceDispatch(ICraftingProvider provider) implements ECOFast
         var dynamic = DynamicPatternExecution.resolve(pattern);
         if (dynamic == null || !dynamic.pattern().usesDynamicOutputs()) return Long.MAX_VALUE;
         var outputs = dynamic.pattern().getOutputs();
-        var itemIds = new HashSet<ResourceLocation>();
+        var itemIds = new HashSet<Identifier>();
         long limit = Long.MAX_VALUE / dynamic.copies();
         for (int slot = 0; slot < outputs.size(); slot++) {
             if (!dynamic.pattern().isItemIdOutput(slot)) continue;

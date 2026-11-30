@@ -12,7 +12,7 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -46,7 +46,7 @@ public record StaffLinkHighlightPacket(List<GlobalPos> release,
     private static final int MAX_ANCHORS = 4096;
 
     public static final Type<StaffLinkHighlightPacket> TYPE = new Type<>(
-            ResourceLocation.fromNamespaceAndPath(UselessMod.MODID, "staff_link_highlight"));
+            Identifier.fromNamespaceAndPath(UselessMod.MODID, "staff_link_highlight"));
     public static final StreamCodec<FriendlyByteBuf, StaffLinkHighlightPacket> STREAM_CODEC =
             StreamCodec.of(
                     (buf, packet) -> {
@@ -103,7 +103,7 @@ public record StaffLinkHighlightPacket(List<GlobalPos> release,
             return;
         }
 
-        MinecraftServer server = player.getServer();
+        MinecraftServer server = player.level().getServer();
         // 但高亮的是「他名下的当前网络」——换一把杖、把杖放进背包都不影响看到的是哪张网络。
         StaffLinkNetwork network = server == null
                 ? null : StaffLinkManager.activeNetwork(server, StaffLinkManager.ownerIdOf(player));
@@ -145,7 +145,7 @@ public record StaffLinkHighlightPacket(List<GlobalPos> release,
     public static void handle(StaffLinkHighlightPacket packet, IPayloadContext context) {
         // 客户端类型收敛到 ClientPacketHandlers：本类会在专用服务端被加载，
         // 直接引用客户端渲染器会让校验器在服务端解析到客户端类型。
-        if (FMLEnvironment.dist != Dist.CLIENT) {
+        if (FMLEnvironment.getDist() != Dist.CLIENT) {
             return;
         }
         context.enqueueWork(() -> ClientPacketHandlers.handleStaffLinkHighlight(packet));

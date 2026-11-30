@@ -1,5 +1,7 @@
 package com.sorrowmist.useless.content.items;
 
+import com.sorrowmist.useless.client.gui.KeyModifiers;
+
 import com.sorrowmist.useless.api.enums.tool.ConstructionWandCoreMode;
 import com.sorrowmist.useless.api.enums.tool.EnchantMode;
 import com.sorrowmist.useless.api.enums.tool.ToolTypeMode;
@@ -10,7 +12,6 @@ import com.sorrowmist.useless.compat.ars.ArsCreatureTimeCompatLoader;
 import com.sorrowmist.useless.compat.occultism.RitualSatchelClientCompat;
 import com.sorrowmist.useless.content.blocks.GlowPlasticBlock;
 import com.sorrowmist.useless.content.blocks.UselessGlassBlock;
-import com.sorrowmist.useless.compat.enderio.EnderIOTravelCompat;
 import com.sorrowmist.useless.content.recipe.AlloyFurnaceRecipeCatalog;
 import com.sorrowmist.useless.core.common.KeyBindings;
 import com.sorrowmist.useless.core.component.UComponents;
@@ -42,13 +43,13 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LightningBolt;
+import com.sorrowmist.useless.mixin.LivingEntityDropsInvoker;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.Pose;
@@ -61,18 +62,20 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
-import net.minecraft.world.item.DiggerItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import java.util.function.Consumer;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.Rarity;
-import net.minecraft.world.item.TieredItem;
-import net.minecraft.world.item.Tiers;
+import net.minecraft.world.item.ToolMaterial;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.UseAnim;
+import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.item.component.CustomModelData;
 import net.minecraft.world.item.component.Tool;
-import net.minecraft.world.item.component.Unbreakable;
+import net.minecraft.util.Unit;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.item.enchantment.Enchantable;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
@@ -114,8 +117,13 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.core.HolderSet;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.ItemInstance;
 
-public class EndlessBeafItem extends TieredItem {
+public class EndlessBeafItem extends Item {
     private static final String AE2LT_NATURAL_LIGHTNING_TAG = "ae2lt.natural_weather_lightning";
     private static final Map<UUID, ForceKillContext> FORCE_KILL_CONTEXTS = new ConcurrentHashMap<>();
     // 范围伤害重入保护：避免范围内实体受伤时再次触发范围伤害
@@ -133,13 +141,20 @@ public class EndlessBeafItem extends TieredItem {
     }
 
     public EndlessBeafItem(@Nullable ToolTypeMode toolType, boolean wrenchTagEnabled) {
-        super(Tiers.NETHERITE, createProperties(wrenchTagEnabled));
+        super(createProperties(wrenchTagEnabled));
         this.toolType = toolType;
+    }
+
+    /** 26.1.2 的 Tool.Rule 要 HolderSet，方块标签需从注册表取。 */
+    private static HolderSet<Block> blocksTagged(TagKey<Block> tag) {
+        return BuiltInRegistries.acquireBootstrapRegistrationLookup(BuiltInRegistries.BLOCK)
+                .getOrThrow(tag);
     }
 
     private static Item.Properties createProperties(boolean wrenchTagEnabled) {
         Item.Properties properties = new Item.Properties()
-                .attributes(DiggerItem.createAttributes(Tiers.NETHERITE, 0, 2.0F))
+                // 攻击力与攻速由 ItemAttributeModifierEvent 统一注入，这里不再声明基础属性
+                .attributes(ItemAttributeModifiers.EMPTY)
                 .stacksTo(1)
                 .rarity(Rarity.EPIC)
                 // 不可损坏必须用 UNBREAKABLE 组件表达，绝不能用 durability(0)：
@@ -148,7 +163,9 @@ public class EndlessBeafItem extends TieredItem {
                 // 且不读 Item#isDamageable 覆写）。于是 hurtAndBreak 里
                 // i = DAMAGE(0) + n >= getMaxDamage()(0) 恒成立，任何一次耐久结算都会
                 // 立即 shrink(1) 把杖子销毁——表现就是右键某类方块后手持杖凭空消失。
-                .component(DataComponents.UNBREAKABLE, new Unbreakable(true))
+                .component(DataComponents.UNBREAKABLE, Unit.INSTANCE)
+                // 26.1.2 删掉了 Item#isEnchantable，可否附魔改由组件表达。
+                .component(DataComponents.ENCHANTABLE, new Enchantable(1))
                 // 这里刻意「只声明能挖什么」，不写任何 deniesDrops 规则。
                 // 原版 Tool 组件是按顺序取第一条命中规则，而所有新增挖掘等级的模组都会把自己的
                 // 方块并入 #minecraft:incorrect_for_<tier>_tool；一旦把某个等级的拒绝清单写进来，
@@ -156,12 +173,12 @@ public class EndlessBeafItem extends TieredItem {
                 // 矿即因此被误伤）。等级判定改由 isCorrectToolForDrops 覆写统一声明。
                 .component(DataComponents.TOOL, new Tool(
                         List.of(
-                                Tool.Rule.minesAndDrops(BlockTags.MINEABLE_WITH_PICKAXE, Tiers.NETHERITE.getSpeed()),
-                                Tool.Rule.minesAndDrops(BlockTags.MINEABLE_WITH_AXE, Tiers.NETHERITE.getSpeed()),
-                                Tool.Rule.minesAndDrops(BlockTags.MINEABLE_WITH_SHOVEL, Tiers.NETHERITE.getSpeed()),
-                                Tool.Rule.minesAndDrops(BlockTags.MINEABLE_WITH_HOE, Tiers.NETHERITE.getSpeed())
+                                Tool.Rule.minesAndDrops(blocksTagged(BlockTags.MINEABLE_WITH_PICKAXE), ToolMaterial.NETHERITE.speed()),
+                                Tool.Rule.minesAndDrops(blocksTagged(BlockTags.MINEABLE_WITH_AXE), ToolMaterial.NETHERITE.speed()),
+                                Tool.Rule.minesAndDrops(blocksTagged(BlockTags.MINEABLE_WITH_SHOVEL), ToolMaterial.NETHERITE.speed()),
+                                Tool.Rule.minesAndDrops(blocksTagged(BlockTags.MINEABLE_WITH_HOE), ToolMaterial.NETHERITE.speed())
                         ),
-                        1.0F, 0
+                        1.0F, 0, true
                 ))
                 // 默认附魔模式：时运（FORTUNE）。精准采集由轮盘/快捷键手动切换。
                 .component(UComponents.EnchantModeComponent, EnchantMode.FORTUNE)
@@ -201,11 +218,8 @@ public class EndlessBeafItem extends TieredItem {
                            ConstructionWandCoreMode.DEFAULT)
                 .component(UComponents.CurrentToolTypeComponent, ToolTypeMode.NONE_MODE)
                 // 自定义模型数据与附魔模式一一对应：0 = 时运（默认），1 = 精准采集
-                .component(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(0));
+                .component(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(List.of(), List.of(), List.of(), List.of(0)));
 
-        if (ModList.get().isLoaded(EnderIOTravelCompat.MOD_ID)) {
-            properties = EnderIOTravelCompat.markAsTravelItem(properties);
-        }
         return properties;
     }
 
@@ -215,9 +229,6 @@ public class EndlessBeafItem extends TieredItem {
 
     public static void setTeleportEnabled(ItemStack stack, boolean enabled) {
         stack.set(UComponents.BeefTeleportEnabledComponent.get(), enabled);
-        if (ModList.get().isLoaded(EnderIOTravelCompat.MOD_ID)) {
-            EnderIOTravelCompat.setTravelItemEnabled(stack, enabled);
-        }
     }
 
     /**
@@ -401,7 +412,7 @@ public class EndlessBeafItem extends TieredItem {
         stack.remove(DataComponents.MAX_DAMAGE);
         stack.remove(DataComponents.DAMAGE);
         if (!stack.has(DataComponents.UNBREAKABLE)) {
-            stack.set(DataComponents.UNBREAKABLE, new Unbreakable(true));
+            stack.set(DataComponents.UNBREAKABLE, Unit.INSTANCE);
         }
     }
 
@@ -433,15 +444,12 @@ public class EndlessBeafItem extends TieredItem {
         if (player.isShiftKeyDown()) {
             return InteractionResult.PASS;
         }
-        if (!isTeleportEnabled(stack) || player.getCooldowns().isOnCooldown(stack.getItem())) {
+        if (!isTeleportEnabled(stack) || player.getCooldowns().isOnCooldown(stack)) {
             return InteractionResult.PASS;
         }
-        InteractionResult result = BeefTeleportHandler.tryAnchorTeleport(
-                level,
-                player,
-                ModList.get().isLoaded(EnderIOTravelCompat.MOD_ID));
+        InteractionResult result = BeefTeleportHandler.tryAnchorTeleport(level, player, false);
         if (result != InteractionResult.PASS) {
-            player.getCooldowns().addCooldown(stack.getItem(), TELEPORT_COOLDOWN_TICKS);
+            player.getCooldowns().addCooldown(stack, TELEPORT_COOLDOWN_TICKS);
         }
         return result;
     }
@@ -463,25 +471,25 @@ public class EndlessBeafItem extends TieredItem {
      * 执行一次短距闪现，成功时套用物品冷却。
      */
     public static InteractionResult tryShortTeleport(Level level, Player player, ItemStack stack) {
-        if (!isTeleportEnabled(stack) || player.getCooldowns().isOnCooldown(stack.getItem())) {
+        if (!isTeleportEnabled(stack) || player.getCooldowns().isOnCooldown(stack)) {
             return InteractionResult.PASS;
         }
         InteractionResult result = BeefTeleportHandler.tryShortTeleport(level, player);
         if (result != InteractionResult.PASS) {
-            player.getCooldowns().addCooldown(stack.getItem(), TELEPORT_COOLDOWN_TICKS);
+            player.getCooldowns().addCooldown(stack, TELEPORT_COOLDOWN_TICKS);
         }
         return result;
     }
 
     @Override
-    public @NotNull InteractionResultHolder<ItemStack> use(
+    public @NotNull InteractionResult use(
             @NotNull Level level,
             @NotNull Player player,
             @NotNull InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         InteractionResult teleportResult = tryTeleport(level, player, stack);
         if (teleportResult != InteractionResult.PASS) {
-            return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
+            return level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER;
         }
         return super.use(level, player, hand);
     }
@@ -493,7 +501,7 @@ public class EndlessBeafItem extends TieredItem {
     static AttributeModifier createAttackDamageModifier(int recipeCount) {
         return new AttributeModifier(
                 Item.BASE_ATTACK_DAMAGE_ID,
-                recipeCount + Tiers.NETHERITE.getAttackDamageBonus(),
+                recipeCount + ToolMaterial.NETHERITE.attackDamageBonus(),
                 AttributeModifier.Operation.ADD_VALUE);
     }
 
@@ -535,18 +543,6 @@ public class EndlessBeafItem extends TieredItem {
     }
 
     @Override
-    public @NotNull ItemStack getCraftingRemainingItem(ItemStack stack) {
-        // 返回物品本身，使其在合成后保留在工作台中
-        return stack.copy();
-    }
-
-    @Override
-    public boolean hasCraftingRemainingItem(@NotNull ItemStack stack) {
-        // 确保该物品有剩余物品（即本身）
-        return true;
-    }
-
-    @Override
     public boolean doesSneakBypassUse(@NotNull ItemStack stack,
                                       @NotNull LevelReader level,
                                       @NotNull BlockPos pos,
@@ -559,16 +555,9 @@ public class EndlessBeafItem extends TieredItem {
     }
 
     @Override
-    public void setDamage(@NotNull ItemStack stack, int damage) {
-        // 阻止任何耐久度设置
-        super.setDamage(stack, 0);
-    }
-
-    @Override
-    public boolean canPerformAction(@NotNull ItemStack stack, @NotNull ItemAbility ability) {
+    public boolean canPerformAction(@NotNull ItemInstance stack, @NotNull ItemAbility ability) {
         // 基础工具能力（所有工具都有）
         if (ItemAbilities.DEFAULT_AXE_ACTIONS.contains(ability) ||
-                ItemAbilities.DEFAULT_PICKAXE_ACTIONS.contains(ability) ||
                 ItemAbilities.DEFAULT_SHOVEL_ACTIONS.contains(ability) ||
                 ItemAbilities.DEFAULT_HOE_ACTIONS.contains(ability) ||
                 ItemAbilities.DEFAULT_BRUSH_ACTIONS.contains(ability) ||
@@ -578,7 +567,7 @@ public class EndlessBeafItem extends TieredItem {
 
         // 剪刀能力受「剪刀功能」开关控制：关掉后不再对外声明剪刀能力
         if (ItemAbilities.DEFAULT_SHEARS_ACTIONS.contains(ability)) {
-            return isShearsEnabled(stack);
+            return isShearsEnabled(stack instanceof ItemStack itemStack ? itemStack : ItemStack.EMPTY);
         }
 
         // 打火石能力，同样受「打火石功能」开关控制。
@@ -595,7 +584,7 @@ public class EndlessBeafItem extends TieredItem {
         if (ability == ItemAbilities.FIRESTARTER_LIGHT
                 || ability == ItemAbility.get("light_fire")
                 || ability == ItemAbility.get("light_campfire")) {
-            return isFlintAndSteelEnabled(stack);
+            return isFlintAndSteelEnabled(stack instanceof ItemStack itemStack ? itemStack : ItemStack.EMPTY);
         }
 
         // 根据工具类型返回特定能力
@@ -632,25 +621,12 @@ public class EndlessBeafItem extends TieredItem {
     }
 
     @Override
-    public int getEnchantmentValue(@NotNull ItemStack stack) {
-        return -1; // 允许被附魔
-    }
-
-    @Override
-    public boolean isDamageable(@NotNull ItemStack stack) {
-        return false; // 物品不可损坏
-    }
-
-    @Override
-    public boolean hurtEnemy(@NotNull ItemStack stack, @NotNull LivingEntity target, @NotNull LivingEntity attacker) {
+    public void hurtEnemy(@NotNull ItemStack stack, @NotNull LivingEntity target, @NotNull LivingEntity attacker) {
         if (attacker instanceof Player player) {
-            boolean forceKilled = forceKillLivingEntity(stack, target, player);
+            forceKillLivingEntity(stack, target, player);
             applyAoeDamage(stack, player, target);
-            if (forceKilled) {
-                return true;
-            }
         }
-        return super.hurtEnemy(stack, target, attacker);
+        super.hurtEnemy(stack, target, attacker);
     }
 
     @Override
@@ -877,7 +853,7 @@ public class EndlessBeafItem extends TieredItem {
     }
 
     private static boolean forceKillLivingEntity(ItemStack stack, LivingEntity target, Player player) {
-        if (target.level().isClientSide || target instanceof Player || !target.isAlive()
+        if (target.level().isClientSide() || target instanceof Player || !target.isAlive()
                 || isForceKillBlacklisted(target)
                 // 保护名单与「自己的宠物/坐骑」同样拦下直接强杀：保护应当是全局语义
                 || isProtectedTarget(player, target)
@@ -941,7 +917,7 @@ public class EndlessBeafItem extends TieredItem {
         LivingEntity target = context.target;
         if (target instanceof EnderDragon dragon) {
             clearVanillaInvulnerability(target);
-            dragon.hurt(dragon.head, context.damageSource, getForceKillDamage(target));
+            dragon.head.hurtServer((ServerLevel) target.level(), context.damageSource, getForceKillDamage(target));
             if (shouldStopStandardDamage(context)) {
                 return;
             }
@@ -1006,7 +982,7 @@ public class EndlessBeafItem extends TieredItem {
         if (maxHealth != null) {
             maxHealth.setBaseValue(0.0D);
         }
-        target.setLastHurtByPlayer(context.player);
+        target.setLastHurtByPlayer(context.player, 100);
         target.setHealth(0.0F);
         target.die(context.damageSource);
     }
@@ -1043,8 +1019,8 @@ public class EndlessBeafItem extends TieredItem {
         }
 
         LivingEntity killer = victim.getKillCredit();
-        if (victim.deathScore >= 0 && killer != null) {
-            killer.awardKillScore(victim, victim.deathScore, source);
+        if (killer != null) {
+            killer.awardKillScore(victim, source);
         }
         if (victim.isSleeping()) {
             victim.stopSleeping();
@@ -1054,10 +1030,10 @@ public class EndlessBeafItem extends TieredItem {
         victim.getCombatTracker().recheckStatus();
 
         Entity sourceEntity = source.getEntity();
-        if (sourceEntity == null || sourceEntity.killedEntity(level, victim)) {
+        if (sourceEntity == null || sourceEntity.killedEntity(level, victim, source)) {
             victim.gameEvent(GameEvent.ENTITY_DIE);
             if (dropLoot) {
-                victim.dropAllDeathLoot(level, source);
+                ((LivingEntityDropsInvoker) victim).uselessMod$dropAllDeathLoot(level, source);
             }
         }
         level.broadcastEntityEvent(victim, (byte) 3);
@@ -1097,7 +1073,7 @@ public class EndlessBeafItem extends TieredItem {
     }
 
     private static boolean forceKillNonLivingEntity(ItemStack stack, Entity target, Player player) {
-        if (target.level().isClientSide || target.isRemoved() || isForceKillBlacklisted(target)
+        if (target.level().isClientSide() || target.isRemoved() || isForceKillBlacklisted(target)
                 || !isForceKillNonLivingWhitelisted(target)
                 || !stack.getOrDefault(UComponents.ForceKillEnabledComponent, false)) {
             return false;
@@ -1153,7 +1129,7 @@ public class EndlessBeafItem extends TieredItem {
 
     /** 实体类型注册名（如 {@code minecraft:villager}），保护名单与强制击杀黑名单共用同一套 key。 */
     public static String getEntityId(Entity entity) {
-        return entity.getType().builtInRegistryHolder().key().location().toString();
+        return entity.getType().builtInRegistryHolder().key().identifier().toString();
     }
 
     /**
@@ -1186,7 +1162,7 @@ public class EndlessBeafItem extends TieredItem {
             return true;
         }
         // 自动保护：自己驯服的宠物（狼/猫/鹦鹉/已驯服的马等）
-        if (victim instanceof OwnableEntity ownable && player.getUUID().equals(ownable.getOwnerUUID())) {
+        if (victim instanceof OwnableEntity ownable && ownable.getOwner() == player) {
             return true;
         }
         // 自动保护：当前骑乘的坐骑（未驯服的猪/船等不属于 OwnableEntity）
@@ -1260,7 +1236,7 @@ public class EndlessBeafItem extends TieredItem {
         level.playSound(player, blockPos, sound, SoundSource.BLOCKS);
 
         /* ---------- 服务端：正常刷取 + 战利品直收 ---------- */
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             BlockEntity blockEntity = level.getBlockEntity(blockPos);
             if (blockEntity instanceof BrushableBlockEntity brushable) {
 
@@ -1273,8 +1249,10 @@ public class EndlessBeafItem extends TieredItem {
 
                 boolean finished = brushable.brush(
                         level.getGameTime(),
+                        (ServerLevel) level,
                         player,
-                        blockHit.getDirection()
+                        blockHit.getDirection(),
+                        stack
                 );
 
                 // 只有刷完那一刻才回收掉落
@@ -1309,7 +1287,7 @@ public class EndlessBeafItem extends TieredItem {
 
         // 匠心仪式挎包模式：右键魔典预览的五芒星，从 AE 网络取出材料摆放整座仪式。
         // 预览仅存在于客户端，因此由客户端识别目标格并将预览信息发送至服务端。
-        if (world.isClientSide && !player.isShiftKeyDown()
+        if (world.isClientSide() && !player.isShiftKeyDown()
                 && ctx.getItemInHand().getOrDefault(UComponents.BeefRitualSatchelComponent.get(), false)
                 && ModList.get().isLoaded("occultism")
                 && RitualSatchelClientCompat
@@ -1362,7 +1340,7 @@ public class EndlessBeafItem extends TieredItem {
                 }
             }
             // 两端均消费本次交互，避免客户端重复触发
-            return InteractionResult.sidedSuccess(world.isClientSide);
+            return (world.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER);
         }
 
         // ============================================================
@@ -1409,11 +1387,11 @@ public class EndlessBeafItem extends TieredItem {
         }
 
         if (level instanceof ServerLevel serverLevel) {
-            LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(serverLevel);
+            LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(serverLevel, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
             if (bolt == null) return InteractionResult.FAIL;
 
             Vec3 target = Vec3.atBottomCenterOf(clickedPos.above());
-            bolt.moveTo(target.x, target.y, target.z);
+            bolt.snapTo(target.x, target.y, target.z);
             if (player instanceof ServerPlayer serverPlayer) {
                 bolt.setCause(serverPlayer);
             }
@@ -1422,7 +1400,7 @@ public class EndlessBeafItem extends TieredItem {
             serverLevel.addFreshEntity(bolt);
         }
 
-        return InteractionResult.sidedSuccess(level.isClientSide());
+        return (level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER);
     }
 
     @Override
@@ -1508,7 +1486,7 @@ public class EndlessBeafItem extends TieredItem {
         }
         // 开关关闭 / 方块在锁定标签内：回到「下界合金层级」的原版语义
         return super.isCorrectToolForDrops(stack, state)
-                && !state.is(Tiers.NETHERITE.getIncorrectBlocksForDrops());
+                && !state.is(ToolMaterial.NETHERITE.incorrectBlocksForDrops());
     }
 
     @Override
@@ -1543,7 +1521,7 @@ public class EndlessBeafItem extends TieredItem {
             if (!isClient) {
                 creeper.ignite();
             }
-            return InteractionResult.sidedSuccess(isClient);
+            return (isClient ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER);
         }
 
         // 催熟：右键幼年动物直接催至成年
@@ -1564,7 +1542,7 @@ public class EndlessBeafItem extends TieredItem {
                                           SoundSource.PLAYERS, 1.0F, 1.0F);
                 }
             }
-            return InteractionResult.sidedSuccess(isClient);
+            return (isClient ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER);
         }
 
         if (isShearsEnabled(stack) && entity instanceof IShearable target) {
@@ -1577,7 +1555,7 @@ public class EndlessBeafItem extends TieredItem {
                     MiningUtils.handleDrops(player, MiningUtils.mergeItemStacks(drops), stack, entity.position());
                 }
                 entity.gameEvent(GameEvent.SHEAR, player);
-                return InteractionResult.sidedSuccess(isClient);
+                return (isClient ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER);
             }
         }
         return InteractionResult.PASS;
@@ -1585,16 +1563,13 @@ public class EndlessBeafItem extends TieredItem {
 
     @Override
     public void inventoryTick(@NotNull ItemStack pStack,
-                              @NotNull Level pLevel,
+                              @NotNull ServerLevel pLevel,
                               @NotNull Entity pEntity,
-                              int pSlotId,
-                              boolean pIsSelected) {
-        super.inventoryTick(pStack, pLevel, pEntity, pSlotId, pIsSelected);
+                              @NotNull EquipmentSlot pSlot) {
+        super.inventoryTick(pStack, pLevel, pEntity, pSlot);
         // 旧存档的杖子带着 durability(0) 留下的 MAX_DAMAGE=0 / DAMAGE=0，会在下一次
         // 耐久结算时被直接销毁；每 tick 就地迁移一次，剥离后本判定立即不再命中。
-        if (!pLevel.isClientSide) {
-            migrateLegacyDurability(pStack);
-        }
+        migrateLegacyDurability(pStack);
         // 注意不能用 getInventory().items 判断携带：那只有主背包 36 格，不含副手
         if (pEntity instanceof Player player
                 && UselessItemUtils.hasItemInInventory(player, this)) {
@@ -1603,14 +1578,14 @@ public class EndlessBeafItem extends TieredItem {
     }
 
     @Override
-    public void onCraftedBy(@NotNull ItemStack stack, @NotNull Level level, @NotNull Player player) {
-        super.onCraftedBy(stack, level, player);
-        refreshEnchantments(stack, level);
+    public void onCraftedBy(@NotNull ItemStack stack, @NotNull Player player) {
+        super.onCraftedBy(stack, player);
+        refreshEnchantments(stack, player.level());
     }
 
     @Override
     @OnlyIn(Dist.CLIENT)
-    public @NotNull UseAnim getUseAnimation(@NotNull ItemStack stack) {
+    public @NotNull ItemUseAnimation getUseAnimation(@NotNull ItemStack stack) {
         Player player = Minecraft.getInstance().player;
         Level level = Minecraft.getInstance().level;
 
@@ -1626,7 +1601,7 @@ public class EndlessBeafItem extends TieredItem {
                 BlockPos blockPos = blockHit.getBlockPos();
                 BlockState blockState = level.getBlockState(blockPos);
                 if (blockState.getBlock() instanceof BrushableBlock) {
-                    return UseAnim.BRUSH;
+                    return ItemUseAnimation.BRUSH;
                 }
             }
         }
@@ -1641,7 +1616,8 @@ public class EndlessBeafItem extends TieredItem {
     @Override
     @OnlyIn(Dist.CLIENT)
     public void appendHoverText(@NotNull ItemStack stack, @NotNull TooltipContext context,
-                                @NotNull List<Component> tooltipComponents,
+                                @NotNull TooltipDisplay display,
+                                @NotNull Consumer<Component> tooltipComponents,
                                 @NotNull TooltipFlag tooltipFlag) {
         // 提示行数已超过屏幕可用高度，原版会把超出部分裁掉。此处先把全部内容写进暂存列表，
         // 再按当前页裁取并追加翻页指示，避免逐行改动各分支的写入目标。
@@ -1656,16 +1632,16 @@ public class EndlessBeafItem extends TieredItem {
 
         int totalPages = BeefTooltipPager.pageCount(fullTooltip.size());
         int[] range = BeefTooltipPager.pageRange(stack, fullTooltip.size(), totalPages);
-        tooltipComponents.addAll(fullTooltip.subList(range[0], range[1]));
+        fullTooltip.subList(range[0], range[1]).forEach(tooltipComponents);
         if (totalPages > 1) {
             // 页码由 pageRange 回绕后写回，直接读取即为当前页
             int page = BeefTooltipPager.getPage(stack);
-            tooltipComponents.add(Component.empty());
-            tooltipComponents.add(BeefTooltipPager.pageIndicator(page, totalPages)
+            tooltipComponents.accept(Component.empty());
+            tooltipComponents.accept(BeefTooltipPager.pageIndicator(page, totalPages)
                                                     .withStyle(ChatFormatting.DARK_GRAY));
         }
 
-        super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
+        super.appendHoverText(stack, context, display, tooltipComponents, tooltipFlag);
     }
 
     /**
@@ -1916,7 +1892,7 @@ public class EndlessBeafItem extends TieredItem {
         tooltipComponents.add(Component.empty());
 
         // 3. 动态按键提示（Shift 展开）
-        if (Screen.hasShiftDown()) {
+        if (KeyModifiers.hasShiftDown()) {
             // 附魔切换
             this.addKeyTooltip(tooltipComponents, KeyBindings.SWITCH_SILK_TOUCH_KEY,
                                "tooltip.useless_mod.key.switch_silk_touch"
@@ -2016,8 +1992,6 @@ public class EndlessBeafItem extends TieredItem {
 
         // 可选：增强连锁说明
         // tooltipComponents.add(Component.translatable("tooltip.useless_mod.enhanced_chain_description").withStyle(ChatFormatting.BLUE));
-
-        super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
     }
 
     @Override
@@ -2026,7 +2000,7 @@ public class EndlessBeafItem extends TieredItem {
         Level level = Minecraft.getInstance().level;
         // 根据模式添加后缀
         if (level != null
-                && level.isClientSide
+                && level.isClientSide()
                 && stack.getTagEnchantments()
                         .getLevel(EnchantmentUtil.getEnchantmentHolder(level, Enchantments.FORTUNE)) != 0) {
             return Component.translatable("item.useless_mod.endless_beaf_item.fortune");
@@ -2038,11 +2012,6 @@ public class EndlessBeafItem extends TieredItem {
     @Override
     public boolean isFoil(@NotNull ItemStack stack) {
         return true; // 始终显示附魔光效
-    }
-
-    @Override
-    public boolean isEnchantable(@NotNull ItemStack stack) {
-        return true; // 允许被附魔
     }
 
     /**
@@ -2058,13 +2027,13 @@ public class EndlessBeafItem extends TieredItem {
                 return RightClickChainer.applyToolAction(ctx, ability, sound, -1);
             }
             world.playSound(ctx.getPlayer(), pos, sound, SoundSource.BLOCKS, 1.0F, 1.0F);
-            if (!world.isClientSide) {
+            if (!world.isClientSide()) {
                 world.setBlock(pos, modified, 11);
                 if (ctx.getPlayer() instanceof ServerPlayer sp) {
                     CriteriaTriggers.ITEM_USED_ON_BLOCK.trigger(sp, pos, ctx.getItemInHand());
                 }
             }
-            return InteractionResult.sidedSuccess(world.isClientSide);
+            return (world.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER);
         }
         return InteractionResult.PASS;
     }
@@ -2084,13 +2053,13 @@ public class EndlessBeafItem extends TieredItem {
             }
             world.playSound(ctx.getPlayer(), pos, sound, SoundSource.BLOCKS, 1.0F, 1.0F);
             world.levelEvent(ctx.getPlayer(), levelEvent, pos, 0);
-            if (!world.isClientSide) {
+            if (!world.isClientSide()) {
                 world.setBlock(pos, modified, 11);
                 if (ctx.getPlayer() instanceof ServerPlayer sp) {
                     CriteriaTriggers.ITEM_USED_ON_BLOCK.trigger(sp, pos, ctx.getItemInHand());
                 }
             }
-            return InteractionResult.sidedSuccess(world.isClientSide);
+            return (world.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER);
         }
         return InteractionResult.PASS;
     }

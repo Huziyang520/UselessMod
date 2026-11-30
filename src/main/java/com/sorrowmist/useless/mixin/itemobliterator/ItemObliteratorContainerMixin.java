@@ -1,6 +1,5 @@
 package com.sorrowmist.useless.mixin.itemobliterator;
 
-import com.sorrowmist.useless.compat.itemobliterator.ItemObliteratorProtection;
 import java.util.List;
 
 import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent;

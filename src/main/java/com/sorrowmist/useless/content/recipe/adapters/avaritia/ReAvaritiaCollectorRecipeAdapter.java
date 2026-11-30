@@ -8,7 +8,8 @@ import com.sorrowmist.useless.content.recipe.LongSizedFluidIngredient;
 import com.sorrowmist.useless.content.recipe.RecipeSourceIds;
 import committee.nova.mods.avaritia.init.registry.ModBlocks;
 import committee.nova.mods.avaritia.init.registry.enums.CollectorTier;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -64,16 +65,16 @@ public final class ReAvaritiaCollectorRecipeAdapter
                     id(tier),
                     List.of(),
                     List.of(new LongSizedFluidIngredient(
-                            FluidIngredient.tag(FluidTags.WATER), WATER_AMOUNT)),
+                            FluidIngredient.of(BuiltInRegistries.FLUID.getOrThrow(FluidTags.WATER)), WATER_AMOUNT)),
                     List.of(output),
                     List.of(),
                     AdapterUtils.DEFAULT_ENERGY,
                     Math.max(1, tier.production_ticks),
-                    Ingredient.EMPTY,
+                    Ingredient.of(),
                     0,
                     AdapterUtils.toMoldIngredient(collectorMold(tier)),
                     AlloyFurnaceMode.NORMAL);
-            result.add(new RecipeHolder<>(converted.id(), new ReAvaritiaSyntheticRecipe(converted)));
+            result.add(new RecipeHolder<>(AdapterUtils.recipeKey(converted.id()), new ReAvaritiaSyntheticRecipe(converted)));
         }
         return List.copyOf(result);
     }
@@ -106,18 +107,15 @@ public final class ReAvaritiaCollectorRecipeAdapter
         return List.of();
     }
 
-    private static ResourceLocation id(CollectorTier tier) {
-        return ResourceLocation.fromNamespaceAndPath(
+    private static Identifier id(CollectorTier tier) {
+        return Identifier.fromNamespaceAndPath(
                 RecipeSourceIds.AVARITIA,
                 "neutron_collector/" + tier.name + "_converted");
     }
 
     private static ItemStack production(CollectorTier tier) {
-        ItemStack[] items = tier.production.getItems();
-        if (items == null || items.length == 0 || items[0].isEmpty()) {
-            return ItemStack.EMPTY;
-        }
-        return items[0].copyWithCount(1);
+        ItemStack stack = tier.createProductionStack();
+        return stack == null || stack.isEmpty() ? ItemStack.EMPTY : stack.copyWithCount(1);
     }
 
     private static ItemStack collectorMold(CollectorTier tier) {

@@ -54,7 +54,7 @@ public final class SlicingRecipeAdapter implements IRecipeAdapter<SlicingRecipe>
         }
         return List.of(new AdvancedAlloyFurnaceRecipe(
                 AdapterUtils.convertedId(holder.id()), inputs, List.of(), List.of(output.copy()), List.of(),
-                source.energy(), AdapterUtils.DEFAULT_PROCESS_TIME, Ingredient.EMPTY, 0,
+                source.energy(), AdapterUtils.DEFAULT_PROCESS_TIME, Ingredient.of(), 0,
                 AdapterUtils.toMoldIngredient(getMoldItem()), AlloyFurnaceMode.NORMAL));
     }
 
@@ -66,8 +66,8 @@ public final class SlicingRecipeAdapter implements IRecipeAdapter<SlicingRecipe>
             return List.of();
         }
         List<RecipeHolder<SlicingRecipe>> matches = new ArrayList<>();
-        RecipeManager manager = level.getRecipeManager();
-        for (RecipeHolder<SlicingRecipe> holder : manager.getAllRecipesFor(EIORecipes.SLICING.type().get())) {
+        RecipeManager manager = (RecipeManager) level.recipeAccess();
+        for (RecipeHolder<SlicingRecipe> holder : manager.recipeMap().byType(EIORecipes.SLICING.type().get())) {
             SlicingRecipe source = holder.value();
             List<CountedIngredient> inputs = counted(source.inputs());
             if (inputs != null && !source.output().isEmpty()

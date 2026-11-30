@@ -23,7 +23,9 @@ import com.sorrowmist.useless.network.ModeTogglePacket;
 import com.sorrowmist.useless.network.ToolTypeModeSwitchPacket;
 import com.sorrowmist.useless.utils.UselessItemUtils;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Renderable;
@@ -40,6 +42,7 @@ import org.lwjgl.glfw.GLFW;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 public class ModeWheelScreen extends Screen {
     private static final int PANEL_MAX_WIDTH = 480;
@@ -121,7 +124,7 @@ public class ModeWheelScreen extends Screen {
 
         if (!layoutRequested && minecraft != null && minecraft.player != null) {
             layoutRequested = true;
-            PacketDistributor.sendToServer(new BeefToolLayoutRequestPacket());
+            ClientPacketDistributor.sendToServer(new BeefToolLayoutRequestPacket());
         }
     }
 
@@ -855,7 +858,7 @@ public class ModeWheelScreen extends Screen {
 
     private void confirmImport(boolean accepted) {
         if (accepted && pendingImportText != null) {
-            PacketDistributor.sendToServer(new BeefToolLayoutUpdatePacket(pendingImportText));
+            ClientPacketDistributor.sendToServer(new BeefToolLayoutUpdatePacket(pendingImportText));
             setStatus("gui.useless_mod.mode_config.importing");
         }
         pendingImportText = null;
@@ -867,7 +870,7 @@ public class ModeWheelScreen extends Screen {
         try {
             validateKnownModules(layout);
             layout.setSelectedPage(currentPage());
-            PacketDistributor.sendToServer(new BeefToolLayoutUpdatePacket(layout.toJson()));
+            ClientPacketDistributor.sendToServer(new BeefToolLayoutUpdatePacket(layout.toJson()));
         } catch (BeefToolLayout.LayoutException exception) {
             setStatus(errorKey(exception.error()));
         }
@@ -915,9 +918,9 @@ public class ModeWheelScreen extends Screen {
         if (targetItem == null || targetItem.isEmpty()) return;
         switch (id) {
             case BeefToolModuleRegistry.ENCHANT_SILK_TOUCH ->
-                    PacketDistributor.sendToServer(new EnchantmentSwitchPacket(EnchantMode.SILK_TOUCH));
+                    ClientPacketDistributor.sendToServer(new EnchantmentSwitchPacket(EnchantMode.SILK_TOUCH));
             case BeefToolModuleRegistry.ENCHANT_FORTUNE ->
-                    PacketDistributor.sendToServer(new EnchantmentSwitchPacket(EnchantMode.FORTUNE));
+                    ClientPacketDistributor.sendToServer(new EnchantmentSwitchPacket(EnchantMode.FORTUNE));
             case BeefToolModuleRegistry.TOOL_NONE -> sendToolType(ToolTypeMode.NONE_MODE);
             case BeefToolModuleRegistry.TOOL_WRENCH -> sendToolType(ToolTypeMode.WRENCH_MODE);
             case BeefToolModuleRegistry.TOOL_SCREWDRIVER -> sendToolType(ToolTypeMode.SCREWDRIVER_MODE);
@@ -1015,13 +1018,13 @@ public class ModeWheelScreen extends Screen {
     }
 
     private void sendToolType(ToolTypeMode mode) {
-        PacketDistributor.sendToServer(new ToolTypeModeSwitchPacket(mode));
+        ClientPacketDistributor.sendToServer(new ToolTypeModeSwitchPacket(mode));
     }
 
     private void toggle(ModeTogglePacket.ModeType type,
                         DataComponentType<Boolean> component,
                         boolean fallback) {
-        PacketDistributor.sendToServer(new ModeTogglePacket(type, !bool(component, fallback)));
+        ClientPacketDistributor.sendToServer(new ModeTogglePacket(type, !bool(component, fallback)));
     }
 
     private void toggle(
@@ -1035,25 +1038,25 @@ public class ModeWheelScreen extends Screen {
     private void toggleCore(ConstructionWandCoreMode requested) {
         ConstructionWandCoreMode current = targetItem.getOrDefault(
                 UComponents.ConstructionWandCoreComponent, ConstructionWandCoreMode.DEFAULT);
-        PacketDistributor.sendToServer(new ConstructionWandCorePacket(
+        ClientPacketDistributor.sendToServer(new ConstructionWandCorePacket(
                 current == requested ? ConstructionWandCoreMode.DEFAULT : requested));
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         graphics.fill(0, 0, width, height, 0x66000000);
-        graphics.pose().pushPose();
-        graphics.pose().translate(uiOffsetX, uiOffsetY, 0.0F);
-        graphics.pose().scale(uiScale, uiScale, 1.0F);
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(uiOffsetX, uiOffsetY);
+        graphics.pose().scale(uiScale, uiScale);
         mouseX = (int) toUiX(mouseX);
         mouseY = (int) toUiY(mouseY);
         MachineScreenStyle.drawPanel(graphics, panelLeft, panelTop, panelWidth, panelHeight);
-        graphics.drawString(font, title, panelLeft + PANEL_MARGIN, panelTop + 7,
+        graphics.text(font, title, panelLeft + PANEL_MARGIN, panelTop + 7,
                 MachineScreenStyle.TEXT_COLOR, false);
         drawPageTabs(graphics);
 
         if (awaitingLayout) {
-            graphics.drawString(font, Component.translatable("gui.useless_mod.mode_config.loading"),
+            graphics.text(font, Component.translatable("gui.useless_mod.mode_config.loading"),
                     panelLeft + PANEL_MARGIN, contentTop + 8, MachineScreenStyle.MUTED_TEXT_COLOR, false);
         } else {
             enableContentScissor(graphics);
@@ -1062,17 +1065,16 @@ public class ModeWheelScreen extends Screen {
                 if (editing) {
                     drawEditorModules(graphics, mouseX, mouseY);
                     for (GroupNameField field : groupNameFields) {
-                        if (field.field().visible) field.field().render(graphics, mouseX, mouseY, partialTick);
+                        if (field.field().visible) field.field().extractRenderState(graphics, mouseX, mouseY, partialTick);
                     }
                 } else {
                     for (ModeButton modeButton : modeButtons) {
-                        if (modeButton.button().visible) modeButton.button().render(graphics, mouseX, mouseY, partialTick);
+                        if (modeButton.button().visible) modeButton.button().extractRenderState(graphics, mouseX, mouseY, partialTick);
                     }
                     drawChainGroupGear(graphics, mouseX, mouseY);
                 }
             } finally {
-                graphics.flush();
-                RenderSystem.disableScissor();
+                graphics.disableScissor();
             }
         }
 
@@ -1080,54 +1082,44 @@ public class ModeWheelScreen extends Screen {
         drawModeButtonTooltips(graphics, mouseX, mouseY);
 
         if (pageNameField != null && pageNameField.visible) {
-            pageNameField.render(graphics, mouseX, mouseY, partialTick);
+            pageNameField.extractRenderState(graphics, mouseX, mouseY, partialTick);
         }
         for (Renderable button : toolbarButtons) {
             if (button instanceof AbstractWidget widget && widget.visible) {
-                widget.render(graphics, mouseX, mouseY, partialTick);
+                widget.extractRenderState(graphics, mouseX, mouseY, partialTick);
             }
         }
         drawStatus(graphics);
         if (confirmImport) drawImportConfirmation(graphics, mouseX, mouseY);
-        graphics.pose().popPose();
+        graphics.pose().popMatrix();
     }
 
-    private void enableContentScissor(GuiGraphics graphics) {
-        graphics.flush();
-        var window = Minecraft.getInstance().getWindow();
-        double guiScale = window.getGuiScale();
-        double screenLeft = uiOffsetX + contentLeft * uiScale;
-        double screenTop = uiOffsetY + contentTop * uiScale;
-        double screenRight = uiOffsetX + contentRight * uiScale;
-        double screenBottom = uiOffsetY + contentBottom * uiScale;
-        RenderSystem.enableScissor(
-                (int) (screenLeft * guiScale),
-                (int) (window.getHeight() - screenBottom * guiScale),
-                Math.max(0, (int) ((screenRight - screenLeft) * guiScale)),
-                Math.max(0, (int) ((screenBottom - screenTop) * guiScale)));
+    private void enableContentScissor(GuiGraphicsExtractor graphics) {
+        // 裁剪矩形走 GUI 坐标，由当前 pose 变换，因此这里只需给出内容区的左上/右下角。
+        graphics.enableScissor(contentLeft, contentTop, contentRight, contentBottom);
     }
 
-    private void drawCards(GuiGraphics graphics, int mouseX, int mouseY) {
+    private void drawCards(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         for (CardLayout card : cardLayouts) {
             if (!intersectsContent(card.rect())) continue;
             MachineScreenStyle.drawInset(graphics, card.left(), card.top(),
                     card.left() + card.width(), card.top() + card.height());
             if (card.unassigned()) {
-                graphics.drawString(font,
+                graphics.text(font,
                         Component.translatable("gui.useless_mod.mode_config.unassigned"),
                         card.left() + 6, card.top() + 4, MachineScreenStyle.TEXT_COLOR, false);
             } else if (!editing) {
-                graphics.drawString(font, groupAt(card.pageIndex(), card.groupIndex()).name(),
+                graphics.text(font, groupAt(card.pageIndex(), card.groupIndex()).name(),
                         card.left() + 6, card.top() + 4, MachineScreenStyle.TEXT_COLOR, false);
             } else {
-                graphics.drawString(font, Component.literal("::"),
+                graphics.text(font, Component.literal("::"),
                         card.left() + 2, card.top() + 4, MachineScreenStyle.MUTED_TEXT_COLOR, false);
-                graphics.drawString(font, Component.literal("X"),
+                graphics.text(font, Component.literal("X"),
                         card.left() + card.width() - 14, card.top() + 4,
                         MachineScreenStyle.ERROR_TEXT_COLOR, false);
             }
             if (card.modules().isEmpty()) {
-                graphics.drawString(font,
+                graphics.text(font,
                         Component.translatable("gui.useless_mod.mode_config.empty"),
                         card.left() + 6, card.top() + CARD_HEADER_HEIGHT + 4,
                         MachineScreenStyle.MUTED_TEXT_COLOR, false);
@@ -1135,7 +1127,7 @@ public class ModeWheelScreen extends Screen {
         }
     }
 
-    private void drawEditorModules(GuiGraphics graphics, int mouseX, int mouseY) {
+    private void drawEditorModules(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         for (ModuleLayout module : moduleLayouts) {
             if (!intersectsContent(module.rect())) continue;
             boolean hovered = module.rect().contains(mouseX, mouseY);
@@ -1147,7 +1139,7 @@ public class ModeWheelScreen extends Screen {
             Component message = buttonMessage(module.id());
             String text = font.plainSubstrByWidth(message.getString(), Math.max(1, module.rect().width() - 6));
             int textColor = hovered ? MachineScreenStyle.TEXT_COLOR : MachineScreenStyle.SUBTLE_TEXT_COLOR;
-            graphics.drawString(font, text, module.rect().left() + 3,
+            graphics.text(font, text, module.rect().left() + 3,
                     module.rect().top() + 5, textColor, false);
         }
         if (drag != null && drag.moved) {
@@ -1158,12 +1150,12 @@ public class ModeWheelScreen extends Screen {
             int left = Mth.clamp((int) (drag.mouseX - ghostWidth / 2), 0, Math.max(0, uiWidth - ghostWidth));
             int top = Mth.clamp((int) (drag.mouseY - 10), 0, Math.max(0, uiHeight - 20));
             graphics.fill(left, top, left + ghostWidth, top + 18, 0xEE20242C);
-            graphics.drawString(font, font.plainSubstrByWidth(text, ghostWidth - 6), left + 3, top + 5,
+            graphics.text(font, font.plainSubstrByWidth(text, ghostWidth - 6), left + 3, top + 5,
                     0xFFFFFFFF, false);
         }
     }
 
-    private void drawPageTabs(GuiGraphics graphics) {
+    private void drawPageTabs(GuiGraphicsExtractor graphics) {
         pageTabRects.clear();
         if (layout.pages().isEmpty()) return;
         ensurePageTabVisible();
@@ -1183,7 +1175,7 @@ public class ModeWheelScreen extends Screen {
                         MachineScreenStyle.HIGHLIGHT_COLOR);
             }
             String name = font.plainSubstrByWidth(layout.pages().get(index).name(), rect.width() - 6);
-            graphics.drawString(font, name, rect.left() + 3, rect.top() + 4,
+            graphics.text(font, name, rect.left() + 3, rect.top() + 4,
                     selected ? MachineScreenStyle.TEXT_COLOR : MachineScreenStyle.MUTED_TEXT_COLOR, false);
         }
     }
@@ -1196,23 +1188,23 @@ public class ModeWheelScreen extends Screen {
         pageTabOffset = Mth.clamp(pageTabOffset, 0, Math.max(0, layout.pages().size() - visibleCount));
     }
 
-    private void drawStatus(GuiGraphics graphics) {
+    private void drawStatus(GuiGraphicsExtractor graphics) {
         if (statusKey == null) return;
         int y = editing ? panelTop + panelHeight - 34 : panelTop + panelHeight - 15;
         Component status = Component.translatable(statusKey);
         String text = font.plainSubstrByWidth(status.getString(), Math.max(1, panelWidth - 12));
-        graphics.drawString(font, text, panelLeft + PANEL_MARGIN, y,
+        graphics.text(font, text, panelLeft + PANEL_MARGIN, y,
                 MachineScreenStyle.MUTED_TEXT_COLOR, false);
     }
 
-    private void drawImportConfirmation(GuiGraphics graphics, int mouseX, int mouseY) {
+    private void drawImportConfirmation(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         int modalWidth = Math.min(320, uiWidth - 12);
         int modalHeight = 82;
         int left = (uiWidth - modalWidth) / 2;
         int top = (uiHeight - modalHeight) / 2;
         graphics.fill(0, 0, uiWidth, uiHeight, 0x99000000);
         MachineScreenStyle.drawPanel(graphics, left, top, modalWidth, modalHeight);
-        graphics.drawString(font,
+        graphics.text(font,
                 font.plainSubstrByWidth(
                         Component.translatable("gui.useless_mod.mode_config.import_confirm").getString(),
                         modalWidth - 16),
@@ -1225,17 +1217,20 @@ public class ModeWheelScreen extends Screen {
                 new Rect(left + modalWidth - 120, top + 48, 110, 18), mouseX, mouseY);
     }
 
-    private void drawManualButton(GuiGraphics graphics, int x, int y, int width, int height,
+    private void drawManualButton(GuiGraphicsExtractor graphics, int x, int y, int width, int height,
                                   Component message, Rect rect, int mouseX, int mouseY) {
         int color = rect.contains(mouseX, mouseY)
                 ? MachineScreenStyle.HIGHLIGHT_COLOR : MachineScreenStyle.PANEL_COLOR;
         graphics.fill(x, y, x + width, y + height, color);
-        graphics.drawString(font, font.plainSubstrByWidth(message.getString(), width - 6),
+        graphics.text(font, font.plainSubstrByWidth(message.getString(), width - 6),
                 x + 3, y + 5, MachineScreenStyle.TEXT_COLOR, false);
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double mouseX = event.x();
+        double mouseY = event.y();
+        int button = event.button();
         mouseX = toUiX(mouseX);
         mouseY = toUiY(mouseY);
         if (confirmImport) {
@@ -1300,17 +1295,20 @@ public class ModeWheelScreen extends Screen {
                 return true;
             }
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(event, doubleClick);
     }
 
     @Override
-    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+    public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
+        double mouseX = event.x();
+        double mouseY = event.y();
+        int button = event.button();
         mouseX = toUiX(mouseX);
         mouseY = toUiY(mouseY);
         dragX /= uiScale;
         dragY /= uiScale;
         if (drag == null || button != GLFW.GLFW_MOUSE_BUTTON_LEFT) {
-            return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+            return super.mouseDragged(event, dragX, dragY);
         }
         drag.mouseX = mouseX;
         drag.mouseY = mouseY;
@@ -1338,7 +1336,10 @@ public class ModeWheelScreen extends Screen {
     }
 
     @Override
-    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+    public boolean mouseReleased(MouseButtonEvent event) {
+        double mouseX = event.x();
+        double mouseY = event.y();
+        int button = event.button();
         mouseX = toUiX(mouseX);
         mouseY = toUiY(mouseY);
         for (PressableAE2Button toolbarButton : toolbarButtons) toolbarButton.releaseVisualState();
@@ -1360,7 +1361,7 @@ public class ModeWheelScreen extends Screen {
             }
             return true;
         }
-        return super.mouseReleased(mouseX, mouseY, button);
+        return super.mouseReleased(event);
     }
 
     @Override
@@ -1516,7 +1517,7 @@ public class ModeWheelScreen extends Screen {
      *
      * <p>用 {@code fill} 拼出轮廓，不新增贴图。</p>
      */
-    private void drawChainGroupGear(GuiGraphics graphics, int mouseX, int mouseY) {
+    private void drawChainGroupGear(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         ModuleLayout module = findModule(BeefToolModuleRegistry.ENHANCED_CHAIN_MINING);
         if (module == null || !intersectsContent(module.rect())) {
             return;
@@ -1536,7 +1537,7 @@ public class ModeWheelScreen extends Screen {
     }
 
     /** 齿轮的悬停提示画在裁剪区之外，免得提示框被内容区裁掉。 */
-    private void drawChainGroupGearTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
+    private void drawChainGroupGearTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         if (awaitingLayout || editing) {
             return;
         }
@@ -1545,12 +1546,12 @@ public class ModeWheelScreen extends Screen {
                 || !chainGroupGearRect(module).contains(mouseX, mouseY)) {
             return;
         }
-        graphics.renderTooltip(font,
+        graphics.setTooltipForNextFrame(font,
                 Component.translatable("gui.useless_mod.chain_group.gear_tooltip"), mouseX, mouseY);
     }
 
     /** 少数「光看名字不知道该怎么用」的模式按钮，悬停时给出说明。 */
-    private void drawModeButtonTooltips(GuiGraphics graphics, int mouseX, int mouseY) {
+    private void drawModeButtonTooltips(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         if (awaitingLayout || editing) {
             return;
         }
@@ -1562,7 +1563,7 @@ public class ModeWheelScreen extends Screen {
             }
             List<Component> tooltip = modeButtonTooltip(modeButton.id());
             if (tooltip != null && !tooltip.isEmpty()) {
-                graphics.renderComponentTooltip(font, tooltip, mouseX, mouseY);
+                graphics.setComponentTooltipForNextFrame(font, tooltip, mouseX, mouseY);
             }
             return;
         }
@@ -1573,7 +1574,7 @@ public class ModeWheelScreen extends Screen {
      *
      * <p>只有需要额外说明「怎么操作」的模块才登记，其余一律不显示，免得把轮盘糊满。</p>
      *
-     * <p><b>必须「一行一个 Component」</b>：{@code GuiGraphics#renderTooltip(Font, Component, int, int)}
+     * <p><b>必须「一行一个 Component」</b>：{@code GuiGraphicsExtractor#setTooltipForNextFrame(Font, Component, int, int)}
      * 走的是 {@code Component#getVisualOrderText()}，它把整串文字当成<b>一行</b>做 bidi 重排，
      * 翻译文本里的 {@code \n} 不会变成换行（只会渲染成一个缺字形）。
      * 只有传多行列表（{@code renderComponentTooltip}）才会逐行渲染。</p>
@@ -1639,7 +1640,10 @@ public class ModeWheelScreen extends Screen {
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+    public boolean keyPressed(KeyEvent event) {
+        int keyCode = event.key();
+        int scanCode = event.scancode();
+        int modifiers = event.modifiers();
         if (keyCode == InputConstants.KEY_ESCAPE) {
             if (confirmImport) {
                 confirmImport(false);
@@ -1655,7 +1659,7 @@ public class ModeWheelScreen extends Screen {
             setFocused(null);
             return true;
         }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return super.keyPressed(event);
     }
 
     @Override

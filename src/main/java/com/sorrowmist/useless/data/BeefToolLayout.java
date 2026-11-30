@@ -272,51 +272,51 @@ public final class BeefToolLayout {
     }
 
     public static BeefToolLayout fromNbt(CompoundTag root) throws LayoutException {
-        if (!root.contains("version", Tag.TAG_INT)
-                || !root.contains("selected_page", Tag.TAG_INT)
-                || !root.contains("pages", Tag.TAG_LIST)
-                || !root.contains("unassigned", Tag.TAG_LIST)) {
+        if (!root.contains("version")
+                || !root.contains("selected_page")
+                || !root.contains("pages")
+                || !root.contains("unassigned")) {
             throw new LayoutException(Error.UNSUPPORTED_VERSION);
         }
-        int version = root.getInt("version");
+        int version = root.getIntOr("version", 0);
         if (version < MIN_FORMAT_VERSION || version > FORMAT_VERSION) {
             throw new LayoutException(Error.UNSUPPORTED_VERSION);
         }
 
         List<Page> pages = new ArrayList<>();
-        ListTag pageList = root.getList("pages", Tag.TAG_COMPOUND);
+        ListTag pageList = root.getListOrEmpty("pages");
         for (int i = 0; i < pageList.size(); i++) {
-            CompoundTag pageTag = pageList.getCompound(i);
-            if (!pageTag.contains("name", Tag.TAG_STRING)
-                    || !pageTag.contains("groups", Tag.TAG_LIST)) {
+            CompoundTag pageTag = pageList.getCompoundOrEmpty(i);
+            if (!pageTag.contains("name")
+                    || !pageTag.contains("groups")) {
                 throw new LayoutException(Error.INVALID_STRUCTURE);
             }
             List<Group> groups = new ArrayList<>();
-            ListTag groupList = pageTag.getList("groups", Tag.TAG_COMPOUND);
+            ListTag groupList = pageTag.getListOrEmpty("groups");
             for (int j = 0; j < groupList.size(); j++) {
-                CompoundTag groupTag = groupList.getCompound(j);
-                if (!groupTag.contains("name", Tag.TAG_STRING)
-                        || !groupTag.contains("modules", Tag.TAG_LIST)) {
+                CompoundTag groupTag = groupList.getCompoundOrEmpty(j);
+                if (!groupTag.contains("name")
+                        || !groupTag.contains("modules")) {
                     throw new LayoutException(Error.INVALID_STRUCTURE);
                 }
-                List<String> modules = readStringList(groupTag.getList("modules", Tag.TAG_STRING));
-                groups.add(new Group(groupTag.getString("name"), modules));
+                List<String> modules = readStringList(groupTag.getListOrEmpty("modules"));
+                groups.add(new Group(groupTag.getStringOr("name", ""), modules));
             }
-            pages.add(new Page(pageTag.getString("name"), groups));
+            pages.add(new Page(pageTag.getStringOr("name", ""), groups));
         }
 
-        List<String> unassigned = readStringList(root.getList("unassigned", Tag.TAG_STRING));
-        List<List<String>> chainGroups = version >= 2 && root.contains("chain_groups", Tag.TAG_LIST)
-                ? readNestedStringList(root.getList("chain_groups", Tag.TAG_LIST))
+        List<String> unassigned = readStringList(root.getListOrEmpty("unassigned"));
+        List<List<String>> chainGroups = version >= 2 && root.contains("chain_groups")
+                ? readNestedStringList(root.getListOrEmpty("chain_groups"))
                 : List.of();
-        List<String> protectedTypes = version >= 3 && root.contains("protected_types", Tag.TAG_LIST)
-                ? readStringList(root.getList("protected_types", Tag.TAG_STRING))
+        List<String> protectedTypes = version >= 3 && root.contains("protected_types")
+                ? readStringList(root.getListOrEmpty("protected_types"))
                 : List.of();
-        List<String> protectedEntities = version >= 3 && root.contains("protected_entities", Tag.TAG_LIST)
-                ? readStringList(root.getList("protected_entities", Tag.TAG_STRING))
+        List<String> protectedEntities = version >= 3 && root.contains("protected_entities")
+                ? readStringList(root.getListOrEmpty("protected_entities"))
                 : List.of();
         BeefToolLayout layout = new BeefToolLayout(
-                root.getInt("selected_page"), pages, unassigned, chainGroups,
+                root.getIntOr("selected_page", 0), pages, unassigned, chainGroups,
                 protectedTypes, protectedEntities);
         layout.validate();
         return layout;
@@ -499,7 +499,7 @@ public final class BeefToolLayout {
             if (!(list.get(i) instanceof StringTag)) {
                 throw new LayoutException(Error.INVALID_STRUCTURE);
             }
-            values.add(list.getString(i));
+            values.add(list.getStringOr(i, ""));
         }
         return values;
     }

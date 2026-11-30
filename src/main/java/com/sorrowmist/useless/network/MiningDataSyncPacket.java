@@ -8,7 +8,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
@@ -52,7 +52,7 @@ public record MiningDataSyncPacket(BlockPos cachedPos, List<BlockPos> cachedBloc
     );
 
     public static final Type<MiningDataSyncPacket> TYPE = new Type<>(
-            ResourceLocation.fromNamespaceAndPath(UselessMod.MODID, "mining_data_sync")
+            Identifier.fromNamespaceAndPath(UselessMod.MODID, "mining_data_sync")
     );
 
     public MiningDataSyncPacket(PlayerMiningData data) {

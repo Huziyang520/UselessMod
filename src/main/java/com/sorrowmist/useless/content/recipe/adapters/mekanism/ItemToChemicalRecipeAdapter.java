@@ -97,9 +97,9 @@ public final class ItemToChemicalRecipeAdapter implements IRecipeAdapter<ItemSta
             Level level, Map<Ingredient, Long> mergedInputs, Map<FluidStack, Long> mergedFluids,
             Map<AEKey, Long> mergedKeys, @Nullable ItemStack mold) {
         if (level == null || mergedInputs.isEmpty() || !matchesMold(mold)) return List.of();
-        RecipeManager manager = level.getRecipeManager();
+        RecipeManager manager = (RecipeManager) level.recipeAccess();
         List<RecipeHolder<ItemStackToChemicalRecipe>> result = new ArrayList<>();
-        for (RecipeHolder<ItemStackToChemicalRecipe> holder : manager.getAllRecipesFor(recipeType)) {
+        for (RecipeHolder<ItemStackToChemicalRecipe> holder : manager.recipeMap().byType(recipeType)) {
             ItemStackToChemicalRecipe recipe = holder.value();
             if (MekanismChemicalRecipeSupport.matchesItem(mergedInputs, recipe.getInput())) result.add(holder);
         }
@@ -107,7 +107,7 @@ public final class ItemToChemicalRecipeAdapter implements IRecipeAdapter<ItemSta
     }
 
     private static String id(ChemicalStack stack) {
-        var id = stack.getChemicalHolder().getKey().location();
+        var id = stack.getChemicalHolder().getKey().identifier();
         return id.getNamespace() + "_" + id.getPath().replace('/', '_');
     }
 }

@@ -20,6 +20,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.world.item.crafting.RecipeManager;
 
 /**
  * 将聚星缸（Astral Sorcery 的 Lightwell 流明井配方）转换为高级合金炉配方。
@@ -73,7 +74,7 @@ public final class LightwellRecipeAdapter implements IRecipeAdapter<LightwellRec
                 List.of(),
                 AdapterUtils.DEFAULT_ENERGY,
                 AdapterUtils.DEFAULT_PROCESS_TIME,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 AdapterUtils.toMoldIngredient(getMoldItem()),
                 AlloyFurnaceMode.NORMAL));
@@ -87,8 +88,8 @@ public final class LightwellRecipeAdapter implements IRecipeAdapter<LightwellRec
         if (mergedInputs == null || mergedInputs.isEmpty()) return List.of();
 
         List<RecipeHolder<LightwellRecipe>> matches = new ArrayList<>();
-        for (RecipeHolder<LightwellRecipe> holder : level.getRecipeManager()
-                .getAllRecipesFor(RecipeTypesAS.LIGHTWELL_TYPE.get())) {
+        for (RecipeHolder<LightwellRecipe> holder : ((RecipeManager) level.recipeAccess()).recipeMap()
+                .byType(RecipeTypesAS.LIGHTWELL_TYPE.get())) {
             LightwellRecipe recipe = holder.value();
             if (recipe == null || AdapterUtils.isIngredientEmpty(recipe.getInput())) continue;
             if (!AdapterUtils.matchesRequired(mergedInputs, Map.of(recipe.getInput(), 1L))) continue;

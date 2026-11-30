@@ -1,6 +1,6 @@
 package com.sorrowmist.useless.api.crafting.bigint.cpu;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -17,7 +17,7 @@ import java.util.Objects;
  *                  机器只会原样回传，不做任何检查、比较或序列化。
  *                  可以传 {@code null}（例如只有全局回调、不需要区分任务时）
  */
-public record AlloyFurnaceBigIntegerCpuBinding(@NotNull ResourceLocation adapterId,
+public record AlloyFurnaceBigIntegerCpuBinding(@NotNull Identifier adapterId,
                                               @Nullable Object cpuToken) {
 
     /** 校验并冻结一次 CPU 绑定。 */
@@ -26,7 +26,7 @@ public record AlloyFurnaceBigIntegerCpuBinding(@NotNull ResourceLocation adapter
     }
 
     /** @return 只有适配器 id、没有上下文的绑定 */
-    public static @NotNull AlloyFurnaceBigIntegerCpuBinding of(@NotNull ResourceLocation adapterId) {
+    public static @NotNull AlloyFurnaceBigIntegerCpuBinding of(@NotNull Identifier adapterId) {
         return new AlloyFurnaceBigIntegerCpuBinding(adapterId, null);
     }
 }

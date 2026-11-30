@@ -6,12 +6,12 @@ import com.sorrowmist.useless.content.recipe.AdvancedAlloyFurnaceRecipe;
 import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.RecipeSourceIds;
-import com.sorrowmist.useless.content.recipe.adapters.delight.DelightRecipeAdapterUtils;
 import ianm1647.expandeddelight.common.crafting.JuicerRecipe;
 import ianm1647.expandeddelight.common.registry.EDItems;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.fluids.FluidStack;
 import org.jetbrains.annotations.Nullable;
@@ -70,7 +70,7 @@ public final class JuicerRecipeAdapter implements IRecipeAdapter<JuicerRecipe> {
                 List.of(),
                 energy,
                 processTime,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 molds(source),
                 AlloyFurnaceMode.NORMAL
@@ -88,13 +88,11 @@ public final class JuicerRecipeAdapter implements IRecipeAdapter<JuicerRecipe> {
         }
 
         List<RecipeHolder<JuicerRecipe>> matches = new ArrayList<>();
-        for (RecipeHolder<JuicerRecipe> holder : DelightRecipeAdapterUtils.allOf(
-                level.getRecipeManager(), JuicerRecipe.class)) {
+                (RecipeManager) level.recipeAccess(), JuicerRecipe.class)) {
             JuicerRecipe source = holder.value();
             List<CountedIngredient> requirements =
                     AdapterUtils.mergeIngredients(sourceIngredients(source));
             if (!requirements.isEmpty()
-                    && DelightRecipeAdapterUtils.matchesItems(
                     requirements, mergedInputs, List.of())) {
                 matches.add(holder);
             }
@@ -103,9 +101,8 @@ public final class JuicerRecipeAdapter implements IRecipeAdapter<JuicerRecipe> {
     }
 
     private static List<Ingredient> sourceIngredients(JuicerRecipe recipe) {
-        List<Ingredient> ingredients = new ArrayList<>(recipe.getIngredients());
+        List<Ingredient> ingredients = new ArrayList<>(recipe.placementInfo().ingredients());
         ItemStack container = recipe.getOutputContainer();
-        if (!DelightRecipeAdapterUtils.isBakingTray(container)
                 && container != null && !container.isEmpty() && container.getCount() > 0) {
             for (int i = 0; i < container.getCount(); i++) {
                 ingredients.add(Ingredient.of(container.copyWithCount(1)));
@@ -120,7 +117,6 @@ public final class JuicerRecipeAdapter implements IRecipeAdapter<JuicerRecipe> {
         if (!juicer.isEmpty()) {
             molds.add(juicer);
         }
-        molds.addAll(DelightRecipeAdapterUtils.bakingTrayMolds(
                 recipe == null ? ItemStack.EMPTY : recipe.getOutputContainer()));
         return List.copyOf(molds);
     }

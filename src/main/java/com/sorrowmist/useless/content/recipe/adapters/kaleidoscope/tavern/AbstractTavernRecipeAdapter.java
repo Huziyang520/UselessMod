@@ -5,13 +5,13 @@ import com.sorrowmist.useless.content.recipe.AdapterUtils;
 import com.sorrowmist.useless.content.recipe.AdvancedAlloyFurnaceRecipe;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.RecipeSourceIds;
-import com.sorrowmist.useless.content.recipe.adapters.delight.DelightRecipeAdapterUtils;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.fluids.FluidStack;
 import org.jetbrains.annotations.Nullable;
@@ -21,11 +21,11 @@ import java.util.List;
 import java.util.Map;
 
 abstract class AbstractTavernRecipeAdapter<T extends Recipe<?>> implements IRecipeAdapter<T> {
-    protected abstract ResourceLocation moldId();
+    protected abstract Identifier moldId();
 
     @Nullable
     protected abstract AdvancedAlloyFurnaceRecipe convertSource(
-            ResourceLocation recipeId, T source, Level level);
+            Identifier recipeId, T source, Level level);
 
     @Override
     public final String sourceId() {
@@ -34,7 +34,6 @@ abstract class AbstractTavernRecipeAdapter<T extends Recipe<?>> implements IReci
 
     @Override
     public final ItemStack getMoldItem() {
-        Item item = DelightRecipeAdapterUtils.registeredItem(moldId());
         return item == null ? ItemStack.EMPTY : item.getDefaultInstance();
     }
 
@@ -66,14 +65,11 @@ abstract class AbstractTavernRecipeAdapter<T extends Recipe<?>> implements IReci
         }
 
         List<RecipeHolder<T>> matches = new ArrayList<>();
-        for (RecipeHolder<T> holder : DelightRecipeAdapterUtils.allOf(
-                level.getRecipeManager(), getRecipeClass())) {
+                (RecipeManager) level.recipeAccess(), getRecipeClass())) {
             AdvancedAlloyFurnaceRecipe converted = convertSource(
                     holder.id(), holder.value(), level);
             if (converted != null
-                    && DelightRecipeAdapterUtils.matchesItems(
                     converted.inputs(), mergedInputs, actualInputs)
-                    && DelightRecipeAdapterUtils.matchesFluids(
                     converted.inputFluids(), mergedFluids)) {
                 matches.add(holder);
             }

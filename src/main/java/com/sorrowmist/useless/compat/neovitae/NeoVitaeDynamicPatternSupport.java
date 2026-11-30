@@ -25,6 +25,7 @@ import com.sorrowmist.useless.content.recipe.adapters.neovitae.HellfireForgeReci
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -39,6 +40,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
+import net.minecraft.world.item.crafting.RecipeManager;
 
 /** Optional Neo Vitae support for component-aware AE processing patterns. */
 public final class NeoVitaeDynamicPatternSupport {
@@ -58,18 +60,18 @@ public final class NeoVitaeDynamicPatternSupport {
         }
 
         List<DynamicPatternProfile> matches = new ArrayList<>();
-        for (RecipeHolder<ForgeRecipe> holder : level.getRecipeManager()
-                .getAllRecipesFor(NVRecipes.HELLFIRE_FORGE_TYPE.get())) {
+        for (RecipeHolder<ForgeRecipe> holder : ((RecipeManager) level.recipeAccess()).recipeMap()
+                .byType(NVRecipes.HELLFIRE_FORGE_TYPE.get())) {
             DynamicPatternProfile profile = forgeProfileLong(holder, level, pattern);
             if (profile != null && addUnique(matches, profile)) return Optional.empty();
         }
-        for (RecipeHolder<AthanorRecipe> holder : level.getRecipeManager()
-                .getAllRecipesFor(NVRecipes.ATHANOR_TYPE.get())) {
+        for (RecipeHolder<AthanorRecipe> holder : ((RecipeManager) level.recipeAccess()).recipeMap()
+                .byType(NVRecipes.ATHANOR_TYPE.get())) {
             DynamicPatternProfile profile = athanorProfileLong(holder, level, pattern);
             if (profile != null && addUnique(matches, profile)) return Optional.empty();
         }
-        for (RecipeHolder<AraVitaeRecipe> holder : level.getRecipeManager()
-                .getAllRecipesFor(NVRecipes.ARA_VITAE_TYPE.get())) {
+        for (RecipeHolder<AraVitaeRecipe> holder : ((RecipeManager) level.recipeAccess()).recipeMap()
+                .byType(NVRecipes.ARA_VITAE_TYPE.get())) {
             DynamicPatternProfile profile = araProfileLong(holder, level, pattern);
             if (profile != null && addUnique(matches, profile)) return Optional.empty();
         }
@@ -201,7 +203,7 @@ public final class NeoVitaeDynamicPatternSupport {
         ItemStack output;
         try {
             output = source.assemble(new AraVitaeInput(
-                    pattern.inputRepresentatives().get(inputSlot), 0), level.registryAccess());
+                    pattern.inputRepresentatives().get(inputSlot), 0));
         } catch (RuntimeException exception) {
             return null;
         }
@@ -307,8 +309,7 @@ public final class NeoVitaeDynamicPatternSupport {
 
         ItemStack output;
         try {
-            output = source.assemble(new AraVitaeInput(patternInputs.get(inputSlot), 0),
-                    level.registryAccess());
+            output = source.assemble(new AraVitaeInput(patternInputs.get(inputSlot), 0));
         } catch (RuntimeException exception) {
             return null;
         }
@@ -504,7 +505,7 @@ public final class NeoVitaeDynamicPatternSupport {
 
     private static boolean isSpiritusGem(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return false;
-        Double maximum = stack.getItemHolder().getData(NVDataMaps.SPIRITUS_GEM_MAX_AMOUNTS);
+        Double maximum = stack.typeHolder().getData(NVDataMaps.SPIRITUS_GEM_MAX_AMOUNTS);
         return maximum != null && maximum > 0.0;
     }
 
@@ -517,8 +518,7 @@ public final class NeoVitaeDynamicPatternSupport {
     private static ItemStack assemble(ForgeRecipe source, List<ItemStack> inputs,
                                       ItemStack gem, int gemIndex, Level level) {
         try {
-            return source.assemble(new ForgeInput(inputs, gem, gemIndex),
-                    level.registryAccess()).copy();
+            return source.assemble(new ForgeInput(inputs, gem, gemIndex)).copy();
         } catch (RuntimeException exception) {
             return ItemStack.EMPTY;
         }
@@ -546,12 +546,12 @@ public final class NeoVitaeDynamicPatternSupport {
     private static List<ItemStack> potionOutputs(
             AthanorRecipe source, @Nullable PotionContents potion) {
         List<ItemStack> result = new ArrayList<>();
-        for (ItemStack output : source.getGuaranteedOutput()) {
-            result.add(potionOutput(output, potion));
+        for (ItemStackTemplate template : source.getGuaranteedOutput()) {
+            result.add(potionOutput(template.create(), potion));
         }
-        for (Pair<ItemStack, Double> output : source.getChanceOutput()) {
+        for (Pair<ItemStackTemplate, Double> output : source.getChanceOutput()) {
             if (output != null && output.getFirst() != null) {
-                result.add(potionOutput(output.getFirst(), potion));
+                result.add(potionOutput(output.getFirst().create(), potion));
             }
         }
         return result;
@@ -565,7 +565,7 @@ public final class NeoVitaeDynamicPatternSupport {
             effects.add(new MobEffectInstance(effect));
         }
         result.set(DataComponents.POTION_CONTENTS,
-                new PotionContents(Optional.empty(), Optional.empty(), effects));
+                new PotionContents(Optional.empty(), Optional.empty(), effects, Optional.empty()));
         return result;
     }
 }

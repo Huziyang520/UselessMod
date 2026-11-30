@@ -17,7 +17,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -44,10 +44,10 @@ import java.util.Optional;
 /** Converts Crabbers Delight's data-driven crab-trap loot into deterministic recipes. */
 public final class CrabTrapRecipeAdapter implements IRecipeAdapter<CrabTrapSyntheticRecipe> {
     private static final String MOD_ID = "crabbersdelight";
-    private static final ResourceLocation CRAB_TRAP_ID =
-            ResourceLocation.fromNamespaceAndPath(MOD_ID, "crab_trap");
-    private static final ResourceLocation CRAB_TRAP_BAIT_TAG =
-            ResourceLocation.fromNamespaceAndPath(MOD_ID, "crab_trap_bait");
+    private static final Identifier CRAB_TRAP_ID =
+            Identifier.fromNamespaceAndPath(MOD_ID, "crab_trap");
+    private static final Identifier CRAB_TRAP_BAIT_TAG =
+            Identifier.fromNamespaceAndPath(MOD_ID, "crab_trap_bait");
     private static final String DISPLAY_RESULT_TAG_PREFIX = "jei_display_results/";
     private static final int WATER_PER_OUTPUT = 1_000;
 
@@ -87,7 +87,7 @@ public final class CrabTrapRecipeAdapter implements IRecipeAdapter<CrabTrapSynth
 
         List<RecipeHolder<CrabTrapSyntheticRecipe>> recipes = new ArrayList<>();
         for (Item bait : baitItems(itemRegistry)) {
-            ResourceLocation baitId = itemRegistry.getKey(bait);
+            Identifier baitId = itemRegistry.getKey(bait);
             if (baitId == null || baitId.getPath().isBlank()) {
                 continue;
             }
@@ -96,7 +96,7 @@ public final class CrabTrapRecipeAdapter implements IRecipeAdapter<CrabTrapSynth
             // message_bottle), so the actual loot table is the authoritative source for the
             // deterministic all-output conversion.
             JsonObject table = resourceManager == null ? null : readLootTable(resourceManager,
-                    ResourceLocation.fromNamespaceAndPath(
+                    Identifier.fromNamespaceAndPath(
                             MOD_ID, "gameplay/crab_trap_loot/" + baitId.getPath()));
             List<ItemStack> fallbackOutputs = table == null
                     ? displayOutputs(itemRegistry, baitId) : List.of();
@@ -180,9 +180,9 @@ public final class CrabTrapRecipeAdapter implements IRecipeAdapter<CrabTrapSynth
     }
 
     private static List<ItemStack> displayOutputs(Registry<Item> itemRegistry,
-                                                   ResourceLocation baitId) {
+                                                   Identifier baitId) {
         TagKey<Item> outputTag = TagKey.create(Registries.ITEM,
-                ResourceLocation.fromNamespaceAndPath(
+                Identifier.fromNamespaceAndPath(
                         MOD_ID, DISPLAY_RESULT_TAG_PREFIX + baitId.getNamespace()
                                 + "/" + baitId.getPath()));
         List<ItemStack> outputs = new ArrayList<>();
@@ -196,12 +196,12 @@ public final class CrabTrapRecipeAdapter implements IRecipeAdapter<CrabTrapSynth
     }
 
     @Nullable
-    private static Item registeredItem(ResourceLocation id) {
+    private static Item registeredItem(Identifier id) {
         return registeredItem(BuiltInRegistries.ITEM, id);
     }
 
     @Nullable
-    private static Item registeredItem(Registry<Item> itemRegistry, ResourceLocation id) {
+    private static Item registeredItem(Registry<Item> itemRegistry, Identifier id) {
         return itemRegistry.getOptional(id).orElse(null);
     }
 
@@ -229,8 +229,8 @@ public final class CrabTrapRecipeAdapter implements IRecipeAdapter<CrabTrapSynth
 
     @Nullable
     private static JsonObject readLootTable(ResourceManager resourceManager,
-                                             ResourceLocation tableId) {
-        ResourceLocation resourceId = ResourceLocation.fromNamespaceAndPath(
+                                             Identifier tableId) {
+        Identifier resourceId = Identifier.fromNamespaceAndPath(
                 tableId.getNamespace(), "loot_table/" + tableId.getPath() + ".json");
         Optional<Resource> resource = resourceManager.getResource(resourceId);
         if (resource.isEmpty()) {
@@ -246,13 +246,13 @@ public final class CrabTrapRecipeAdapter implements IRecipeAdapter<CrabTrapSynth
 
     @Nullable
     static AdvancedAlloyFurnaceRecipe convertLootTable(
-            Item bait, ResourceLocation baitId, JsonObject table) {
+            Item bait, Identifier baitId, JsonObject table) {
         return convertLootTable(BuiltInRegistries.ITEM, bait, baitId, table);
     }
 
     @Nullable
     static AdvancedAlloyFurnaceRecipe convertLootTable(
-            Registry<Item> itemRegistry, Item bait, ResourceLocation baitId, JsonObject table) {
+            Registry<Item> itemRegistry, Item bait, Identifier baitId, JsonObject table) {
         if (bait == null || baitId == null || table == null
                 || !isSupportedTable(table)) {
             return null;
@@ -300,7 +300,7 @@ public final class CrabTrapRecipeAdapter implements IRecipeAdapter<CrabTrapSynth
                         return null;
                     }
 
-                    ResourceLocation itemId = ResourceLocation.tryParse(stringValue(entry.get("name")));
+                    Identifier itemId = Identifier.tryParse(stringValue(entry.get("name")));
                     Item item = itemId == null ? null : registeredItem(itemRegistry, itemId);
                     if (item == null || item == Items.AIR) {
                         return null;
@@ -321,7 +321,7 @@ public final class CrabTrapRecipeAdapter implements IRecipeAdapter<CrabTrapSynth
 
     @Nullable
     static AdvancedAlloyFurnaceRecipe convertOutputs(
-            Registry<Item> itemRegistry, Item bait, ResourceLocation baitId,
+            Registry<Item> itemRegistry, Item bait, Identifier baitId,
             List<ItemStack> outputs) {
         if (itemRegistry == null || bait == null || baitId == null
                 || outputs == null || outputs.isEmpty()) {
@@ -361,7 +361,7 @@ public final class CrabTrapRecipeAdapter implements IRecipeAdapter<CrabTrapSynth
                 List.of(),
                 energy,
                 processTime,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 List.of(Ingredient.of(trap)),
                 AlloyFurnaceMode.NORMAL);
@@ -420,9 +420,9 @@ public final class CrabTrapRecipeAdapter implements IRecipeAdapter<CrabTrapSynth
                 && stack.getCount() > 0);
     }
 
-    private static ResourceLocation recipeId(ResourceLocation baitId) {
+    private static Identifier recipeId(Identifier baitId) {
         String path = baitId.getNamespace() + "_" + baitId.getPath().replace('/', '_');
-        return ResourceLocation.fromNamespaceAndPath(RecipeSourceIds.CRABBERS_DELIGHT,
+        return Identifier.fromNamespaceAndPath(RecipeSourceIds.CRABBERS_DELIGHT,
                 "crab_trap_" + path + "_converted");
     }
 

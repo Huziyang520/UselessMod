@@ -7,9 +7,12 @@ import com.sorrowmist.useless.init.ModItems;
 import com.sorrowmist.useless.init.ModTags;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
-import net.minecraft.data.tags.ItemTagsProvider;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.data.tags.IntrinsicHolderTagsProvider;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.TagEntry;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
@@ -17,10 +20,11 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.concurrent.CompletableFuture;
 
-public class UItemTagsProvider extends ItemTagsProvider {
+public class UItemTagsProvider extends IntrinsicHolderTagsProvider<Item> {
 
-    public UItemTagsProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> registries, CompletableFuture<TagLookup<Block>> blockTags) {
-        super(output, registries, blockTags);
+    public UItemTagsProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
+        super(output, Registries.ITEM, registries,
+                item -> ResourceKey.create(Registries.ITEM, item.builtInRegistryHolder().key().identifier()));
     }
 
     @Override
@@ -80,36 +84,36 @@ public class UItemTagsProvider extends ItemTagsProvider {
             .add(ModItems.METAL_MOLD_GEAR.get())
             .add(ModItems.METAL_MOLD_WIRE.get())
             .add(ModItems.METAL_MOLD_BLOCK.get())
-            .addOptional(ResourceLocation.fromNamespaceAndPath("powah", "energizing_orb"))
-            .addOptional(ResourceLocation.fromNamespaceAndPath("extendedcrafting", "basic_table"))
-            .addOptional(ResourceLocation.fromNamespaceAndPath("extendedcrafting", "advanced_table"))
-            .addOptional(ResourceLocation.fromNamespaceAndPath("extendedcrafting", "elite_table"))
-            .addOptional(ResourceLocation.fromNamespaceAndPath("extendedcrafting", "ultimate_table"))
-            .addOptional(ResourceLocation.fromNamespaceAndPath("extendedcrafting", "compressor"))
-            .addOptional(ResourceLocation.fromNamespaceAndPath("extendedcrafting", "crafting_core"))
-            .addOptional(ResourceLocation.fromNamespaceAndPath("extendedcrafting", "ender_crafter"))
-            .addOptional(ResourceLocation.fromNamespaceAndPath("extendedcrafting", "flux_crafter"))
-            .addOptional(ResourceLocation.fromNamespaceAndPath("neoecoae", "integrated_working_station"))
-            .addOptional(ResourceLocation.fromNamespaceAndPath("naturesaura", "wood_stand"))
-            .addOptional(ResourceLocation.fromNamespaceAndPath("naturesaura", "nature_altar"))
-            .addOptional(ResourceLocation.fromNamespaceAndPath("naturesaura", "animal_spawner"))
-            .addOptional(ResourceLocation.fromNamespaceAndPath("naturesaura", "offering_table"))
-            .addOptional(ResourceLocation.fromNamespaceAndPath("naturesaura", "conversion_catalyst"))
-            .addOptional(ResourceLocation.fromNamespaceAndPath("naturesaura", "crushing_catalyst"))
-            .addOptional(ResourceLocation.fromNamespaceAndPath("malum", "spirit_crucible"))
-            .addOptional(ResourceLocation.fromNamespaceAndPath("malum", "spirit_altar"))
-            .addOptional(ResourceLocation.fromNamespaceAndPath("create", "spout"))
-            .addOptional(ResourceLocation.fromNamespaceAndPath("create", "mechanical_press"))
-            .addOptional(ResourceLocation.fromNamespaceAndPath("create", "mechanical_mixer"))
-            .addOptional(ResourceLocation.fromNamespaceAndPath("create", "basin"))
-            .addOptional(ResourceLocation.fromNamespaceAndPath("create", "millstone"))
-            .addOptional(ResourceLocation.fromNamespaceAndPath("create", "crushing_wheel"))
-            .addOptional(ResourceLocation.fromNamespaceAndPath("create", "encased_fan"))
-            .addOptional(ResourceLocation.fromNamespaceAndPath("create", "mechanical_crafter"))
-            .addOptional(ResourceLocation.fromNamespaceAndPath("create", "deployer"))
-            .addOptional(ResourceLocation.fromNamespaceAndPath("create", "mechanical_saw"))
-            .addOptional(ResourceLocation.fromNamespaceAndPath("create", "blaze_burner"))
-            .addOptional(ResourceLocation.fromNamespaceAndPath("useless_mod", "ritual_blueprint"));
+            .add(TagEntry.optionalElement(Identifier.fromNamespaceAndPath("powah", "energizing_orb")))
+            .add(TagEntry.optionalElement(Identifier.fromNamespaceAndPath("extendedcrafting", "basic_table")))
+            .add(TagEntry.optionalElement(Identifier.fromNamespaceAndPath("extendedcrafting", "advanced_table")))
+            .add(TagEntry.optionalElement(Identifier.fromNamespaceAndPath("extendedcrafting", "elite_table")))
+            .add(TagEntry.optionalElement(Identifier.fromNamespaceAndPath("extendedcrafting", "ultimate_table")))
+            .add(TagEntry.optionalElement(Identifier.fromNamespaceAndPath("extendedcrafting", "compressor")))
+            .add(TagEntry.optionalElement(Identifier.fromNamespaceAndPath("extendedcrafting", "crafting_core")))
+            .add(TagEntry.optionalElement(Identifier.fromNamespaceAndPath("extendedcrafting", "ender_crafter")))
+            .add(TagEntry.optionalElement(Identifier.fromNamespaceAndPath("extendedcrafting", "flux_crafter")))
+            .add(TagEntry.optionalElement(Identifier.fromNamespaceAndPath("neoecoae", "integrated_working_station")))
+            .add(TagEntry.optionalElement(Identifier.fromNamespaceAndPath("naturesaura", "wood_stand")))
+            .add(TagEntry.optionalElement(Identifier.fromNamespaceAndPath("naturesaura", "nature_altar")))
+            .add(TagEntry.optionalElement(Identifier.fromNamespaceAndPath("naturesaura", "animal_spawner")))
+            .add(TagEntry.optionalElement(Identifier.fromNamespaceAndPath("naturesaura", "offering_table")))
+            .add(TagEntry.optionalElement(Identifier.fromNamespaceAndPath("naturesaura", "conversion_catalyst")))
+            .add(TagEntry.optionalElement(Identifier.fromNamespaceAndPath("naturesaura", "crushing_catalyst")))
+            .add(TagEntry.optionalElement(Identifier.fromNamespaceAndPath("malum", "spirit_crucible")))
+            .add(TagEntry.optionalElement(Identifier.fromNamespaceAndPath("malum", "spirit_altar")))
+            .add(TagEntry.optionalElement(Identifier.fromNamespaceAndPath("create", "spout")))
+            .add(TagEntry.optionalElement(Identifier.fromNamespaceAndPath("create", "mechanical_press")))
+            .add(TagEntry.optionalElement(Identifier.fromNamespaceAndPath("create", "mechanical_mixer")))
+            .add(TagEntry.optionalElement(Identifier.fromNamespaceAndPath("create", "basin")))
+            .add(TagEntry.optionalElement(Identifier.fromNamespaceAndPath("create", "millstone")))
+            .add(TagEntry.optionalElement(Identifier.fromNamespaceAndPath("create", "crushing_wheel")))
+            .add(TagEntry.optionalElement(Identifier.fromNamespaceAndPath("create", "encased_fan")))
+            .add(TagEntry.optionalElement(Identifier.fromNamespaceAndPath("create", "mechanical_crafter")))
+            .add(TagEntry.optionalElement(Identifier.fromNamespaceAndPath("create", "deployer")))
+            .add(TagEntry.optionalElement(Identifier.fromNamespaceAndPath("create", "mechanical_saw")))
+            .add(TagEntry.optionalElement(Identifier.fromNamespaceAndPath("create", "blaze_burner")))
+            .add(TagEntry.optionalElement(Identifier.fromNamespaceAndPath("useless_mod", "ritual_blueprint")));
     }
 
     private void addCTags() {
@@ -375,10 +379,10 @@ public class UItemTagsProvider extends ItemTagsProvider {
     }
 
     private TagKey<Item> createTagKey(String path) {
-        return ItemTags.create(ResourceLocation.fromNamespaceAndPath(UselessMod.MODID, path));
+        return ItemTags.create(Identifier.fromNamespaceAndPath(UselessMod.MODID, path));
     }
 
     private TagKey<Item> createExternalTagKey(String namespace, String path) {
-        return ItemTags.create(ResourceLocation.fromNamespaceAndPath(namespace, path));
+        return ItemTags.create(Identifier.fromNamespaceAndPath(namespace, path));
     }
 }

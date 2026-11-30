@@ -1,5 +1,7 @@
 package com.sorrowmist.useless.event;
 
+import com.sorrowmist.useless.compat.constructionwand.ConstructionWandLogic;
+
 import com.sorrowmist.useless.UselessMod;
 import com.sorrowmist.useless.client.StaffLinkClientHooks;
 import com.sorrowmist.useless.content.items.BeefCraftingHandler;
@@ -10,8 +12,6 @@ import com.sorrowmist.useless.content.stafflink.StaffLinkEngine;
 import com.sorrowmist.useless.content.stafflink.StaffLinkTargets;
 import com.sorrowmist.useless.compat.ae.AeDeviceLinker;
 import com.sorrowmist.useless.compat.ae.AeLinkChannelBypass;
-import com.sorrowmist.useless.compat.constructionwand.ConstructionWandLogic;
-import com.sorrowmist.useless.compat.create.CreateStressCompatLoader;
 import com.sorrowmist.useless.content.recipe.AlloyFurnaceRecipeManager;
 import com.sorrowmist.useless.content.recipe.AlloyFurnaceRecipeCatalog;
 import com.sorrowmist.useless.content.recipe.AdapterGuards;
@@ -62,7 +62,7 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
@@ -72,7 +72,7 @@ import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
@@ -83,12 +83,19 @@ import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import net.minecraft.server.packs.resources.PreparableReloadListener;
+import net.minecraft.util.Unit;
+
 import java.util.Collections;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
+import java.net.URI;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 @EventBusSubscriber(modid = UselessMod.MODID)
 public class EventHandler {
@@ -214,13 +221,17 @@ public class EventHandler {
      * 前者必须被忽略以免重复处理，后者则要求本模组放弃破坏以避免与对方争夺同一批方块。</p>
      */
     @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
-    public static void onBlockBreak(BlockEvent.BreakEvent event) {
+    public static void onBlockBreak(PlayerInteractEvent.LeftClickBlock event) {
         // 事件已被取消说明该次破坏不由本模组结算：自行发出的取消会在这里被拦下以避免递归，
         // 其它模组发出的取消同样在此让路，否则同一方块会被两套连锁逻辑各破坏一次。
         if (event.isCanceled()) {
             return;
         }
-        Player player = event.getPlayer();
+        // 26.1.2 没有方块破坏事件，改用左键 START 阶段：一次点击只触发一次，按住不放不重复
+        if (event.getAction() != PlayerInteractEvent.LeftClickBlock.Action.START) {
+            return;
+        }
+        Player player = event.getEntity();
         ItemStack mainHandItem = player.getMainHandItem();
         if (mainHandItem.getItem() instanceof EndlessBeafItem) {
             MiningDispatcher.dispatchBreak(event, mainHandItem, player);
@@ -742,9 +753,9 @@ public class EventHandler {
 
         // 兼容说明只能约束已知版本，玩家装到未覆盖的版本时仍需人工反馈，因此附上预填好现场信息的 issue 入口。
         Style linkStyle = Style.EMPTY
-                .withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL,
-                        buildIncompatibilityIssueUrl(AdapterGuards.disabledMods())))
-                .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
+                .withClickEvent(new ClickEvent.OpenUrl(
+                        URI.create(buildIncompatibilityIssueUrl(AdapterGuards.disabledMods()))))
+                .withHoverEvent(new HoverEvent.ShowText(
                         Component.translatable("message.useless_mod.recipe.incompatible.issue.hover")))
                 .applyFormat(ChatFormatting.UNDERLINE)
                 .applyFormat(ChatFormatting.GREEN);
@@ -754,7 +765,7 @@ public class EventHandler {
                 Component.translatableWithFallback("useless_mod.name", currentModDisplayName()),
                 String.join(", ", modNames),
                 Component.translatable("message.useless_mod.recipe.incompatible.issue").setStyle(linkStyle));
-        player.displayClientMessage(message, false);
+        player.sendSystemMessage(message, false);
     }
 
     /** 本模组的展示名，用于提示中明确指代；元数据缺失时退回 modid。 */
@@ -827,7 +838,7 @@ public class EventHandler {
     }
 
     private static void syncAdvancedStealthPlayersTo(ServerPlayer viewer) {
-        for (ServerPlayer target : viewer.serverLevel().players()) {
+        for (ServerPlayer target : viewer.level().players()) {
             if (target != viewer && shouldApplyBeefAdvancedStealth(target)) {
                 sendAdvancedStealthState(viewer, target);
             }
@@ -877,13 +888,13 @@ public class EventHandler {
         if (be == null) return;
 
         if (be instanceof MultiblockAlloyFurnaceCoreBlockEntity) {
-            if (!world.isClientSide && player instanceof ServerPlayer serverPlayer) {
+            if (!world.isClientSide() && player instanceof ServerPlayer serverPlayer) {
                 OmniversalFurnaceAutoBuilder.Result result =
                         OmniversalFurnaceAutoBuilder.build(serverPlayer, stack, pos);
-                player.displayClientMessage(result.message(), true);
+                ((ServerPlayer) player).sendSystemMessage(result.message(), true);
             }
             event.setCanceled(true);
-            event.setCancellationResult(InteractionResult.sidedSuccess(world.isClientSide));
+            event.setCancellationResult((world.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER));
             return;
         }
 
@@ -902,15 +913,15 @@ public class EventHandler {
         // AE 连接模式 → 设绑定目标；无线物流模式 → 落到 onStaffLinkBind 绑进物流网络。
         if (!stack.getOrDefault(UComponents.AeNetworkConnectComponent.get(), false)) return;
 
-        if (!world.isClientSide) {
+        if (!world.isClientSide()) {
             GlobalPos globalPos = GlobalPos.of(world.dimension(), pos);
             stack.set(UComponents.WIRELESS_LINK_TARGET.get(), globalPos);
-            player.displayClientMessage(Component.translatable("gui.useless_mod.wireless_access_point_bound", pos.toShortString()), true);
+            ((ServerPlayer) player).sendSystemMessage(Component.translatable("gui.useless_mod.wireless_access_point_bound", pos.toShortString()), true);
         }
         // 取消事件，阻止方块本身的逻辑（如 AE2 的拆卸或旋转）
         event.setCanceled(true);
         // 设置结果，告知系统处理已成功，停止后续传播
-        event.setCancellationResult(InteractionResult.sidedSuccess(world.isClientSide));
+        event.setCancellationResult((world.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER));
     }
 
     /**
@@ -937,7 +948,7 @@ public class EventHandler {
             AeDeviceLinker.toggle(serverLevel, serverPlayer, stack, pos);
         }
         event.setCanceled(true);
-        event.setCancellationResult(InteractionResult.sidedSuccess(level.isClientSide()));
+        event.setCancellationResult(level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER);
     }
 
     /**
@@ -961,12 +972,6 @@ public class EventHandler {
     public static void onStaffLinkTick(ServerTickEvent.Post event) {
         MinecraftServer server = event.getServer();
         StaffLinkEngine.tick(server);
-        // 应力的驱动认领必须每 tick 续期/清理：桥一旦停手，只有这里能把方块身上的虚拟转速摘掉。
-        CreateStressCompatLoader.sweep(server);
-        // 界面上的可用应力 / 需求是给人看的数字，20 tick 一次足够。
-        if (server.getTickCount() % 20 == 0) {
-            CreateStressCompatLoader.syncStatus(server);
-        }
     }
 
     /**
@@ -997,7 +1002,7 @@ public class EventHandler {
             // 客户端这一侧没有可靠的能力信息（方块实体未必已同步），所以只发坐标 + 修饰键，
             // 「这个位置能不能绑」交给服务端用真世界判断。
             boolean batch = StaffLinkClientHooks.isBatchModifierDown();
-            PacketDistributor.sendToServer(new StaffLinkBindPacket(pos, batch));
+            ClientPacketDistributor.sendToServer(new StaffLinkBindPacket(pos, batch));
             event.setCanceled(true);
             event.setCancellationResult(InteractionResult.SUCCESS);
             return;
@@ -1033,8 +1038,6 @@ public class EventHandler {
         AeLinkChannelBypass.clear();
         // 无线物流的调度表按 tick 计数，同样不能跨局沿用。
         StaffLinkEngine.clearRuntimeState();
-        // 应力的驱动认领里记着「哪个方块被驱动成了什么转速」，跨局必须清空。
-        CreateStressCompatLoader.clearRuntimeState();
         // 连锁等价组的解析缓存按玩家 UUID 索引，别留到下一局。
         ChainGroupManager.clearAll();
         // 生物保护名单的解析缓存与客户端镜像同理。
@@ -1049,10 +1052,14 @@ public class EventHandler {
      * 数据重载时重建配方索引
      */
     @SubscribeEvent
-    public static void onAddReloadListener(AddReloadListenerEvent event) {
+    public static void onAddReloadListener(AddServerReloadListenersEvent event) {
         // 在配方数据重载后重建索引
-        event.addListener((stage, resourceManager, preparationsProfiler, reloadProfiler, backgroundExecutor, gameExecutor) -> {
-            return stage.wait(Collections.emptyList()).thenRunAsync(() -> {
+        event.addListener(UselessMod.id("recipe_index_rebuild"),
+                new PreparableReloadListener() {
+            @Override
+            public CompletableFuture<Void> reload(SharedState sharedState, Executor preparationExecutor,
+                                                  PreparationBarrier barrier, Executor gameExecutor) {
+            return barrier.wait(Unit.INSTANCE).thenRunAsync(() -> {
                 // 配方数据已变更：清空查找缓存并标记索引需要重建
                 // 索引会在下一次 findRecipe 时延迟重建（此处无法直接获取 Level）
                 AlloyFurnaceRecipeManager.getInstance().clearCache();
@@ -1066,6 +1073,7 @@ public class EventHandler {
                     AlloyFurnaceRecipeManager.getInstance().invalidateIndex();
                 }
             }, gameExecutor);
+            }
         });
     }
 }

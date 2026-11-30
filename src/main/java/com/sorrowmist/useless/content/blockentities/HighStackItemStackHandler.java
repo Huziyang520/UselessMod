@@ -1,19 +1,14 @@
 package com.sorrowmist.useless.content.blockentities;
 
-import com.mojang.serialization.DataResult;
 import com.sorrowmist.useless.init.ModTags;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtOps;
-import net.minecraft.nbt.StringTag;
-import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import org.jetbrains.annotations.NotNull;
 
@@ -147,46 +142,33 @@ public class HighStackItemStackHandler extends ItemStackHandler {
      * 自定义序列化方法，支持超过99的堆叠数量
      */
     @Override
-    public @NotNull CompoundTag serializeNBT(HolderLookup.@NotNull Provider provider) {
-        CompoundTag nbt = new CompoundTag();
-        ListTag itemsTag = new ListTag();
+    public void serialize(ValueOutput out) {
+        ValueOutput.ValueOutputList itemsTag = out.childrenList(TAG_ITEMS);
 
         for (int i = 0; i < this.stacks.size(); i++) {
             ItemStack stack = this.stacks.get(i);
             if (!stack.isEmpty()) {
-                CompoundTag itemTag = new CompoundTag();
+                ValueOutput itemTag = itemsTag.addChild();
                 itemTag.putByte(TAG_SLOT, (byte) i);
-                itemTag.put(TAG_STACK, stack.copyWithCount(1).save(provider));
+                itemTag.store(TAG_STACK, ItemStack.CODEC, stack.copyWithCount(1));
                 itemTag.putInt(TAG_COUNT, stack.getCount());
-
-                itemsTag.add(itemTag);
             }
         }
-
-        nbt.put(TAG_ITEMS, itemsTag);
-        return nbt;
     }
 
     /**
      * 自定义反序列化方法，支持超过99的堆叠数量
      */
     @Override
-    public void deserializeNBT(HolderLookup.@NotNull Provider provider, CompoundTag nbt) {
-        if (!nbt.contains(TAG_ITEMS)) {
-            return;
-        }
-
-        ListTag itemsTag = nbt.getList(TAG_ITEMS, Tag.TAG_COMPOUND);
-
+    public void deserialize(ValueInput in) {
         // 清空当前槽位
         Collections.fill(this.stacks, ItemStack.EMPTY);
 
-        for (int i = 0; i < itemsTag.size(); i++) {
-            CompoundTag itemTag = itemsTag.getCompound(i);
-            int slot = itemTag.getByte(TAG_SLOT) & 255;
+        for (ValueInput itemTag : in.childrenListOrEmpty(TAG_ITEMS)) {
+            int slot = itemTag.getByteOr(TAG_SLOT, (byte) 0) & 255;
 
             if (slot >= 0 && slot < this.stacks.size()) {
-                ItemStack stack = this.deserializeStack(provider, itemTag);
+                ItemStack stack = this.deserializeStack(itemTag);
                 if (!stack.isEmpty()) {
                     this.stacks.set(slot, stack);
                 }
@@ -196,25 +178,22 @@ public class HighStackItemStackHandler extends ItemStackHandler {
         this.onLoad();
     }
 
-    private ItemStack deserializeStack(HolderLookup.Provider provider, CompoundTag itemTag) {
-        ItemStack stack = ItemStack.EMPTY;
-        if (itemTag.contains(TAG_STACK)) {
-            stack = ItemStack.parseOptional(provider, itemTag.getCompound(TAG_STACK));
-        } else if (itemTag.contains("id")) {
-            String itemId = itemTag.getString("id");
-            Item item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(itemId));
-            if (item != Items.AIR) {
-                stack = new ItemStack(item);
-                if (itemTag.contains("components")) {
-                    DataResult<DataComponentPatch> result = DataComponentPatch.CODEC.parse(
-                            NbtOps.INSTANCE, itemTag.get("components"));
-                    result.ifSuccess(stack::applyComponents);
+    private ItemStack deserializeStack(ValueInput itemTag) {
+        ItemStack stack = itemTag.read(TAG_STACK, ItemStack.CODEC).orElse(ItemStack.EMPTY);
+        if (stack.isEmpty()) {
+            // 旧存档是扁平写法（id / components 直接挂在条目上）
+            String itemId = itemTag.getStringOr("id", "");
+            if (!itemId.isEmpty()) {
+                Item item = BuiltInRegistries.ITEM.getValue(Identifier.parse(itemId));
+                if (item != Items.AIR) {
+                    stack = new ItemStack(item);
+                    itemTag.read("components", DataComponentPatch.CODEC).ifPresent(stack::applyComponents);
                 }
             }
         }
 
         if (!stack.isEmpty()) {
-            stack.setCount(itemTag.contains(TAG_COUNT) ? itemTag.getInt(TAG_COUNT) : 1);
+            stack.setCount(itemTag.getIntOr(TAG_COUNT, 1));
         }
         return stack;
     }

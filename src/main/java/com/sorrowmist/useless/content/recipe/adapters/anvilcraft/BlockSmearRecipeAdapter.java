@@ -11,7 +11,7 @@ import dev.anvilcraft.lib.v2.util.predicate.BlockStatePredicate;
 import dev.anvilcraft.lib.v2.util.predicate.ChanceBlockState;
 import dev.dubhe.anvilcraft.recipe.anvil.wrap.BlockSmearRecipe;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -29,7 +29,7 @@ import java.util.List;
 /** 转换铁砧工艺的方块涂抹配方。 */
 public final class BlockSmearRecipeAdapter implements IRecipeAdapter<BlockSmearRecipe> {
     private static final TagKey<Item> GRINDSTONES = TagKey.create(Registries.ITEM,
-            ResourceLocation.fromNamespaceAndPath("useless_mod", "anvilcraft_grindstones"));
+            Identifier.fromNamespaceAndPath("useless_mod", "anvilcraft_grindstones"));
 
     @Override
     public String sourceId() {
@@ -76,7 +76,7 @@ public final class BlockSmearRecipeAdapter implements IRecipeAdapter<BlockSmearR
         weighted.add(new ExpectedOutputScaler.WeightedItemOutput(
                 new ItemStack(result.state().getBlock()), 1, 1, chance.value()));
         if (chance.value() < 1.0f) {
-            ItemStack[] alternatives = input.getItems();
+            ItemStack[] alternatives = AdapterUtils.itemStacks(input);
             if (alternatives.length != 1) return List.of();
             // 涂抹失败时保留原方块，故须将未转换部分计入批次产物。
             weighted.add(new ExpectedOutputScaler.WeightedItemOutput(alternatives[0], 1, 1, 1.0 - chance.value()));
@@ -91,7 +91,7 @@ public final class BlockSmearRecipeAdapter implements IRecipeAdapter<BlockSmearR
                     AdapterUtils.convertedId(holder.id()), List.of(new CountedIngredient(input, operations)),
                     List.of(), List.of(), scaled.get().outputs(), List.of(), List.of(),
                     energy, processTime,
-                    Ingredient.EMPTY, 0, molds, AlloyFurnaceMode.NORMAL));
+                    Ingredient.of(), 0, molds, AlloyFurnaceMode.NORMAL));
         } catch (ArithmeticException exception) {
             return List.of();
         }

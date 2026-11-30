@@ -16,8 +16,9 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.sorrowmist.useless.content.machines.advanced_alloy_furnace.ae.DynamicPatternExecution;
 import com.sorrowmist.useless.content.machines.advanced_alloy_furnace.ae.DynamicPatternCpuStateManager;
 import com.sorrowmist.useless.content.machines.advanced_alloy_furnace.ae.DynamicPatternInsertContext;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -128,28 +129,32 @@ public abstract class CraftingCpuLogicMixin {
     }
 
     @Inject(method = "writeToNBT", at = @At("RETURN"))
-    private void uselessMod$writeDynamicState(
-            CompoundTag data, HolderLookup.Provider registries, CallbackInfo callback) {
-        CompoundTag state = DynamicPatternCpuStateManager.INSTANCE.writeToTag(this, registries);
+    private void uselessMod$writeDynamicState(ValueOutput output, CallbackInfo callback) {
+        CompoundTag state = DynamicPatternCpuStateManager.INSTANCE.writeToTag(
+                this, cluster.getLevel().registryAccess());
         if (state == null) {
-            data.remove(DynamicPatternCpuStateManager.NBT_KEY);
+            output.discard(DynamicPatternCpuStateManager.NBT_KEY);
         } else {
-            data.put(DynamicPatternCpuStateManager.NBT_KEY, state);
+            output.store(DynamicPatternCpuStateManager.NBT_KEY, CompoundTag.CODEC, state);
         }
     }
 
     @Inject(method = "readFromNBT", at = @At("RETURN"))
-    private void uselessMod$readDynamicState(
-            CompoundTag data, HolderLookup.Provider registries, CallbackInfo callback) {
+    private void uselessMod$readDynamicState(ValueInput input, CallbackInfo callback) {
         DynamicPatternCpuStateManager.INSTANCE.clear(this);
         ExecutingCraftingJob job = ((CraftingCpuLogicAccessor) (Object) this).uselessMod$getJob();
-        if (job == null || !data.contains(DynamicPatternCpuStateManager.NBT_KEY, CompoundTag.TAG_COMPOUND)) {
+        if (job == null) {
+            return;
+        }
+        CompoundTag state = input.read(
+                DynamicPatternCpuStateManager.NBT_KEY, CompoundTag.CODEC).orElse(null);
+        if (state == null) {
             return;
         }
         CraftingLink link = ((ExecutingCraftingJobAccessor) job).uselessMod$getLink();
         if (link != null) {
             DynamicPatternCpuStateManager.INSTANCE.readFromTag(
-                    this, link.getCraftingID(), data.getCompound(DynamicPatternCpuStateManager.NBT_KEY), registries);
+                    this, link.getCraftingID(), state, input.lookup());
         }
     }
 

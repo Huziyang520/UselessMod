@@ -3,38 +3,15 @@ package com.sorrowmist.useless.content.recipe.adapters;
 import com.sorrowmist.useless.content.recipe.AdapterGuards;
 import com.sorrowmist.useless.content.recipe.AlloyFurnaceRecipeManager;import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.RecipeSourceIds;
-import com.sorrowmist.useless.content.recipe.adapters.actuallyadditions.EmpowererRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.actuallyadditions.LaserRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.ae.advancedae.ReactionChamberRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.adapters.ae.ae2.ChargerRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.adapters.ae.ae2.InscriberRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.adapters.ae.ae2.WorldInteractionRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.ae.ae2cs.CircuitEtcherRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.ae.ae2cs.CrystalAggregatorRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.ae.ae2cs.CrystalGrowthRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.ae.ae2cs.CrystalPulverizerRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.ae.ae2lt.AELightningTechCompatLoader;
-import com.sorrowmist.useless.content.recipe.adapters.ae.dataenergistics.DataReassemblerRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.ae.extendedae.CircuitCutterRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.ae.extendedae.CrystalAssemblerRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.ae.extendedae.CrystalFixerRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.arsnouveau.EnchantingApparatusRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.arsnouveau.ImbuementRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.adapters.avaritia.ReAvaritiaCollectorRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.adapters.avaritia.ReAvaritiaCompressorRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.adapters.avaritia.ReAvaritiaExtremeSmithingRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.adapters.avaritia.ReAvaritiaSculkCraftingRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.adapters.avaritia.ReAvaritiaTableRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.draconicevolution.DraconicFusionRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.adapters.eco.IntegratedWorkingStationRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.enderio.AlloySmeltingRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.enderio.EnchanterRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.enderio.FireCraftingRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.enderio.SagMillingRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.enderio.SlicingRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.enderio.SoulBindingRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.enderio.SoulVialRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.enderio.VatFermentingRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.adapters.exdeorum.BarrelCompostRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.adapters.exdeorum.BarrelFluidMixingRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.adapters.exdeorum.BarrelMixingRecipeAdapter;
@@ -42,59 +19,11 @@ import com.sorrowmist.useless.content.recipe.adapters.exdeorum.CrucibleRecipeAda
 import com.sorrowmist.useless.content.recipe.adapters.exdeorum.FluidTransformationRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.adapters.exdeorum.HammerRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.adapters.exdeorum.SieveRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.extendedcrafting.ExtendedCraftingCombinationRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.extendedcrafting.ExtendedCraftingCompressorRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.extendedcrafting.ExtendedCraftingEnderCrafterRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.extendedcrafting.ExtendedCraftingFluxCrafterRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.extendedcrafting.ExtendedCraftingTableRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.industrialforegoing.BioReactorRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.industrialforegoing.DissolutionChamberRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.industrialforegoing.FermentationStationRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.industrialforegoing.FluidExtractorRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.industrialforegoing.FluidShapedRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.industrialforegoing.FluidShapelessRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.industrialforegoing.FluidSievingMachineRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.industrialforegoing.InfuserRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.industrialforegoing.LaserDrillFluidRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.industrialforegoing.LaserDrillOreRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.industrialforegoing.LatexProcessingUnitRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.industrialforegoing.PrecisionShapedRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.industrialforegoing.PrecisionShapelessRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.industrialforegoing.SlaughterFactoryRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.industrialforegoing.WashingFactoryRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.justdirethings.FluidDropRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.justdirethings.GooSpreadRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.justdirethings.GooSpreadRecipeTagAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.malum.SpiritFocusingRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.malum.SpiritInfusionRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.malum.VoidFavorRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.adapters.minecraft.BrewingRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.adapters.minecraft.CraftingRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.adapters.minecraft.FishingLootRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.adapters.minecraft.SmeltingRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.minecraft.VillagerTradeRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.mysticalagriculture.AwakeningRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.mysticalagriculture.InfusionRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.mysticalagriculture.OmniaUniversalSeedRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.mysticalagriculture.SeedEssenceRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.mysticalagriculture.SoulJarRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.naturesaura.AnimalSpawnerRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.naturesaura.NatureAltarRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.naturesaura.OfferingRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.naturesaura.TreeRitualRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.adapters.occultism.OccultismRitualRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.astralsorcery.AltarRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.astralsorcery.LightwellRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.botanypots.BotanyPotsRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.powah.EnergizingRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.productivebees.BeeProduceRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.productivebees.BeeBreedingRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.productivebees.BeeConversionRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.productivebees.BeeFishingRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.productivebees.CentrifugeRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.summoningrituals.SummoningRitualsAltarRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.fluxnetworks.FluxNetworksRecipeAdapter;
-import com.sorrowmist.useless.content.recipe.adapters.hostilenetworks.HostileNetworksRecipeAdapter;
 import com.sorrowmist.useless.core.config.ConfigManager;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.RecipeType;
@@ -305,7 +234,6 @@ public final class RecipeAdapterCompatRegistry {
             register(new BrewingRecipeAdapter());
         }
         if (ConfigManager.isVillagerTradeRecipeConversionEnabled()) {
-            register(new VillagerTradeRecipeAdapter());
         }
         if (ConfigManager.isFishingRecipeConversionEnabled()) {
             register(new FishingLootRecipeAdapter());
@@ -382,13 +310,9 @@ public final class RecipeAdapterCompatRegistry {
     }
 
     private static void registerExtendedAE() {
-        register(new CircuitCutterRecipeAdapter());
-        register(new CrystalAssemblerRecipeAdapter());
-        register(new CrystalFixerRecipeAdapter());
     }
 
     private static void registerAdvancedAE() {
-        register(new ReactionChamberRecipeAdapter());
     }
 
     private static void registerMekanism() {
@@ -418,82 +342,40 @@ public final class RecipeAdapterCompatRegistry {
     }
 
     private static void registerAECrystalScience() {
-        register(new CircuitEtcherRecipeAdapter());
-        register(new CrystalAggregatorRecipeAdapter());
-        register(new CrystalPulverizerRecipeAdapter());
-        register(new CrystalGrowthRecipeAdapter());
     }
 
     private static void registerIndustrialForegoing() {
-        register(new BioReactorRecipeAdapter());
-        register(new DissolutionChamberRecipeAdapter());
-        register(new FermentationStationRecipeAdapter());
-        register(new FluidSievingMachineRecipeAdapter());
-        register(new WashingFactoryRecipeAdapter());
-        register(new LatexProcessingUnitRecipeAdapter());
-        register(new FluidExtractorRecipeAdapter());
-        register(new SlaughterFactoryRecipeAdapter());
-        register(new LaserDrillOreRecipeAdapter());
-        register(new LaserDrillFluidRecipeAdapter());
         if (isLoaded("ifeu")) {
-            register(new InfuserRecipeAdapter());
-            register(new PrecisionShapedRecipeAdapter());
-            register(new PrecisionShapelessRecipeAdapter());
-            register(new FluidShapedRecipeAdapter());
-            register(new FluidShapelessRecipeAdapter());
         }
     }
 
     private static void registerActuallyAdditions() {
-        register(new LaserRecipeAdapter());
-        register(new EmpowererRecipeAdapter());
     }
 
     private static void registerArsNouveau() {
-        register(new EnchantingApparatusRecipeAdapter());
-        register(new ImbuementRecipeAdapter());
     }
 
     private static void registerMysticalAgriculture() {
-        register(new InfusionRecipeAdapter());
-        register(new AwakeningRecipeAdapter());
-        register(new SeedEssenceRecipeAdapter());
-        register(new SoulJarRecipeAdapter());
         if (isLoaded("omnia")) {
-            register(new OmniaUniversalSeedRecipeAdapter());
         }
     }
 
     private static void registerAELightningTech() {
-        AELightningTechCompatLoader.createAdapters().forEach(RecipeAdapterCompatRegistry::register);
     }
 
     private static void registerDataEnergistics() {
-        register(new DataReassemblerRecipeAdapter());
     }
 
     private static void registerProductiveBees() {
-        register(new BeeProduceRecipeAdapter());
-        register(new CentrifugeRecipeAdapter());
-        register(new BeeBreedingRecipeAdapter());
-        register(new BeeConversionRecipeAdapter());
-        register(new BeeFishingRecipeAdapter());
     }
 
     private static void registerDraconicEvolution() {
-        register(new DraconicFusionRecipeAdapter());
     }
 
     private static void registerPowah() {
-        register(new EnergizingRecipeAdapter());
     }
 
     private static void registerExtendedCrafting() {
-        register(new ExtendedCraftingTableRecipeAdapter());
-        register(new ExtendedCraftingCompressorRecipeAdapter());
-        register(new ExtendedCraftingCombinationRecipeAdapter());
-        register(new ExtendedCraftingEnderCrafterRecipeAdapter());
-        register(new ExtendedCraftingFluxCrafterRecipeAdapter());
     }
 
     private static void registerAvaritia() {
@@ -518,10 +400,6 @@ public final class RecipeAdapterCompatRegistry {
     }
 
     private static void registerNaturesAura() {
-        register(new TreeRitualRecipeAdapter());
-        register(new NatureAltarRecipeAdapter());
-        register(new AnimalSpawnerRecipeAdapter());
-        register(new OfferingRecipeAdapter());
     }
 
     private static void registerForbiddenArcanus() {
@@ -533,24 +411,12 @@ public final class RecipeAdapterCompatRegistry {
     }
 
     private static void registerSummoningRituals() {
-        register(new SummoningRitualsAltarRecipeAdapter());
     }
 
     private static void registerMalum() {
-        register(new SpiritFocusingRecipeAdapter());
-        register(new SpiritInfusionRecipeAdapter());
-        register(new VoidFavorRecipeAdapter());
     }
 
     private static void registerEnderIO() {
-        register(new EnchanterRecipeAdapter());
-        register(new FireCraftingRecipeAdapter());
-        register(new AlloySmeltingRecipeAdapter());
-        register(new SlicingRecipeAdapter());
-        register(new SagMillingRecipeAdapter());
-        register(new SoulVialRecipeAdapter());
-        register(new SoulBindingRecipeAdapter());
-        register(new VatFermentingRecipeAdapter());
     }
 
     private static void registerCreate() {
@@ -590,9 +456,6 @@ public final class RecipeAdapterCompatRegistry {
     }
 
     private static void registerJustDireThings() {
-        register(new GooSpreadRecipeAdapter());
-        register(new GooSpreadRecipeTagAdapter());
-        register(new FluidDropRecipeAdapter());
         // 附属开关需在此二次判定：外层 CompatEntry 只看本体（justdirethings）的开关，
         // 本体开启时附属仍可能被玩家单独关闭，所以这里必须再查一次 JDTE 自己的开关。
         if (isLoaded(JDTE) && ConfigManager.isRecipeConversionEnabled(JDTE)) {
@@ -607,7 +470,6 @@ public final class RecipeAdapterCompatRegistry {
     }
 
     private static void registerHostileNetworks() {
-        register(new HostileNetworksRecipeAdapter());
     }
 
     private static void registerApothicFlux() {
@@ -616,7 +478,6 @@ public final class RecipeAdapterCompatRegistry {
     }
 
     private static void registerFluxNetworks() {
-        register(new FluxNetworksRecipeAdapter());
     }
 
     private static void registerApotheosis() {
@@ -631,13 +492,9 @@ public final class RecipeAdapterCompatRegistry {
 
     private static void registerAstralSorcery() {
         // 植物魔法（Mystical Agriculture）存在同名适配器，此处必须使用全限定名以避免简名冲突。
-        register(new com.sorrowmist.useless.content.recipe.adapters.astralsorcery.InfusionRecipeAdapter());
-        register(new LightwellRecipeAdapter());
-        register(new AltarRecipeAdapter());
     }
 
     private static void registerBotanyPots() {
-        register(new BotanyPotsRecipeAdapter());
     }
 
     /**

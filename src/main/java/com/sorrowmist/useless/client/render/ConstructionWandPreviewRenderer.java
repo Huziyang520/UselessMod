@@ -1,17 +1,19 @@
 package com.sorrowmist.useless.client.render;
 
+import com.sorrowmist.useless.compat.constructionwand.ConstructionWandLogic;
+
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.sorrowmist.useless.UselessMod;
 import com.sorrowmist.useless.api.enums.tool.ConstructionWandCoreMode;
-import com.sorrowmist.useless.compat.constructionwand.ConstructionWandLogic;
 import com.sorrowmist.useless.core.component.UComponents;
 import com.sorrowmist.useless.network.ConstructionWandPreviewRequestPacket;
-import net.minecraft.client.Camera;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.ShapeRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
@@ -24,12 +26,13 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RenderHighlightEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.joml.Quaternionf;
 
 import java.util.List;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 
 @EventBusSubscriber(modid = UselessMod.MODID, value = Dist.CLIENT)
 public final class ConstructionWandPreviewRenderer {
@@ -54,7 +57,7 @@ public final class ConstructionWandPreviewRenderer {
     }
 
     @SubscribeEvent
-    public static void render(RenderHighlightEvent.Block event) {
+    public static void renderBlockPreview(RenderLevelStageEvent.AfterTranslucentBlocks event) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.level == null || minecraft.player == null) return;
 
@@ -64,7 +67,10 @@ public final class ConstructionWandPreviewRenderer {
             return;
         }
 
-        BlockHitResult hit = event.getTarget();
+        if (!(minecraft.hitResult instanceof BlockHitResult hit)) {
+            clear();
+            return;
+        }
         ConstructionWandCoreMode core = activeCore(minecraft, hand);
         ItemStack tool = minecraft.player.getItemInHand(hand);
         ItemStack offhand = minecraft.player.getOffhandItem();
@@ -81,17 +87,17 @@ public final class ConstructionWandPreviewRenderer {
             int requestId = beginRequest(hit.getBlockPos(), hit.getDirection(), null,
                                          hand, core, false, tick, tool, offhand);
             preview = List.of();
-            PacketDistributor.sendToServer(
+            ClientPacketDistributor.sendToServer(
                     ConstructionWandPreviewRequestPacket.block(requestId, hit, hand));
         }
 
-        if (!renderPreview(event.getPoseStack(), event.getMultiBufferSource(), event.getCamera())) return;
-        event.setCanceled(true);
+        MultiBufferSource.BufferSource blockBuffer = minecraft.renderBuffers().bufferSource();
+        if (!renderPreview(event.getPoseStack(), blockBuffer, event.getLevelRenderState().cameraRenderState)) return;
+        blockBuffer.endBatch(RenderTypes.LINES);
     }
 
     @SubscribeEvent
-    public static void renderAirPreview(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL) return;
+    public static void renderAirPreview(RenderLevelStageEvent.AfterLevel event) {
 
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.level == null || minecraft.player == null) {
@@ -134,28 +140,28 @@ public final class ConstructionWandPreviewRenderer {
             int requestId = beginRequest(start, Direction.UP, step, hand, core, true,
                                          tick, tool, offhand);
             preview = List.of();
-            PacketDistributor.sendToServer(ConstructionWandPreviewRequestPacket.air(requestId, hand));
+            ClientPacketDistributor.sendToServer(ConstructionWandPreviewRequestPacket.air(requestId, hand));
         }
 
         MultiBufferSource.BufferSource buffer = minecraft.renderBuffers().bufferSource();
         PoseStack pose = event.getPoseStack();
         pose.pushPose();
-        pose.mulPose(new Quaternionf(event.getCamera().rotation()).invert());
-        if (renderPreview(pose, buffer, event.getCamera())) {
-            buffer.endBatch(RenderType.lines());
+        pose.mulPose(new Quaternionf(event.getLevelRenderState().cameraRenderState.orientation).invert());
+        if (renderPreview(pose, buffer, event.getLevelRenderState().cameraRenderState)) {
+            buffer.endBatch(RenderTypes.LINES);
         }
         pose.popPose();
     }
 
-    private static boolean renderPreview(PoseStack pose, MultiBufferSource buffers, Camera camera) {
+    private static boolean renderPreview(PoseStack pose, MultiBufferSource buffers, CameraRenderState camera) {
         if (preview.isEmpty()) return false;
 
-        VertexConsumer lines = buffers.getBuffer(RenderType.lines());
-        Vec3 cameraPos = camera.getPosition();
+        VertexConsumer lines = buffers.getBuffer(RenderTypes.LINES);
+        Vec3 cameraPos = camera.pos;
         pose.pushPose();
         for (BlockPos pos : preview) {
             AABB box = new AABB(pos).move(-cameraPos.x, -cameraPos.y, -cameraPos.z);
-            LevelRenderer.renderLineBox(pose, lines, box, 0.25F, 1.0F, 0.35F, 0.9F);
+            ShapeRenderer.renderShape(pose, lines, Shapes.create(box), 0.0, 0.0, 0.0, (0xFF << 24) | ((int)(0.25F * 255) << 16) | ((int)(1.0F * 255) << 8) | (int)(0.35F * 255), 0.9F);
         }
         pose.popPose();
         return true;

@@ -61,6 +61,6 @@ public final class MultiblockRecipeAdapter implements IRecipeAdapter<MultiblockR
                 List.of(holder.value().getResult().copy()), List.of(), List.of(),
                 AdapterUtils.energyForProcessTime(AdapterUtils.DEFAULT_PROCESS_TIME),
                 AdapterUtils.DEFAULT_PROCESS_TIME,
-                Ingredient.EMPTY, 0, molds, AlloyFurnaceMode.NORMAL));
+                Ingredient.of(), 0, molds, AlloyFurnaceMode.NORMAL));
     }
 }

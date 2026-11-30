@@ -28,7 +28,7 @@ public final class OreGeneratorMenu extends PagedRecoverableMenu {
         blockPos = pos.immutable();
         generator = inventory.player.level().getBlockEntity(pos) instanceof OreGeneratorBlockEntity value
                 ? value : null;
-        data = generator == null || inventory.player.level().isClientSide
+        data = generator == null || inventory.player.level().isClientSide()
                 ? new SimpleContainerData(OreGeneratorBlockEntity.MENU_DATA_COUNT)
                 : generator.getMenuData();
         addDataSlots(data);

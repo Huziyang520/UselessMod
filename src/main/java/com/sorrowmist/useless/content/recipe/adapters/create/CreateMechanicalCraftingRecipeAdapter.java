@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.world.item.crafting.RecipeManager;
 
 /** Converts Create's unordered mechanical crafting material list. */
 public final class CreateMechanicalCraftingRecipeAdapter
@@ -46,7 +47,7 @@ public final class CreateMechanicalCraftingRecipeAdapter
         if (holder == null || holder.value() == null) return List.of();
         MechanicalCraftingRecipe source = holder.value();
         Map<Ingredient, Long> requirements = new LinkedHashMap<>();
-        for (Ingredient ingredient : source.getIngredients()) {
+        for (Ingredient ingredient : source.placementInfo().ingredients()) {
             if (ingredient == null || ingredient.isEmpty()) continue;
             AdapterUtils.mergeIngredient(requirements, ingredient, 1L);
         }
@@ -70,7 +71,7 @@ public final class CreateMechanicalCraftingRecipeAdapter
                 List.of(),
                 AdapterUtils.DEFAULT_ENERGY,
                 AdapterUtils.DEFAULT_PROCESS_TIME,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 List.of(crafterMold),
                 AlloyFurnaceMode.NORMAL));
@@ -84,7 +85,7 @@ public final class CreateMechanicalCraftingRecipeAdapter
             @Nullable ItemStack mold) {
         if (level == null || !matchesMold(mold)) return List.of();
         List<RecipeHolder<MechanicalCraftingRecipe>> result = new ArrayList<>();
-        for (RecipeHolder<?> holder : level.getRecipeManager().getRecipes()) {
+        for (RecipeHolder<?> holder : (RecipeManager) level.recipeAccess().getRecipes()) {
             if (!(holder.value() instanceof MechanicalCraftingRecipe)) continue;
             RecipeHolder<MechanicalCraftingRecipe> typed =
                     (RecipeHolder<MechanicalCraftingRecipe>) (RecipeHolder<?>) holder;

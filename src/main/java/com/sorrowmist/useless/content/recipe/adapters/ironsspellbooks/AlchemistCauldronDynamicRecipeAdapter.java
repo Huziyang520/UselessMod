@@ -19,7 +19,7 @@ import io.redspace.ironsspellbooks.registries.ItemRegistry;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -174,7 +174,7 @@ public final class AlchemistCauldronDynamicRecipeAdapter
 
     private static List<RecipeHolder<DynamicRecipe>> createRecipes(
             @Nullable PotionBrewing brewing, boolean allowCauldronBrewing) {
-        Map<ResourceLocation, RecipeHolder<DynamicRecipe>> recipes = new LinkedHashMap<>();
+        Map<Identifier, RecipeHolder<DynamicRecipe>> recipes = new LinkedHashMap<>();
         addScrollRecipes(recipes);
         if (allowCauldronBrewing && brewing != null) {
             addPotionRecipes(recipes, brewing);
@@ -183,7 +183,7 @@ public final class AlchemistCauldronDynamicRecipeAdapter
     }
 
     private static void addScrollRecipes(
-            Map<ResourceLocation, RecipeHolder<DynamicRecipe>> recipes) {
+            Map<Identifier, RecipeHolder<DynamicRecipe>> recipes) {
         ItemStack waterBottle = waterBottle();
         if (waterBottle.isEmpty()) {
             return;
@@ -199,7 +199,7 @@ public final class AlchemistCauldronDynamicRecipeAdapter
                 ItemStack scroll = new ItemStack(ItemRegistry.SCROLL.get());
                 ISpellContainer.createScrollContainer(spell, level, scroll);
                 ItemStack ink = InkItem.getInkForRarity(rarity).getDefaultInstance();
-                ResourceLocation id = ResourceLocation.fromNamespaceAndPath(
+                Identifier id = Identifier.fromNamespaceAndPath(
                         "useless_mod",
                         "irons_spellbooks/alchemist_cauldron/scroll_"
                                 + idPart(spell.getSpellId()) + "_level_" + level);
@@ -212,7 +212,7 @@ public final class AlchemistCauldronDynamicRecipeAdapter
     }
 
     private static void addPotionRecipes(
-            Map<ResourceLocation, RecipeHolder<DynamicRecipe>> recipes,
+            Map<Identifier, RecipeHolder<DynamicRecipe>> recipes,
             PotionBrewing brewing) {
         List<Item> reagents = AdapterUtils.reagentCandidates(brewing);
         List<Holder<Potion>> potions = potionHolders();
@@ -258,7 +258,7 @@ public final class AlchemistCauldronDynamicRecipeAdapter
                         continue;
                     }
 
-                    ResourceLocation id = ResourceLocation.fromNamespaceAndPath(
+                    Identifier id = Identifier.fromNamespaceAndPath(
                             "useless_mod",
                             "irons_spellbooks/alchemist_cauldron/potion_"
                                     + idPart(BuiltInRegistries.ITEM.getKey(container)) + "_"
@@ -303,7 +303,7 @@ public final class AlchemistCauldronDynamicRecipeAdapter
     }
 
     private static AdvancedAlloyFurnaceRecipe converted(
-            ResourceLocation id, List<CountedIngredient> inputs, List<ItemStack> outputs) {
+            Identifier id, List<CountedIngredient> inputs, List<ItemStack> outputs) {
         return new AdvancedAlloyFurnaceRecipe(
                 id,
                 inputs,
@@ -314,7 +314,7 @@ public final class AlchemistCauldronDynamicRecipeAdapter
                 List.of(),
                 AdapterUtils.DEFAULT_ENERGY,
                 PROCESS_TIME,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 List.of(AdapterUtils.toMoldIngredient(
                         new ItemStack(ItemRegistry.ALCHEMIST_CAULDRON_BLOCK_ITEM.get()))),
@@ -322,17 +322,17 @@ public final class AlchemistCauldronDynamicRecipeAdapter
     }
 
     private static RecipeHolder<DynamicRecipe> createHolder(
-            ResourceLocation id, List<CountedIngredient> inputs, List<ItemStack> outputs) {
+            Identifier id, List<CountedIngredient> inputs, List<ItemStack> outputs) {
         return new RecipeHolder<>(id, new DynamicRecipe(converted(id, inputs, outputs)));
     }
 
     private static void addRecipe(
-            Map<ResourceLocation, RecipeHolder<DynamicRecipe>> recipes,
+            Map<Identifier, RecipeHolder<DynamicRecipe>> recipes,
             RecipeHolder<DynamicRecipe> holder) {
         recipes.putIfAbsent(holder.id(), holder);
     }
 
-    private static String idPart(@Nullable ResourceLocation id) {
+    private static String idPart(@Nullable Identifier id) {
         return id == null ? "unknown" : (id.getNamespace() + "_" + id.getPath()).replace('/', '_');
     }
 

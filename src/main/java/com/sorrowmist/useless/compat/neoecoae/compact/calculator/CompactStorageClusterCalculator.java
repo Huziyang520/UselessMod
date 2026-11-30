@@ -17,7 +17,7 @@ public final class CompactStorageClusterCalculator extends NEStorageClusterCalcu
     }
 
     @Override
-    public void updateMultiblockAfterNeighborUpdate(ServerLevel level, BlockPos pos, BlockPos changedPos) {
+    public void updateMultiblockAfterNeighborChange(ServerLevel level, BlockPos pos, BlockPos changedPos) {
     }
 
     @Override

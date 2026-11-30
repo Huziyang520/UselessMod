@@ -3,7 +3,7 @@ package com.sorrowmist.useless.core.config;
 import com.sorrowmist.useless.UselessMod;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
 
@@ -17,7 +17,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 final class BlockBlacklistMatcher {
-    private final Set<ResourceLocation> exactIds;
+    private final Set<Identifier> exactIds;
     private final List<Pattern> wildcardPatterns;
     private final List<TagKey<Block>> tags;
     private final BiPredicate<Block, TagKey<Block>> tagMatcher;
@@ -47,7 +47,7 @@ final class BlockBlacklistMatcher {
     BlockBlacklistMatcher(List<? extends String> entries,
                           String listName,
                           BiPredicate<Block, TagKey<Block>> tagMatcher) {
-        Set<ResourceLocation> exact = new HashSet<>();
+        Set<Identifier> exact = new HashSet<>();
         List<Pattern> wildcards = new ArrayList<>();
         List<TagKey<Block>> parsedTags = new ArrayList<>();
         this.listName = listName;
@@ -61,13 +61,13 @@ final class BlockBlacklistMatcher {
                 }
 
                 if (entry.startsWith("#")) {
-                    ResourceLocation tagId = ResourceLocation.tryParse(entry.substring(1));
+                    Identifier tagId = Identifier.tryParse(entry.substring(1));
                     if (tagId == null) {
                         warn(entry, "invalid block tag id");
                         continue;
                     }
                     TagKey<Block> tag = TagKey.create(Registries.BLOCK, tagId);
-                    if (BuiltInRegistries.BLOCK.getTag(tag).isEmpty()) {
+                    if (!BuiltInRegistries.BLOCK.getTagOrEmpty(tag).iterator().hasNext()) {
                         warn(entry, "unknown block tag");
                     }
                     parsedTags.add(tag);
@@ -83,7 +83,7 @@ final class BlockBlacklistMatcher {
                     continue;
                 }
 
-                ResourceLocation blockId = ResourceLocation.tryParse(entry);
+                Identifier blockId = Identifier.tryParse(entry);
                 if (blockId == null) {
                     warn(entry, "invalid block id");
                 } else if (!BuiltInRegistries.BLOCK.containsKey(blockId)) {
@@ -103,7 +103,7 @@ final class BlockBlacklistMatcher {
         return exactIds.isEmpty() && wildcardPatterns.isEmpty() && tags.isEmpty();
     }
 
-    boolean matches(ResourceLocation blockId) {
+    boolean matches(Identifier blockId) {
         if (blockId == null) return false;
         if (exactIds.contains(blockId)) return true;
 
@@ -112,12 +112,12 @@ final class BlockBlacklistMatcher {
             return true;
         }
 
-        Block block = BuiltInRegistries.BLOCK.get(blockId);
+        Block block = BuiltInRegistries.BLOCK.getValue(blockId);
         return tags.stream().anyMatch(tag -> tagMatcher.test(block, tag));
     }
 
     private static boolean isValidWildcard(String value) {
-        return ResourceLocation.tryParse(value.replace("*", "wildcard")) != null;
+        return Identifier.tryParse(value.replace("*", "wildcard")) != null;
     }
 
     private static Pattern compileWildcard(String value) {

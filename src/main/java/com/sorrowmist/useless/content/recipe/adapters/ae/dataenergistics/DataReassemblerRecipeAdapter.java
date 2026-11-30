@@ -14,7 +14,7 @@ import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.FluidIngredientAllocator;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -57,8 +57,8 @@ public class DataReassemblerRecipeAdapter implements IRecipeAdapter<DataRipperRe
     @Nullable
     public ItemStack getMoldItem() {
         return new ItemStack(
-                BuiltInRegistries.ITEM.get(
-                        ResourceLocation.fromNamespaceAndPath("data_energistics", "data_reassembler")));
+                BuiltInRegistries.ITEM.getValue(
+                        Identifier.fromNamespaceAndPath("data_energistics", "data_reassembler")));
     }
 
     @Override
@@ -68,7 +68,7 @@ public class DataReassemblerRecipeAdapter implements IRecipeAdapter<DataRipperRe
         if (holder == null) return result;
 
         DataRipperReassemblerRecipe recipe = holder.value();
-        ResourceLocation originalId = holder.id();
+        Identifier originalId = holder.id();
 
         // 获取输入
         List<DataRipperReassemblerIngredient> itemInputs = recipe.getItemInputs();
@@ -144,8 +144,8 @@ public class DataReassemblerRecipeAdapter implements IRecipeAdapter<DataRipperRe
 
         // 使用数据重组器本身作为模具
         Ingredient moldIngredient = Ingredient.of(new ItemStack(
-                BuiltInRegistries.ITEM.get(
-                        ResourceLocation.fromNamespaceAndPath("data_energistics", "data_reassembler")
+                BuiltInRegistries.ITEM.getValue(
+                        Identifier.fromNamespaceAndPath("data_energistics", "data_reassembler")
                 )
         ));
 
@@ -159,7 +159,7 @@ public class DataReassemblerRecipeAdapter implements IRecipeAdapter<DataRipperRe
                 keyOutputs,
                 energy,
                 processTime,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 moldIngredient,
                 AlloyFurnaceMode.NORMAL
@@ -177,12 +177,12 @@ public class DataReassemblerRecipeAdapter implements IRecipeAdapter<DataRipperRe
 
         // 检查模具是否匹配数据重组器
         if (mold != null && !mold.isEmpty()) {
-            ResourceLocation moldId = BuiltInRegistries.ITEM.getKey(mold.getItem());
+            Identifier moldId = BuiltInRegistries.ITEM.getKey(mold.getItem());
             if (!"data_energistics".equals(moldId.getNamespace()) || !"data_reassembler".equals(moldId.getPath())) return List.of();
         }
 
-        RecipeManager recipeManager = level.getRecipeManager();
-        List<RecipeHolder<DataRipperReassemblerRecipe>> recipes = (List<RecipeHolder<DataRipperReassemblerRecipe>>) (List<?>) recipeManager.getAllRecipesFor(
+        RecipeManager recipeManager = (RecipeManager) level.recipeAccess();
+        List<RecipeHolder<DataRipperReassemblerRecipe>> recipes = (List<RecipeHolder<DataRipperReassemblerRecipe>>) (List<?>) recipeManager.recipeMap().byType(
                 DERecipes.DATA_RIPPER_REASSEMBLER_TYPE.get()
         );
 

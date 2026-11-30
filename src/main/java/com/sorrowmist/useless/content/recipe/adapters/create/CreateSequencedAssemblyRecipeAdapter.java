@@ -12,7 +12,7 @@ import com.sorrowmist.useless.content.recipe.AdapterUtils;
 import com.sorrowmist.useless.content.recipe.AdvancedAlloyFurnaceRecipe;
 import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -29,6 +29,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import net.minecraft.world.item.crafting.RecipeManager;
 
 /** Converts a complete Create sequenced assembly into one deterministic recipe. */
 public final class CreateSequencedAssemblyRecipeAdapter
@@ -60,7 +61,7 @@ public final class CreateSequencedAssemblyRecipeAdapter
     }
 
     static AdvancedAlloyFurnaceRecipe convert(
-            ResourceLocation originalId, SequencedAssemblyRecipe source) {
+            Identifier originalId, SequencedAssemblyRecipe source) {
         if (originalId == null || source == null) return null;
         int loops = source.getLoops();
         if (loops <= 0 || source.getSequence() == null || source.getSequence().isEmpty()) {
@@ -133,7 +134,7 @@ public final class CreateSequencedAssemblyRecipeAdapter
                 }
                 List<SizedFluidIngredient> stepFluidsWithLoops = new ArrayList<>();
                 for (SizedFluidIngredient fluid : stepFluids) {
-                    if (fluid == null || fluid.ingredient() == null || fluid.ingredient().isEmpty()
+                    if (fluid == null || fluid.ingredient() == null || fluid.ingredient().fluids().isEmpty()
                             || fluid.amount() <= 0) {
                         LOGGER.warn("Skipping empty fluid declaration in Create assembly step of {}", originalId);
                         continue;
@@ -215,7 +216,7 @@ public final class CreateSequencedAssemblyRecipeAdapter
                 List.of(),
                 totalEnergy,
                 (int) totalTime,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 molds,
                 AlloyFurnaceMode.NORMAL);
@@ -250,7 +251,7 @@ public final class CreateSequencedAssemblyRecipeAdapter
             Map<FluidStack, Long> mergedFluids, @Nullable ItemStack mold) {
         if (level == null || !matchesMold(mold)) return List.of();
         List<RecipeHolder<SequencedAssemblyRecipe>> result = new ArrayList<>();
-        for (RecipeHolder<?> holder : level.getRecipeManager().getRecipes()) {
+        for (RecipeHolder<?> holder : (RecipeManager) level.recipeAccess().getRecipes()) {
             if (!(holder.value() instanceof SequencedAssemblyRecipe source)) continue;
             AdvancedAlloyFurnaceRecipe converted = convert(holder.id(), source);
             if (converted != null && CreateRecipeAdapterUtils.matchesConverted(

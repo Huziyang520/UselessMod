@@ -6,7 +6,7 @@ import mekanism.api.recipes.ItemStackToFluidOptionalItemRecipe;
 import mekanism.common.registries.MekanismBlocks;
 import mekanism.common.tile.machine.TileEntityNutritionalLiquifier;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.Level;
@@ -37,8 +37,8 @@ public final class NutritionalLiquifierRecipeAdapter extends MekanismSyntheticRe
                     recipe.getOutput(input);
             List<ItemStack> itemOutputs = output.optionalItem().isEmpty()
                     ? List.of() : List.of(output.optionalItem().copy());
-            ResourceLocation itemId = entry.getKey().location();
-            ResourceLocation id = MekanismChemicalRecipeSupport.variantId(
+            Identifier itemId = entry.getKey().identifier();
+            Identifier id = MekanismChemicalRecipeSupport.variantId(
                     itemId, "nutritional_liquification");
             AdvancedAlloyFurnaceRecipe converted = MekanismChemicalRecipeSupport.recipe(
                     id,

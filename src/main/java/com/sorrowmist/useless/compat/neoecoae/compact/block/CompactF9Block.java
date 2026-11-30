@@ -11,10 +11,11 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -69,7 +70,7 @@ public class CompactF9Block extends ECOCraftingSystem {
                     compact.openCraftingInterface(serverPlayer);
                 }
             }
-            return InteractionResult.sidedSuccess(level.isClientSide);
+            return (level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER);
         }
         if (player instanceof ServerPlayer serverPlayer) {
             CompactInterfaceAccess.openMain(this, state, pos, serverPlayer);
@@ -79,34 +80,34 @@ public class CompactF9Block extends ECOCraftingSystem {
     }
 
     @Override
-    protected ItemInteractionResult useItemOn(ItemStack heldItem, BlockState state, Level level, BlockPos pos,
+    protected InteractionResult useItemOn(ItemStack heldItem, BlockState state, Level level, BlockPos pos,
                                               Player player, InteractionHand hand, BlockHitResult hit) {
         if (isEncodedPattern(heldItem, level)
                 && level.getBlockEntity(pos) instanceof CompactF9BlockEntity compact) {
-            if (level.isClientSide) {
-                return ItemInteractionResult.SUCCESS;
+            if (level.isClientSide()) {
+                return InteractionResult.SUCCESS;
             }
             ECOPatternInsertionResult result = compact.insertPatternFromPlayerWithResult(heldItem);
             if (result == ECOPatternInsertionResult.INSERTED) {
                 if (!player.isCreative()) {
                     heldItem.shrink(1);
                 }
-                return ItemInteractionResult.sidedSuccess(false);
+                return InteractionResult.SUCCESS;
             }
-            player.displayClientMessage(Component.translatable(
+            ((ServerPlayer) player).sendSystemMessage(Component.translatable(
                     "gui.useless_mod.compact.f9.pattern_result." + result.name().toLowerCase()), true);
-            return ItemInteractionResult.sidedSuccess(false);
+            return InteractionResult.SUCCESS;
         }
         if (level.getBlockEntity(pos) instanceof CompactF9BlockEntity compact
                 && isFluidContainer(heldItem)) {
-            if (level.isClientSide) {
-                return ItemInteractionResult.SUCCESS;
+            if (level.isClientSide()) {
+                return InteractionResult.SUCCESS;
             }
             // Output extraction and normal input filling use the public capability. The
             // second pass is a player-only recovery path for fluid left in the input pool.
             if (FluidUtil.interactWithFluidHandler(player, hand, compact.getFluidHandler())
                     || FluidUtil.interactWithFluidHandler(player, hand, compact.getInputRecoveryHandler())) {
-                return ItemInteractionResult.sidedSuccess(false);
+                return InteractionResult.SUCCESS;
             }
         }
         return super.useItemOn(heldItem, state, level, pos, player, hand, hit);
@@ -119,7 +120,7 @@ public class CompactF9Block extends ECOCraftingSystem {
 
     private static boolean isFluidContainer(ItemStack stack) {
         return !stack.isEmpty()
-                && (stack.getCapability(Capabilities.FluidHandler.ITEM) != null
+                && (FluidUtil.getFluidHandler(stack).isPresent()
                 || FluidUtil.getFluidContained(stack).isPresent());
     }
 
@@ -130,12 +131,12 @@ public class CompactF9Block extends ECOCraftingSystem {
      * 父类会把主机集群拆掉，影子总线就没了，那时候想序列化也来不及。
      */
     @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-        if (!state.is(newState.getBlock()) && !level.isClientSide
+    protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
+        if (!level.isClientSide()
                 && level.getBlockEntity(pos) instanceof CompactF9BlockEntity compact) {
             compact.releasePatternStore();
         }
-        super.onRemove(state, level, pos, newState, movedByPiston);
+        super.affectNeighborsAfterRemoval(state, level, pos, movedByPiston);
     }
 
     /** 掉落物带上外置存储的引用，玩家把机器挪个地方不会丢样板。 */
@@ -159,7 +160,7 @@ public class CompactF9Block extends ECOCraftingSystem {
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
-        if (!level.isClientSide && level.getBlockEntity(pos) instanceof CompactF9BlockEntity compact) {
+        if (!level.isClientSide() && level.getBlockEntity(pos) instanceof CompactF9BlockEntity compact) {
             compact.adoptPatternStore(stack.get(UComponents.EXTERNAL_INVENTORY_REFERENCE.get()));
         }
     }

@@ -32,7 +32,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;
+import com.sorrowmist.useless.utils.NbtValueIo;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
@@ -329,9 +332,7 @@ public class CompactC9BlockEntity extends ECOComputationSystemBlockEntity
     private ListTag captureThreadingCoreData(HolderLookup.Provider registries) {
         ListTag saved = new ListTag();
         for (ShadowThreadingCoreBlockEntity core : shadowThreadingCores) {
-            CompoundTag coreData = new CompoundTag();
-            core.saveAdditional(coreData, registries);
-            saved.add(coreData);
+            saved.add(NbtValueIo.write(registries, core::saveAdditional));
         }
         return saved;
     }
@@ -342,7 +343,8 @@ public class CompactC9BlockEntity extends ECOComputationSystemBlockEntity
         }
         int count = Math.min(pendingThreadingCoreData.size(), shadowThreadingCores.size());
         for (int index = 0; index < count; index++) {
-            shadowThreadingCores.get(index).loadTag(pendingThreadingCoreData.getCompound(index), registries);
+            shadowThreadingCores.get(index).loadTag(NbtValueIo.input(registries,
+                    pendingThreadingCoreData.getCompoundOrEmpty(index)));
         }
         pendingThreadingCoreData = null;
     }
@@ -409,24 +411,23 @@ public class CompactC9BlockEntity extends ECOComputationSystemBlockEntity
     }
 
     @Override
-    public void saveAdditional(CompoundTag data, HolderLookup.Provider registries) {
-        super.saveAdditional(data, registries);
+    public void saveAdditional(ValueOutput data) {
+        super.saveAdditional(data);
+        HolderLookup.Provider registries = level == null ? null : level.registryAccess();
         ListTag threadingData = shadowThreadingCores.isEmpty()
                 ? pendingThreadingCoreData : captureThreadingCoreData(registries);
         if (threadingData != null && !threadingData.isEmpty()) {
-            data.put(SHADOW_THREADING_CORE_KEY, threadingData.copy());
+            data.store(SHADOW_THREADING_CORE_KEY, NbtValueIo.LIST_TAG, threadingData.copy());
         }
-        compactInterface.save(registries, data);
+        compactInterface.save(data);
     }
 
     @Override
-    public void loadTag(CompoundTag data, HolderLookup.Provider registries) {
-        super.loadTag(data, registries);
-        if (data.contains(SHADOW_THREADING_CORE_KEY, Tag.TAG_LIST)) {
-            pendingThreadingCoreData = data.getList(SHADOW_THREADING_CORE_KEY,
-                    Tag.TAG_COMPOUND).copy();
-        }
-        compactInterface.load(registries, data);
+    public void loadTag(ValueInput data) {
+        super.loadTag(data);
+        pendingThreadingCoreData = data.read(SHADOW_THREADING_CORE_KEY, NbtValueIo.LIST_TAG)
+                .map(ListTag::copy).orElse(pendingThreadingCoreData);
+        compactInterface.load(data);
     }
 
     @Override

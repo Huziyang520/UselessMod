@@ -6,6 +6,7 @@ import com.sorrowmist.useless.network.MiningDataSyncPacket;
 import com.sorrowmist.useless.utils.UComponentUtils;
 import com.sorrowmist.useless.utils.mining.shape.ChainMiningShapes;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -16,7 +17,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.List;
@@ -112,7 +113,7 @@ public class MiningDispatcher {
      * 仅凭名称无法判断会向哪个方向挖掘。
      */
     private static void notifyShapeChanged(Player player, ChainMiningShapes shape) {
-        player.displayClientMessage(Component.translatable(
+        ((ServerPlayer) player).sendSystemMessage(Component.translatable(
                 "gui.useless_mod.shape_switched",
                 Component.translatable(shape.getTranslationKey()),
                 Component.translatable(shape.getDescriptionKey())), true);
@@ -154,7 +155,7 @@ public class MiningDispatcher {
      * @param item   主手物品
      * @param player 玩家
      */
-    public static void dispatchBreak(BlockEvent.BreakEvent event, ItemStack item, Player player) {
+    public static void dispatchBreak(PlayerInteractEvent.LeftClickBlock event, ItemStack item, Player player) {
         if (player.isCreative()) return;
 
         Level level = (Level) event.getLevel();
@@ -282,7 +283,9 @@ public class MiningDispatcher {
             strategy = FORCE_STRATEGY;
         }
 
-        BlockEvent.BreakEvent dummyEvent = new BlockEvent.BreakEvent(level, targetPos, state, player);
+        PlayerInteractEvent.LeftClickBlock dummyEvent = new PlayerInteractEvent.LeftClickBlock(
+                player, targetPos, Direction.UP,
+                PlayerInteractEvent.LeftClickBlock.Action.START);
         strategy.handleBreak(dummyEvent, hand, player);
     }
 }

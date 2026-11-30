@@ -58,9 +58,9 @@ public final class OfferingRecipeAdapter implements IRecipeAdapter<OfferingRecip
             return List.of();
         }
 
-        RecipeManager recipeManager = level.getRecipeManager();
+        RecipeManager recipeManager = (RecipeManager) level.recipeAccess();
         List<RecipeHolder<OfferingRecipe>> matches = new ArrayList<>();
-        for (RecipeHolder<OfferingRecipe> holder : recipeManager.getAllRecipesFor(
+        for (RecipeHolder<OfferingRecipe> holder : recipeManager.recipeMap().byType(
                 ModRecipes.OFFERING_TYPE)) {
             Converted converted = convertData(holder.value());
             if (converted != null && AdapterUtils.matchesRequired(mergedInputs, converted.requirements())) {
@@ -111,7 +111,7 @@ public final class OfferingRecipeAdapter implements IRecipeAdapter<OfferingRecip
                 List.of(),
                 AdapterUtils.DEFAULT_ENERGY,
                 AdapterUtils.DEFAULT_PROCESS_TIME,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 AdapterUtils.toMoldIngredient(getMoldItem()),
                 AlloyFurnaceMode.NORMAL

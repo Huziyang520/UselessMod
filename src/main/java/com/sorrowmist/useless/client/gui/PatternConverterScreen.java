@@ -2,7 +2,8 @@ package com.sorrowmist.useless.client.gui;
 
 import com.sorrowmist.useless.content.menus.ContainerPatternConverter;
 import com.sorrowmist.useless.inventory.slot.PatternSlotItemHandler;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -14,9 +15,7 @@ public final class PatternConverterScreen extends AbstractContainerScreen<Contai
     private PressableAE2Button convertButton;
 
     public PatternConverterScreen(ContainerPatternConverter menu, Inventory inventory, Component title) {
-        super(menu, inventory, title);
-        imageWidth = 176;
-        imageHeight = 178;
+        super(menu, inventory, title, 176, 178);
         inventoryLabelY = 85;
     }
 
@@ -38,13 +37,16 @@ public final class PatternConverterScreen extends AbstractContainerScreen<Contai
     }
 
     @Override
-    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+    public boolean mouseReleased(MouseButtonEvent event) {
+        double mouseX = event.x();
+        double mouseY = event.y();
+        int button = event.button();
         convertButton.releaseVisualState();
-        return super.mouseReleased(mouseX, mouseY, button);
+        return super.mouseReleased(event);
     }
 
     @Override
-    protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
+    public void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         MachineScreenStyle.drawPanel(graphics, leftPos, topPos, imageWidth, imageHeight);
         MachineScreenStyle.drawSlotGroup(graphics, leftPos, topPos, 8, 30, 9, 3);
         MachineScreenStyle.drawSlotGroup(graphics, leftPos, topPos, 8, 97, 9, 3);
@@ -55,34 +57,32 @@ public final class PatternConverterScreen extends AbstractContainerScreen<Contai
     }
 
     @Override
-    protected void renderSlot(GuiGraphics graphics, Slot slot) {
+    public void extractSlot(GuiGraphicsExtractor graphics, Slot slot, int mouseX, int mouseY) {
         if (slot instanceof PatternSlotItemHandler patternSlot) {
             var icon = patternSlot.getIcon();
             if ((patternSlot.renderIconWithItem() || patternSlot.getItem().isEmpty())
-                    && patternSlot.isSlotEnabled() && icon != null) {
-                icon.getBlitter()
-                        .dest(patternSlot.x, patternSlot.y)
-                        .opacity(patternSlot.getOpacityOfIcon())
-                        .blit(graphics);
+                    && patternSlot.isSlotEnabled()) {
+                AeIconRenderer.blit(graphics, icon, patternSlot.x, patternSlot.y,
+                        patternSlot.getOpacityOfIcon());
             }
         }
-        super.renderSlot(graphics, slot);
+        super.extractSlot(graphics, slot, mouseX, mouseY);
     }
 
     @Override
-    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
+    public void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         String titleText = title.getString();
         if (font.width(titleText) > 88) {
             titleText = font.plainSubstrByWidth(titleText, 85) + "...";
         }
-        graphics.drawString(font, titleText, 8, 6, MachineScreenStyle.TEXT_COLOR, false);
-        graphics.drawString(font, playerInventoryTitle, 8, inventoryLabelY,
+        graphics.text(font, titleText, 8, 6, MachineScreenStyle.TEXT_COLOR, false);
+        graphics.text(font, playerInventoryTitle, 8, inventoryLabelY,
                 MachineScreenStyle.MUTED_TEXT_COLOR, false);
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        super.render(graphics, mouseX, mouseY, partialTick);
-        renderTooltip(graphics, mouseX, mouseY);
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        extractTooltip(graphics, mouseX, mouseY);
     }
 }

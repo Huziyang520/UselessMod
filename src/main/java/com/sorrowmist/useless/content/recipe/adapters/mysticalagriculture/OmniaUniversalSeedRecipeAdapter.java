@@ -7,7 +7,7 @@ import com.sorrowmist.useless.api.enums.AlloyFurnaceMode;
 import com.sorrowmist.useless.content.recipe.AdvancedAlloyFurnaceRecipe;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -32,8 +32,8 @@ public final class OmniaUniversalSeedRecipeAdapter
     private static final int WATER_AMOUNT = 1;
     private static final int ENERGY = 1000;
     private static final int PROCESS_TIME = 60;
-    private static final ResourceLocation RECIPE_ID =
-            ResourceLocation.fromNamespaceAndPath(
+    private static final Identifier RECIPE_ID =
+            Identifier.fromNamespaceAndPath(
                     "omnia", "universal_crop_seed_essence");
 
     @Override
@@ -114,7 +114,7 @@ public final class OmniaUniversalSeedRecipeAdapter
                 List.of(),
                 ENERGY,
                 PROCESS_TIME,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 DataComponentIngredient.of(true, mold.copyWithCount(1)),
                 AlloyFurnaceMode.NORMAL);

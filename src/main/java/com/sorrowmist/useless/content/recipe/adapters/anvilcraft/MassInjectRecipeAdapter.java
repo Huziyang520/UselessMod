@@ -36,7 +36,7 @@ public final class MassInjectRecipeAdapter implements IRecipeAdapter<MassInjectR
         long threshold = SpaceOvercompressorBlockEntity.NEUTRONIUM_INGOT_MASS;
         long mass = source.getMass();
         Ingredient compressor = Multiblock4DRecipeAdapter.mold("space_overcompressor");
-        ItemStack[] ingot = Multiblock4DRecipeAdapter.mold("neutronium_ingot").getItems();
+        ItemStack[] ingot = AdapterUtils.itemStacks(Multiblock4DRecipeAdapter.mold("neutronium_ingot"));
         if (threshold <= 0 || mass <= 0 || source.getIngredient().isEmpty() || compressor.isEmpty() || ingot.length == 0) return List.of();
         Batch batch = batch(threshold, mass);
         long count = batch.inputs();
@@ -49,7 +49,7 @@ public final class MassInjectRecipeAdapter implements IRecipeAdapter<MassInjectR
                     List.of(new CountedIngredient(source.getIngredient(), count)), List.of(), List.of(),
                     List.of(ingot[0].copyWithCount((int) outputCount)), List.of(), List.of(),
                     energy, processTime,
-                    Ingredient.EMPTY, 0, List.of(Ingredient.of(Items.ANVIL), compressor), AlloyFurnaceMode.NORMAL));
+                    Ingredient.of(), 0, List.of(Ingredient.of(Items.ANVIL), compressor), AlloyFurnaceMode.NORMAL));
         } catch (ArithmeticException exception) {
             return List.of();
         }

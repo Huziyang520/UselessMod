@@ -64,9 +64,9 @@ public final class FluidToFluidRecipeAdapter implements IRecipeAdapter<FluidToFl
             Level level, Map<Ingredient, Long> mergedInputs, Map<FluidStack, Long> mergedFluids,
             Map<AEKey, Long> mergedKeys, @Nullable ItemStack mold) {
         if (level == null || mergedFluids.isEmpty() || !matchesMold(mold)) return List.of();
-        RecipeManager manager = level.getRecipeManager();
+        RecipeManager manager = (RecipeManager) level.recipeAccess();
         List<RecipeHolder<FluidToFluidRecipe>> result = new ArrayList<>();
-        for (RecipeHolder<FluidToFluidRecipe> holder : manager.getAllRecipesFor(
+        for (RecipeHolder<FluidToFluidRecipe> holder : manager.recipeMap().byType(
                 MekanismRecipeTypes.TYPE_EVAPORATING.value())) {
             if (MekanismChemicalRecipeSupport.matchesFluid(mergedFluids, holder.value().getInput())) {
                 result.add(holder);

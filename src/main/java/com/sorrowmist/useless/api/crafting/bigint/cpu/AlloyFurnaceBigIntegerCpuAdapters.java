@@ -1,6 +1,6 @@
 package com.sorrowmist.useless.api.crafting.bigint.cpu;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
@@ -37,7 +37,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * 请不要在注册/注销的同时假设回调已停止 —— 注销只影响之后的查找。</p>
  */
 public final class AlloyFurnaceBigIntegerCpuAdapters {
-    private static final Map<ResourceLocation, AlloyFurnaceBigIntegerCpuAdapter> ADAPTERS =
+    private static final Map<Identifier, AlloyFurnaceBigIntegerCpuAdapter> ADAPTERS =
             new ConcurrentHashMap<>();
 
     private AlloyFurnaceBigIntegerCpuAdapters() {
@@ -58,7 +58,7 @@ public final class AlloyFurnaceBigIntegerCpuAdapters {
      *
      * @throws IllegalArgumentException id 与 {@code adapter.id()} 不一致，或该 id 已被占用
      */
-    public static void register(@NotNull ResourceLocation id,
+    public static void register(@NotNull Identifier id,
                                 @NotNull AlloyFurnaceBigIntegerCpuAdapter adapter) {
         Objects.requireNonNull(id, "BigInteger crafting CPU adapter id must not be null");
         Objects.requireNonNull(adapter, "BigInteger crafting CPU adapter must not be null");
@@ -77,7 +77,7 @@ public final class AlloyFurnaceBigIntegerCpuAdapters {
      *
      * @param id 要摘掉的适配器 id；不存在时静默返回
      */
-    public static void unregister(@Nullable ResourceLocation id) {
+    public static void unregister(@Nullable Identifier id) {
         if (id != null) {
             ADAPTERS.remove(id);
         }
@@ -87,7 +87,7 @@ public final class AlloyFurnaceBigIntegerCpuAdapters {
      * @param id 适配器 id
      * @return 命中的适配器；未注册或 {@code id} 为 {@code null} 时为空
      */
-    public static @NotNull Optional<AlloyFurnaceBigIntegerCpuAdapter> find(@Nullable ResourceLocation id) {
+    public static @NotNull Optional<AlloyFurnaceBigIntegerCpuAdapter> find(@Nullable Identifier id) {
         return id == null ? Optional.empty() : Optional.ofNullable(ADAPTERS.get(id));
     }
 
@@ -117,7 +117,7 @@ public final class AlloyFurnaceBigIntegerCpuAdapters {
         return false;
     }
 
-    public static @NotNull Map<ResourceLocation, AlloyFurnaceBigIntegerCpuAdapter> registered() {
+    public static @NotNull Map<Identifier, AlloyFurnaceBigIntegerCpuAdapter> registered() {
         return Collections.unmodifiableMap(ADAPTERS);
     }
 }

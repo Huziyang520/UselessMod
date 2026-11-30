@@ -7,9 +7,10 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.block.Block;
 
-import java.util.List;
+import java.util.function.Consumer;
 
 public final class MultiblockAlloyFurnaceCoreBlockItem extends BlockItem {
     private static final ChatFormatting[] NAME_COLORS = {
@@ -58,10 +59,10 @@ public final class MultiblockAlloyFurnaceCoreBlockItem extends BlockItem {
 
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context,
-                                List<Component> tooltip, TooltipFlag flag) {
-        super.appendHoverText(stack, context, tooltip, flag);
+                                TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flag) {
+        super.appendHoverText(stack, context, display, tooltip, flag);
         for (int line = 1; line <= PRAYER_LINE_COUNT; line++) {
-            tooltip.add(Component.translatable(
+            tooltip.accept(Component.translatable(
                     "tooltip.useless_mod.multiblock_alloy_furnace_core.prayer." + line)
                     .withStyle(PRAYER_LINE_COLORS[line - 1]));
         }

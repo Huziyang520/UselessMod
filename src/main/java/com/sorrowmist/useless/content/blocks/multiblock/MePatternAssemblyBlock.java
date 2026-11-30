@@ -1,10 +1,5 @@
 package com.sorrowmist.useless.content.blocks.multiblock;
 
-import appeng.items.tools.quartz.QuartzCuttingKnifeItem;
-import appeng.menu.MenuOpener;
-import appeng.menu.locator.MenuLocators;
-import appeng.util.InteractionUtil;
-import com.glodblock.github.extendedae.container.ContainerRenamer;
 import com.sorrowmist.useless.content.blockentities.multiblock.MePatternAssemblyBlockEntity;
 import com.sorrowmist.useless.core.component.ExternalInventoryKind;
 import com.sorrowmist.useless.core.component.ExternalInventoryReference;
@@ -19,12 +14,13 @@ import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.MenuProvider;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
@@ -44,13 +40,13 @@ public final class MePatternAssemblyBlock extends DirectionalMultiblockPartBlock
     }
 
     @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos,
-                            BlockState newState, boolean movedByPiston) {
-        if (!state.is(newState.getBlock()) && !level.isClientSide
+    protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos,
+                                               boolean movedByPiston) {
+        if (!level.isClientSide()
                 && level.getBlockEntity(pos) instanceof MePatternAssemblyBlockEntity assembly) {
             assembly.releaseExternalInventory();
         }
-        super.onRemove(state, level, pos, newState, movedByPiston);
+        super.affectNeighborsAfterRemoval(state, level, pos, movedByPiston);
     }
 
     @Override
@@ -79,7 +75,7 @@ public final class MePatternAssemblyBlock extends DirectionalMultiblockPartBlock
     public void setPlacedBy(Level level, BlockPos pos, BlockState state,
                             @Nullable LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
-        if (!level.isClientSide && level.getBlockEntity(pos) instanceof MePatternAssemblyBlockEntity assembly) {
+        if (!level.isClientSide() && level.getBlockEntity(pos) instanceof MePatternAssemblyBlockEntity assembly) {
             ExternalInventoryReference reference = stack.get(UComponents.EXTERNAL_INVENTORY_REFERENCE.get());
             MultiblockPartData itemData = stack.get(UComponents.MULTIBLOCK_PART_DATA.get());
             assembly.bindExternalInventory(reference,
@@ -95,25 +91,18 @@ public final class MePatternAssemblyBlock extends DirectionalMultiblockPartBlock
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level,
                                                BlockPos pos, Player player, BlockHitResult hitResult) {
-        if (!level.isClientSide && level.getBlockEntity(pos) instanceof MenuProvider provider) {
+        if (!level.isClientSide() && level.getBlockEntity(pos) instanceof MenuProvider provider) {
             player.openMenu(provider, buffer -> buffer.writeBlockPos(pos));
         }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return (level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER);
     }
 
     @Override
-    protected @NotNull ItemInteractionResult useItemOn(@NotNull ItemStack stack, @NotNull BlockState state,
+    protected @NotNull InteractionResult useItemOn(@NotNull ItemStack stack, @NotNull BlockState state,
                                                         Level level, @NotNull BlockPos pos,
                                                         @NotNull Player player, @NotNull InteractionHand hand,
                                                         @NotNull BlockHitResult hitResult) {
-        if (level.getBlockEntity(pos) instanceof MePatternAssemblyBlockEntity assembly
-                && !InteractionUtil.isInAlternateUseMode(player)
-                && stack.getItem() instanceof QuartzCuttingKnifeItem) {
-            if (!level.isClientSide) {
-                MenuOpener.open(ContainerRenamer.TYPE, player, MenuLocators.forBlockEntity(assembly));
-            }
-            return ItemInteractionResult.sidedSuccess(level.isClientSide);
-        }
-        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        // 重命名界面由 ExtendedAE 提供，该联动无 26.1.2 构建，此分支暂不实现
+        return InteractionResult.PASS;
     }
 }

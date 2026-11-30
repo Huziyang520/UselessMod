@@ -7,11 +7,12 @@ import com.sorrowmist.useless.utils.UComponentUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -60,10 +61,10 @@ public class ChainMiningStrategy implements MiningStrategy {
     }
 
     @Override
-    public void handleBreak(BlockEvent.BreakEvent event, ItemStack hand, Player player) {
+    public void handleBreak(PlayerInteractEvent.LeftClickBlock event, ItemStack hand, Player player) {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
         BlockPos pos = event.getPos();
-        BlockState originState = event.getState();
+        BlockState originState = event.getLevel().getBlockState(event.getPos());
         PlayerMiningData playerData = MiningDispatcher.getOrCreatePlayerData(player);
         boolean forceMining = this.isForceMining(hand);
         List<BlockPos> blocksToMine;
@@ -126,7 +127,7 @@ public class ChainMiningStrategy implements MiningStrategy {
         }
 
         if (actualMinedCount > 0) {
-            player.displayClientMessage(Component.translatable(
+            ((ServerPlayer) player).sendSystemMessage(Component.translatable(
                     this.getResultTranslationKey(), actualMinedCount), true);
         }
 

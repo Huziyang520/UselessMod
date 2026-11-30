@@ -33,10 +33,10 @@ abstract class UfoRecipeAdapter<T extends Recipe<?>> implements IRecipeAdapter<T
         if (level == null || !matchesMold(mold)) {
             return List.of();
         }
-        RecipeManager manager = level.getRecipeManager();
+        RecipeManager manager = (RecipeManager) level.recipeAccess();
         List<RecipeHolder<T>> result = new ArrayList<>();
         for (RecipeHolder<T> holder : (List<RecipeHolder<T>>) (List)
-                manager.getAllRecipesFor((RecipeType) recipeType())) {
+                manager.recipeMap().byType((RecipeType) recipeType())) {
             if (!accepts(holder.value())) {
                 continue;
             }

@@ -7,7 +7,7 @@ import com.sorrowmist.useless.utils.UselessItemUtils;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
@@ -15,7 +15,7 @@ import org.jetbrains.annotations.NotNull;
 
 public record BeefToolLayoutRequestPacket() implements CustomPacketPayload {
     public static final Type<BeefToolLayoutRequestPacket> TYPE = new Type<>(
-            ResourceLocation.fromNamespaceAndPath(UselessMod.MODID, "beef_tool_layout_request"));
+            Identifier.fromNamespaceAndPath(UselessMod.MODID, "beef_tool_layout_request"));
     public static final StreamCodec<FriendlyByteBuf, BeefToolLayoutRequestPacket> STREAM_CODEC =
             StreamCodec.of((buffer, packet) -> {}, buffer -> new BeefToolLayoutRequestPacket());
 

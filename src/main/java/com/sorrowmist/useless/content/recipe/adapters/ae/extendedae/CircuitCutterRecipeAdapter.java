@@ -8,7 +8,7 @@ import com.sorrowmist.useless.content.recipe.AdapterUtils;
 import com.sorrowmist.useless.content.recipe.AdvancedAlloyFurnaceRecipe;
 import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -43,7 +43,7 @@ public class CircuitCutterRecipeAdapter implements IRecipeAdapter<CircuitCutterR
         if (holder == null) return null;
 
         CircuitCutterRecipe originalRecipe = holder.value();
-        ResourceLocation originalId = holder.id();
+        Identifier originalId = holder.id();
 
         // 获取输入材料
         IngredientStack.Item inputStack = originalRecipe.getInput();
@@ -75,7 +75,7 @@ public class CircuitCutterRecipeAdapter implements IRecipeAdapter<CircuitCutterR
                 List.of(),           // 无流体输出
                 energyCost,
                 AdapterUtils.DEFAULT_PROCESS_TIME,
-                Ingredient.EMPTY,    // 无催化剂
+                Ingredient.of(),    // 无催化剂
                 0,
                 // 电路切片器作为模具
                 Ingredient.of(new ItemStack(EAESingletons.CIRCUIT_CUTTER)),
@@ -90,8 +90,8 @@ public class CircuitCutterRecipeAdapter implements IRecipeAdapter<CircuitCutterR
             return List.of();
         }
 
-        RecipeManager recipeManager = level.getRecipeManager();
-        List<RecipeHolder<CircuitCutterRecipe>> recipes = recipeManager.getAllRecipesFor(CircuitCutterRecipe.TYPE);
+        RecipeManager recipeManager = (RecipeManager) level.recipeAccess();
+        List<RecipeHolder<CircuitCutterRecipe>> recipes = recipeManager.recipeMap().byType(CircuitCutterRecipe.TYPE);
 
         List<RecipeHolder<CircuitCutterRecipe>> matches = new ArrayList<>();
         for (RecipeHolder<CircuitCutterRecipe> holder : recipes) {

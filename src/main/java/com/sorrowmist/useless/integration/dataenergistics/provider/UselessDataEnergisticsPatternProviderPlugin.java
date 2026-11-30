@@ -19,7 +19,7 @@ import com.sorrowmist.useless.init.ModBlockEntities;
 import com.sorrowmist.useless.init.ModBlocks;
 import com.sorrowmist.useless.integration.dataenergistics.search.OmniversalPatternMoldSearchTerms;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
@@ -27,12 +27,12 @@ import java.util.List;
 /** Registers UselessMod alloy-furnace providers with Data Energistics during its common setup scan. */
 @DataEnergisticsEntrypoint
 public final class UselessDataEnergisticsPatternProviderPlugin implements DataEnergisticsPlugin {
-    private static final ResourceLocation RECIPE_CATEGORY_ID = UselessMod.id("advanced_alloy_furnace");
-    private static final ResourceLocation ADVANCED_ALLOY_FURNACE_REGISTRATION_ID =
+    private static final Identifier RECIPE_CATEGORY_ID = UselessMod.id("advanced_alloy_furnace");
+    private static final Identifier ADVANCED_ALLOY_FURNACE_REGISTRATION_ID =
             UselessMod.id("advanced_alloy_furnace");
-    private static final ResourceLocation ME_PATTERN_ASSEMBLY_REGISTRATION_ID =
+    private static final Identifier ME_PATTERN_ASSEMBLY_REGISTRATION_ID =
             UselessMod.id("me_pattern_assembly");
-    private static final ResourceLocation OMNIVERSAL_PATTERN_MOLD_SEARCH_REGISTRATION_ID =
+    private static final Identifier OMNIVERSAL_PATTERN_MOLD_SEARCH_REGISTRATION_ID =
             UselessMod.id("omniversal_pattern_mold_search");
 
     /** Public constructor required by the Data Energistics entrypoint scanner. */
@@ -40,10 +40,10 @@ public final class UselessDataEnergisticsPatternProviderPlugin implements DataEn
 
     @Override
     public void register(@NotNull DataEnergisticsRegistry registry) {
-        ResourceLocation advancedAlloyFurnaceTypeId = ModBlockEntities.ADVANCED_ALLOY_FURNACE.getId();
-        ResourceLocation advancedAlloyFurnaceItemId = ModBlocks.ADVANCED_ALLOY_FURNACE_BLOCK.getId();
-        ResourceLocation mePatternAssemblyTypeId = ModBlockEntities.ME_PATTERN_ASSEMBLY.getId();
-        ResourceLocation mePatternAssemblyItemId = ModBlocks.ME_PATTERN_ASSEMBLY.getId();
+        Identifier advancedAlloyFurnaceTypeId = ModBlockEntities.ADVANCED_ALLOY_FURNACE.getId();
+        Identifier advancedAlloyFurnaceItemId = ModBlocks.ADVANCED_ALLOY_FURNACE_BLOCK.getId();
+        Identifier mePatternAssemblyTypeId = ModBlockEntities.ME_PATTERN_ASSEMBLY.getId();
+        Identifier mePatternAssemblyItemId = ModBlocks.ME_PATTERN_ASSEMBLY.getId();
         registerAll(registry.patternProviders(), createRegistrations(
                 advancedAlloyFurnaceTypeId,
                 advancedAlloyFurnaceItemId,
@@ -57,10 +57,10 @@ public final class UselessDataEnergisticsPatternProviderPlugin implements DataEn
 
     /** Creates the two immutable provider declarations used by this integration. */
     static @NotNull List<@NotNull PatternProviderRegistration> createRegistrations(
-            @NotNull ResourceLocation advancedAlloyFurnaceTypeId,
-            @NotNull ResourceLocation advancedAlloyFurnaceItemId,
-            @NotNull ResourceLocation mePatternAssemblyTypeId,
-            @NotNull ResourceLocation mePatternAssemblyItemId) {
+            @NotNull Identifier advancedAlloyFurnaceTypeId,
+            @NotNull Identifier advancedAlloyFurnaceItemId,
+            @NotNull Identifier mePatternAssemblyTypeId,
+            @NotNull Identifier mePatternAssemblyItemId) {
         return List.of(
                 new PatternProviderRegistration(
                         metadata(
@@ -97,9 +97,9 @@ public final class UselessDataEnergisticsPatternProviderPlugin implements DataEn
     }
 
     private static @NotNull PatternProviderMetadata metadata(
-            @NotNull ResourceLocation registrationId,
-            @NotNull ResourceLocation blockEntityTypeId,
-            @NotNull ResourceLocation workstationItemId) {
+            @NotNull Identifier registrationId,
+            @NotNull Identifier blockEntityTypeId,
+            @NotNull Identifier workstationItemId) {
         // 3.4.0 起 PatternProviderMetadata 的集合参数是 FastUtil ObjectList；
         // 用 ObjectLists.singleton 提供单元素不可变视图（构造时会自行快照与排序）。
         return new PatternProviderMetadata(

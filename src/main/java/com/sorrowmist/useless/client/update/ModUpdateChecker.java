@@ -304,8 +304,8 @@ public final class ModUpdateChecker {
         }
 
         Style linkStyle = Style.EMPTY
-                .withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, PROJECT_URL))
-                .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
+                .withClickEvent(new ClickEvent.OpenUrl(java.net.URI.create(PROJECT_URL)))
+                .withHoverEvent(new HoverEvent.ShowText(
                         Component.translatable("message.useless_mod.update.hover")))
                 .applyFormat(ChatFormatting.UNDERLINE)
                 .applyFormat(ChatFormatting.GREEN);
@@ -320,7 +320,7 @@ public final class ModUpdateChecker {
         Minecraft.getInstance().execute(() -> {
             // 线程启动到回调执行之间玩家可能已经退出，回调前必须再确认一次仍是同一个玩家。
             if (Minecraft.getInstance().player == player) {
-                player.displayClientMessage(message, false);
+                player.sendSystemMessage(message);
             }
         });
     }

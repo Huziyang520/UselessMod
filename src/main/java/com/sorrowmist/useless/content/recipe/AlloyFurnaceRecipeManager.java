@@ -7,7 +7,7 @@ import appeng.api.stacks.GenericStack;
 import com.sorrowmist.useless.init.ModRecipeTypes;
 import com.sorrowmist.useless.core.config.AlloyFurnaceTierRules;
 import it.unimi.dsi.fastutil.objects.Object2LongLinkedOpenHashMap;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -16,6 +16,7 @@ import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.Level;
+import net.minecraft.core.Holder;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.common.crafting.DataComponentIngredient;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -36,6 +37,7 @@ import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import com.sorrowmist.useless.content.recipe.AdapterUtils;
 
 /**
  * 高级熔炉配方管理器
@@ -167,12 +169,12 @@ public class AlloyFurnaceRecipeManager {
 
         synchronized (this) {
             clearCache();
-            rebuildIndex(level.getRecipeManager());
+            rebuildIndex((RecipeManager) level.recipeAccess());
         }
     }
 
     private RecipeIndex ensureIndex(Level level) {
-        RecipeManager recipeManager = level.getRecipeManager();
+        RecipeManager recipeManager = (RecipeManager) level.recipeAccess();
         RecipeIndex index = recipeIndexes.get(recipeManager);
         if (index != null) return index;
 
@@ -196,8 +198,8 @@ public class AlloyFurnaceRecipeManager {
 
     private RecipeIndex buildIndex(RecipeManager recipeManager) {
         RecipeIndexBuilder builder = new RecipeIndexBuilder();
-        List<RecipeHolder<AdvancedAlloyFurnaceRecipe>> recipes = recipeManager
-                .getAllRecipesFor(ModRecipeTypes.ADVANCED_ALLOY_FURNACE_TYPE.get());
+        List<RecipeHolder<AdvancedAlloyFurnaceRecipe>> recipes = List.copyOf(recipeManager.recipeMap()
+                .byType(ModRecipeTypes.ADVANCED_ALLOY_FURNACE_TYPE.get()));
         for (RecipeHolder<AdvancedAlloyFurnaceRecipe> holder : recipes) {
             builder.indexRecipe(holder.value());
         }
@@ -286,7 +288,7 @@ public class AlloyFurnaceRecipeManager {
         }
 
         RecipeCacheKey cacheKey = RecipeCacheKey.from(context);
-        LookupCacheKey lookupKey = new LookupCacheKey(level.getRecipeManager(), cacheKey);
+        LookupCacheKey lookupKey = new LookupCacheKey((RecipeManager) level.recipeAccess(), cacheKey);
 
         CachedLookup cached = recipeCache.get(lookupKey);
         if (cached != null) {
@@ -649,7 +651,7 @@ public class AlloyFurnaceRecipeManager {
             Map<AEKey, Long> mergedKeys, @Nullable ItemStack mold, List<ItemStack> actualInputs,
             RecipeCacheKey cacheKey) {
         AdapterLookupKey lookupKey = AdapterLookupKey.of(
-                level.getRecipeManager(), adapter, cacheKey, actualInputs);
+                (RecipeManager) level.recipeAccess(), adapter, cacheKey, actualInputs);
         List<RecipeHolder<?>> cached = adapterMatchCache.get(lookupKey);
         if (cached != null) {
             return (List<RecipeHolder<T>>) (List<?>) cached;
@@ -683,7 +685,7 @@ public class AlloyFurnaceRecipeManager {
         }
 
         AdapterConversionKey key = new AdapterConversionKey(
-                level.getRecipeManager(), adapter, holder.id());
+                (RecipeManager) level.recipeAccess(), adapter, holder.id().identifier());
         return conversionCache.computeIfAbsent(key, ignored -> {
             List<AdvancedAlloyFurnaceRecipe> converted = RecipeConversionUtils.convertAll(
                     adapter, holder, level);
@@ -762,7 +764,7 @@ public class AlloyFurnaceRecipeManager {
             invalidateIndex();
             return;
         }
-        recipeIndexes.remove(level.getRecipeManager());
+        recipeIndexes.remove((RecipeManager) level.recipeAccess());
         clearCache();
         AlloyFurnaceRecipeCatalog.invalidate(level);
     }
@@ -883,7 +885,7 @@ public class AlloyFurnaceRecipeManager {
                 hasMeaningfulRequirement = true;
                 boolean represented = false;
                 try {
-                    for (ItemStack stack : ingredient.getItems()) {
+                    for (ItemStack stack : AdapterUtils.itemStacks(ingredient)) {
                         if (stack != null && !stack.isEmpty()) {
                             add(inputItemIndex, stack.getItem(), recipe);
                             represented = true;
@@ -908,7 +910,7 @@ public class AlloyFurnaceRecipeManager {
                 hasMeaningfulRequirement = true;
                 boolean represented = false;
                 try {
-                    for (ItemStack stack : mold.getItems()) {
+                    for (ItemStack stack : AdapterUtils.itemStacks(mold)) {
                         if (stack != null && !stack.isEmpty()) {
                             add(moldIndex, stack.getItem(), recipe);
                             represented = true;
@@ -929,18 +931,16 @@ public class AlloyFurnaceRecipeManager {
 
             for (LongSizedFluidIngredient counted : recipe.inputFluids()) {
                 if (counted == null || counted.amount() <= 0L
-                        || counted.ingredient() == null || counted.ingredient().isEmpty()) {
+                        || counted.ingredient() == null || counted.ingredient().fluids().isEmpty()) {
                     continue;
                 }
 
                 hasMeaningfulRequirement = true;
                 boolean represented = false;
                 try {
-                    for (FluidStack stack : counted.ingredient().getStacks()) {
-                        if (stack != null && !stack.isEmpty()) {
-                            add(inputFluidIndex, stack.getFluid(), recipe);
-                            represented = true;
-                        }
+                    for (Holder<Fluid> fluid : counted.ingredient().fluids()) {
+                        add(inputFluidIndex, fluid.value(), recipe);
+                        represented = true;
                     }
                 } catch (RuntimeException ignored) {
                     // Custom fluid ingredients are handled by the fallback list.
@@ -1054,7 +1054,7 @@ public class AlloyFurnaceRecipeManager {
     private record AdapterConversionKey(
             RecipeManager recipeManager,
             com.sorrowmist.useless.api.recipe.IRecipeAdapter<?> adapter,
-            ResourceLocation recipeId
+            Identifier recipeId
     ) {
     }
 

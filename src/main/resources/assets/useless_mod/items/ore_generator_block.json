@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "useless_mod:item/ore_generator_block"
+  }
+}

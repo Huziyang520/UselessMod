@@ -10,7 +10,7 @@ import cy.jdkdigital.productivebees.common.crafting.ingredient.BeeIngredient;
 import cy.jdkdigital.productivebees.common.recipe.BeeFishingRecipe;
 import cy.jdkdigital.productivebees.init.ModRecipeTypes;
 import cy.jdkdigital.productivebees.util.BeeCreator;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -33,7 +33,7 @@ import java.util.Map;
  * {@code ItemFishedEvent} 后按生物群系抽取独立配方并直接生成蜜蜂实体。因此此处单独读取
  * 该配方类型，并将产物由「蜜蜂实体」改为对应的<b>蜜蜂刷怪蛋</b>物品。</p>
  *
- * <p>配方按 {@link ResourceLocation} 稳定 id 转换：id 仅取自数据包中的配方 id，
+ * <p>配方按 {@link Identifier} 稳定 id 转换：id 仅取自数据包中的配方 id，
  * 不依赖生物群系集合的迭代顺序，避免万象样板在重建索引后失效。</p>
  *
  * <p>原版钓鱼适配器（{@code FishingLootRecipeAdapter}）不涉及该配方类型，两者不会重复转换。</p>
@@ -86,7 +86,7 @@ public final class BeeFishingRecipeAdapter implements IRecipeAdapter<BeeFishingR
                 List.of(),
                 AdapterUtils.DEFAULT_ENERGY,
                 AdapterUtils.DEFAULT_PROCESS_TIME,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 Ingredient.of(Items.FISHING_ROD),
                 AlloyFurnaceMode.NORMAL);
@@ -101,9 +101,9 @@ public final class BeeFishingRecipeAdapter implements IRecipeAdapter<BeeFishingR
             return List.of();
         }
 
-        RecipeManager recipeManager = level.getRecipeManager();
+        RecipeManager recipeManager = (RecipeManager) level.recipeAccess();
         List<RecipeHolder<BeeFishingRecipe>> matches = new ArrayList<>();
-        for (RecipeHolder<BeeFishingRecipe> holder : recipeManager.getAllRecipesFor(
+        for (RecipeHolder<BeeFishingRecipe> holder : recipeManager.recipeMap().byType(
                 ModRecipeTypes.BEE_FISHING_TYPE.get())) {
             BeeFishingRecipe source = holder.value();
             if (source == null || resolveSpawnEgg(source).isEmpty()) {
@@ -122,7 +122,7 @@ public final class BeeFishingRecipeAdapter implements IRecipeAdapter<BeeFishingR
         if (bee == null) {
             return ItemStack.EMPTY;
         }
-        ResourceLocation beeType = bee.getBeeType();
+        Identifier beeType = bee.getBeeType();
         if (beeType == null) {
             return ItemStack.EMPTY;
         }

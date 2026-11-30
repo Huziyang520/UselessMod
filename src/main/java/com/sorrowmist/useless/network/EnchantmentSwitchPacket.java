@@ -5,11 +5,13 @@ import com.sorrowmist.useless.api.enums.tool.EnchantMode;
 import com.sorrowmist.useless.content.items.EndlessBeafItem;
 import com.sorrowmist.useless.core.component.UComponents;
 import com.sorrowmist.useless.utils.UselessItemUtils;
+
+import java.util.List;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomModelData;
@@ -20,7 +22,7 @@ import org.jetbrains.annotations.NotNull;
 public class EnchantmentSwitchPacket implements CustomPacketPayload {
 
     public static final Type<EnchantmentSwitchPacket> TYPE = new Type<>(
-            ResourceLocation.fromNamespaceAndPath(UselessMod.MODID, "enchantment_switch"));
+            Identifier.fromNamespaceAndPath(UselessMod.MODID, "enchantment_switch"));
     public static final StreamCodec<FriendlyByteBuf, EnchantmentSwitchPacket> STREAM_CODEC = StreamCodec.of(
             (buf, pkt) -> {
                 buf.writeEnum(pkt.mode);
@@ -49,7 +51,9 @@ public class EnchantmentSwitchPacket implements CustomPacketPayload {
 
             // 切换模型数据
             stack.set(DataComponents.CUSTOM_MODEL_DATA,
-                      new CustomModelData(msg.mode == EnchantMode.FORTUNE ? 0 : 1)
+                      new CustomModelData(
+                        List.of(msg.mode == EnchantMode.FORTUNE ? 0.0F : 1.0F),
+                        List.of(), List.of(), List.of())
             );
 
             // 更新附魔

@@ -1,13 +1,16 @@
 package com.sorrowmist.useless.client.gui;
 
+
 import com.sorrowmist.useless.client.render.PatternSlotRenderer;
 import com.sorrowmist.useless.content.blockentities.multiblock.PassiveCraftingHatchBlockEntity;
 import com.sorrowmist.useless.content.menus.PassiveCraftingHatchMenu;
 import com.sorrowmist.useless.content.menus.PagedRecoverableMenu;
 import com.sorrowmist.useless.network.PassiveCraftingSettingsPacket;
 import com.sorrowmist.useless.network.PassiveCraftingSlotMultiplierPacket;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
@@ -25,6 +28,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 /**
  * Passive hatch screen: a paginated pattern inventory, the global interval/global multiplier
@@ -84,9 +88,7 @@ public final class PassiveCraftingHatchScreen
 
     public PassiveCraftingHatchScreen(
             PassiveCraftingHatchMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title);
-        imageWidth = 250;
-        imageHeight = 336;
+        super(menu, inventory, title, 250, 336);
         inventoryLabelX = 44;
         inventoryLabelY = 242;
         titleLabelX = 8;
@@ -279,7 +281,7 @@ public final class PassiveCraftingHatchScreen
         setMultiplierFieldValue(multiplier);
         lastSyncedInterval = interval;
         lastSyncedMultiplier = multiplier;
-        PacketDistributor.sendToServer(new PassiveCraftingSettingsPacket(
+        ClientPacketDistributor.sendToServer(new PassiveCraftingSettingsPacket(
                 menu.containerId, menu.getBlockPos(), interval,
                 selectedPatternSlot >= 0 ? Math.max(1L, menu.getMultiplier()) : multiplier));
         if (selectedPatternSlot >= 0) {
@@ -323,7 +325,7 @@ public final class PassiveCraftingHatchScreen
         }
         long clamped = Mth.clamp(value, 1L, menu.getMaxMultiplier());
         pendingSlotMultipliers.put(patternSlot, new long[]{clamped, PENDING_TICKS});
-        PacketDistributor.sendToServer(new PassiveCraftingSlotMultiplierPacket(
+        ClientPacketDistributor.sendToServer(new PassiveCraftingSlotMultiplierPacket(
                 menu.containerId, menu.getBlockPos(), patternSlot, clamped));
     }
 
@@ -357,7 +359,7 @@ public final class PassiveCraftingHatchScreen
         }
         pendingSlotMultipliers.clear();
         pendingGlobalResetTicks = PENDING_TICKS;
-        PacketDistributor.sendToServer(new PassiveCraftingSlotMultiplierPacket(
+        ClientPacketDistributor.sendToServer(new PassiveCraftingSlotMultiplierPacket(
                 menu.containerId, menu.getBlockPos(), -1, 0L));
     }
 
@@ -368,7 +370,7 @@ public final class PassiveCraftingHatchScreen
         }
         // A pending value of 0 reads as "back to the global default" until the snapshot catches up.
         pendingSlotMultipliers.put(patternSlot, new long[]{0L, PENDING_TICKS});
-        PacketDistributor.sendToServer(new PassiveCraftingSlotMultiplierPacket(
+        ClientPacketDistributor.sendToServer(new PassiveCraftingSlotMultiplierPacket(
                 menu.containerId, menu.getBlockPos(), patternSlot, 0L));
     }
 
@@ -446,13 +448,16 @@ public final class PassiveCraftingHatchScreen
     // ------------------------------------------------------------------
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double mouseX = event.x();
+        double mouseY = event.y();
+        int button = event.button();
         updateMultiplierHover(mouseX, mouseY);
-        if (button == 0 && hasControlDown() && multiplierHoverPatternSlot >= 0) {
+        if (button == 0 && KeyModifiers.hasControlDown() && multiplierHoverPatternSlot >= 0) {
             toggleSlotSelection(multiplierHoverPatternSlot);
             return true;
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(event, doubleClick);
     }
 
     @Override
@@ -460,7 +465,7 @@ public final class PassiveCraftingHatchScreen
         if (scrollY != 0.0D) {
             updateMultiplierHover(mouseX, mouseY);
             if (multiplierHoverPatternSlot >= 0) {
-                adjustHoveredSlotMultiplier(scrollY > 0.0D ? 1 : -1, hasShiftDown());
+                adjustHoveredSlotMultiplier(scrollY > 0.0D ? 1 : -1, KeyModifiers.hasShiftDown());
                 return true;
             }
         }
@@ -468,7 +473,8 @@ public final class PassiveCraftingHatchScreen
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+    public boolean keyPressed(KeyEvent event) {
+        int keyCode = event.key();
         if ((keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER)
                 && (intervalField.isFocused() || multiplierField.isFocused())) {
             sendSettings();
@@ -476,15 +482,14 @@ public final class PassiveCraftingHatchScreen
             return true;
         }
         if (keyCode != GLFW.GLFW_KEY_ESCAPE
-                && (consumesTextInputKey(intervalField, keyCode, scanCode, modifiers)
-                || consumesTextInputKey(multiplierField, keyCode, scanCode, modifiers))) {
+                && (consumesTextInputKey(intervalField, event) || consumesTextInputKey(multiplierField, event))) {
             return true;
         }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return super.keyPressed(event);
     }
 
-    private static boolean consumesTextInputKey(EditBox field, int keyCode, int scanCode, int modifiers) {
-        return field.keyPressed(keyCode, scanCode, modifiers) || field.canConsumeInput();
+    private static boolean consumesTextInputKey(EditBox field, KeyEvent event) {
+        return field.isFocused() && field.keyPressed(event);
     }
 
     @Override
@@ -496,7 +501,10 @@ public final class PassiveCraftingHatchScreen
     }
 
     @Override
-    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+    public boolean mouseReleased(MouseButtonEvent event) {
+        double mouseX = event.x();
+        double mouseY = event.y();
+        int button = event.button();
         previousPageButton.releaseVisualState();
         nextPageButton.releaseVisualState();
         intervalDown.releaseVisualState();
@@ -506,7 +514,7 @@ public final class PassiveCraftingHatchScreen
         applyButton.releaseVisualState();
         applySlotGlobalButton.releaseVisualState();
         applyAllButton.releaseVisualState();
-        return super.mouseReleased(mouseX, mouseY, button);
+        return super.mouseReleased(event);
     }
 
     // ------------------------------------------------------------------
@@ -514,7 +522,7 @@ public final class PassiveCraftingHatchScreen
     // ------------------------------------------------------------------
 
     @Override
-    protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
+    public void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         MachineScreenStyle.drawPanel(graphics, leftPos, topPos, imageWidth, imageHeight);
         MachineScreenStyle.drawInset(graphics,
                 leftPos + 172, topPos + 18, leftPos + 246, topPos + 142);
@@ -530,12 +538,12 @@ public final class PassiveCraftingHatchScreen
     }
 
     @Override
-    protected void renderSlot(GuiGraphics graphics, Slot slot) {
+    public void extractSlot(GuiGraphicsExtractor graphics, Slot slot, int mouseX, int mouseY) {
         int patternSlot = menu.getPatternSlotIndex(slot);
         if (patternSlot < 0 || !PatternSlotRenderer.renderPattern(
                 graphics, font, slot.getItem(), slot.x, slot.y,
                 slot.x + slot.y * imageWidth, minecraft == null ? null : minecraft.level)) {
-            super.renderSlot(graphics, slot);
+            super.extractSlot(graphics, slot, mouseX, mouseY);
         }
         if (patternSlot < 0) return;
 
@@ -556,7 +564,7 @@ public final class PassiveCraftingHatchScreen
         }
     }
 
-    private void renderSlotProgress(GuiGraphics graphics, Slot slot,
+    private void renderSlotProgress(GuiGraphicsExtractor graphics, Slot slot,
                                     PassiveCraftingHatchBlockEntity.SlotStatus status) {
         if (status.state() == PassiveCraftingHatchBlockEntity.SlotState.EMPTY) {
             return;
@@ -577,7 +585,7 @@ public final class PassiveCraftingHatchScreen
      * so the multiplier sits in the top-right corner at z 400: transparent, floating over the icon,
      * and with a drop shadow for contrast against bright item sprites.
      */
-    private void renderSlotMultiplier(GuiGraphics graphics, Slot slot, int patternSlot) {
+    private void renderSlotMultiplier(GuiGraphicsExtractor graphics, Slot slot, int patternSlot) {
         boolean configured = displayedSlotMultiplierIsCustom(patternSlot);
         if (slot.getItem().isEmpty() && !configured) {
             return;
@@ -589,17 +597,16 @@ public final class PassiveCraftingHatchScreen
         float scale = Math.min(0.75F, 14.0F / Math.max(1, font.width(text)));
         int textWidth = Math.max(1, Math.round(font.width(text) * scale));
         var pose = graphics.pose();
-        pose.pushPose();
-        pose.translate(0.0F, 0.0F, BADGE_Z);
-        pose.translate(slot.x + 16 - textWidth - 1, slot.y + 1, 0.0F);
-        pose.scale(scale, scale, 1.0F);
-        graphics.drawString(font, text, 0, 0,
+        pose.pushMatrix();
+        pose.translate(slot.x + 16 - textWidth - 1, slot.y + 1);
+        pose.scale(scale, scale);
+        graphics.text(font, text, 0, 0,
                 configured ? MULTIPLIER_CUSTOM_COLOR : MULTIPLIER_INHERITED_COLOR, true);
-        pose.popPose();
+        pose.popMatrix();
     }
 
     /** One-pixel frame around the ctrl-selected slot, drawn over the badge. */
-    private void renderSelectionFrame(GuiGraphics graphics, Slot slot) {
+    private void renderSelectionFrame(GuiGraphicsExtractor graphics, Slot slot) {
         int left = slot.x - 1;
         int top = slot.y - 1;
         int right = slot.x + 17;
@@ -611,26 +618,26 @@ public final class PassiveCraftingHatchScreen
     }
 
     @Override
-    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
-        graphics.drawString(font, title, titleLabelX, titleLabelY,
+    public void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+        graphics.text(font, title, titleLabelX, titleLabelY,
                 MachineScreenStyle.TEXT_COLOR, false);
         String page = (menu.getPage() + 1) + "/" + menu.getPageCount();
-        graphics.drawString(font, page, 126 - font.width(page), 6,
+        graphics.text(font, page, 126 - font.width(page), 6,
                 menu.isRecoveryPage() ? MachineScreenStyle.ERROR_TEXT_COLOR : MachineScreenStyle.MUTED_TEXT_COLOR,
                 false);
-        graphics.drawString(font, playerInventoryTitle,
+        graphics.text(font, playerInventoryTitle,
                 inventoryLabelX, inventoryLabelY, MachineScreenStyle.TEXT_COLOR, false);
-        graphics.drawString(font,
+        graphics.text(font,
                 Component.translatable("gui.useless_mod.passive_crafting.interval"),
                 177, 22, MachineScreenStyle.TEXT_COLOR, false);
-        graphics.drawString(font,
+        graphics.text(font,
                 Component.translatable("gui.useless_mod.passive_crafting.multiplier"),
                 177, 66, MachineScreenStyle.TEXT_COLOR, false);
-        graphics.drawString(font,
+        graphics.text(font,
                 Component.translatable("gui.useless_mod.passive_crafting.max_multiplier",
                         ScaledEnergyAmount.format(menu.getMaxMultiplier())),
                 8, 204, MachineScreenStyle.MUTED_TEXT_COLOR, false);
-        graphics.drawString(font,
+        graphics.text(font,
                 Component.translatable("gui.useless_mod.passive_crafting.countdown",
                         menu.getCountdownTicks()),
                 8, 215, MachineScreenStyle.MUTED_TEXT_COLOR, false);
@@ -641,10 +648,10 @@ public final class PassiveCraftingHatchScreen
         if (patternSlot >= 0) {
             var status = menu.getSlotStatus(patternSlot);
             Component statusText = statusComponent(status);
-            graphics.drawString(font, font.split(statusText, 156).getFirst(),
+            graphics.text(font, font.split(statusText, 156).getFirst(),
                     8, 227, statusColor(status.state()), false);
             if (status.maxProgress() > 0) {
-                graphics.drawString(font,
+                graphics.text(font,
                         Component.translatable("gui.useless_mod.passive_crafting.progress",
                                 status.progress(), status.maxProgress()),
                         8, 239, MachineScreenStyle.MUTED_TEXT_COLOR, false);
@@ -653,9 +660,9 @@ public final class PassiveCraftingHatchScreen
             Component state = Component.translatable(menu.isFormed()
                     ? "gui.useless_mod.passive_crafting.connected"
                     : "gui.useless_mod.passive_crafting.unformed");
-            graphics.drawString(font, state, 8, 227,
+            graphics.text(font, state, 8, 227,
                     menu.isFormed() ? 0xFF2E7D32 : 0xFFA66A00, false);
-            graphics.drawString(font,
+            graphics.text(font,
                     Component.translatable("gui.useless_mod.passive_crafting.active_slots",
                             menu.getActivePatternSlots(), menu.getConfiguredPatternSlots()),
                     8, 239, MachineScreenStyle.MUTED_TEXT_COLOR, false);
@@ -667,7 +674,7 @@ public final class PassiveCraftingHatchScreen
      * goes through {@link Font#split} so a long translation wraps instead of spilling out of the
      * inset.
      */
-    private void renderSlotMultiplierReadout(GuiGraphics graphics) {
+    private void renderSlotMultiplierReadout(GuiGraphicsExtractor graphics) {
         int target = readoutPatternSlot();
         if (target < 0) {
             drawReadoutRow(graphics, 0,
@@ -700,12 +707,12 @@ public final class PassiveCraftingHatchScreen
                 custom ? MULTIPLIER_CUSTOM_COLOR : MachineScreenStyle.MUTED_TEXT_COLOR);
     }
 
-    private void drawReadoutRow(GuiGraphics graphics, int row, Component text, int color) {
+    private void drawReadoutRow(GuiGraphicsExtractor graphics, int row, Component text, int color) {
         var lines = font.split(text, READOUT_WIDTH);
         if (lines.isEmpty()) {
             return;
         }
-        graphics.drawString(font, lines.getFirst(), READOUT_X,
+        graphics.text(font, lines.getFirst(), READOUT_X,
                 READOUT_TOP + row * READOUT_ROW_HEIGHT, color, false);
     }
 
@@ -745,10 +752,10 @@ public final class PassiveCraftingHatchScreen
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         updateMultiplierHover(mouseX, mouseY);
-        super.render(graphics, mouseX, mouseY, partialTick);
-        renderTooltip(graphics, mouseX, mouseY);
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        extractTooltip(graphics, mouseX, mouseY);
         int patternSlot = menu.getPatternSlotIndex(hoveredSlot);
         if (hoveredSlot != null && patternSlot >= 0 && hoveredSlot.getItem().isEmpty()) {
             var status = menu.getSlotStatus(patternSlot);
@@ -765,7 +772,7 @@ public final class PassiveCraftingHatchScreen
                 lines.add(Component.translatable(
                         "gui.useless_mod.passive_crafting.slot_multiplier_edit_hint"));
             }
-            graphics.renderTooltip(font, lines, Optional.empty(), mouseX, mouseY);
+            graphics.setTooltipForNextFrame(font, lines, Optional.empty(), mouseX, mouseY);
         }
     }
 }

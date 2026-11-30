@@ -11,7 +11,7 @@ import hellfirepvp.astralsorcery.common.lib.BlocksAS;
 import hellfirepvp.astralsorcery.common.lib.RecipeTypesAS;
 import hellfirepvp.astralsorcery.common.recipe.infusion.InfusionRecipe;
 import hellfirepvp.astralsorcery.common.tile.TileInfuser;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -24,6 +24,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.world.item.crafting.RecipeManager;
 
 /**
  * 将星能注入器（Astral Sorcery 的液态星能注入配方）转换为高级合金炉配方。
@@ -78,7 +79,7 @@ public final class InfusionRecipeAdapter implements IRecipeAdapter<InfusionRecip
 
         // 方块取液路径恒存在：模具仅含注入器，按单次执行耗尽一个星能液方块折算，即固定一桶。
         // 概率非正表示配方不消耗流体，此时该路径不声明流体需求，但仍作为可执行变体保留。
-        ResourceLocation baseId = AdapterUtils.convertedId(holder.id());
+        Identifier baseId = AdapterUtils.convertedId(holder.id());
         List<AdvancedAlloyFurnaceRecipe> converted = new ArrayList<>(2);
         converted.add(buildVariant(recipe, baseId.withSuffix("_block"), itemInput, output,
                 blockPathAmount(recipe), false));
@@ -111,7 +112,7 @@ public final class InfusionRecipeAdapter implements IRecipeAdapter<InfusionRecip
      * @param withChalice 是否追加圣杯作为二级模具
      * @return 转换后的合金炉配方
      */
-    private static AdvancedAlloyFurnaceRecipe buildVariant(InfusionRecipe recipe, ResourceLocation id,
+    private static AdvancedAlloyFurnaceRecipe buildVariant(InfusionRecipe recipe, Identifier id,
                                                             Ingredient itemInput, ItemStack output,
                                                             int fluidAmount, boolean withChalice) {
         List<LongSizedFluidIngredient> inputFluids = fluidAmount > 0
@@ -128,7 +129,7 @@ public final class InfusionRecipeAdapter implements IRecipeAdapter<InfusionRecip
                 List.of(),
                 AdapterUtils.DEFAULT_ENERGY,
                 resolveProcessTime(recipe),
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 buildMolds(withChalice),
                 AlloyFurnaceMode.NORMAL);
@@ -178,8 +179,8 @@ public final class InfusionRecipeAdapter implements IRecipeAdapter<InfusionRecip
         if (mergedInputs == null || mergedInputs.isEmpty()) return List.of();
 
         List<RecipeHolder<InfusionRecipe>> matches = new ArrayList<>();
-        for (RecipeHolder<InfusionRecipe> holder : level.getRecipeManager()
-                .getAllRecipesFor(RecipeTypesAS.INFUSION_TYPE.get())) {
+        for (RecipeHolder<InfusionRecipe> holder : ((RecipeManager) level.recipeAccess()).recipeMap()
+                .byType(RecipeTypesAS.INFUSION_TYPE.get())) {
             InfusionRecipe recipe = holder.value();
             if (recipe == null || AdapterUtils.isIngredientEmpty(recipe.getItemInput())) continue;
             if (!AdapterUtils.matchesRequired(mergedInputs, Map.of(recipe.getItemInput(), 1L))) continue;

@@ -9,7 +9,7 @@ import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.LongSizedFluidIngredient;
 import com.sorrowmist.useless.content.recipe.RecipeSourceIds;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -46,12 +46,12 @@ public final class FluidSievingMachineRecipeAdapter
     public List<RecipeHolder<IndustrialForegoingSyntheticRecipe>> getGeneratedRecipes(Level level) {
         if (level == null) return List.of();
         List<AdvancedAlloyFurnaceRecipe> recipes = new ArrayList<>();
-        for (ResourceLocation rawTag : IndustrialForegoingRecipeAdapterUtils.validRawMaterialTags()) {
+        for (Identifier rawTag : IndustrialForegoingRecipeAdapterUtils.validRawMaterialTags()) {
             FluidStack input = IndustrialForegoingRecipeAdapterUtils.fermentedOreMeat(rawTag, FLUID_AMOUNT);
             ItemStack output = OreTitaniumFluidType.getOutputDust(input);
             if (output == null || output.isEmpty()) continue;
 
-            ResourceLocation id = ResourceLocation.fromNamespaceAndPath(
+            Identifier id = Identifier.fromNamespaceAndPath(
                     RecipeSourceIds.INDUSTRIAL_FOREGOING,
                     "fluid_sieving_" + IndustrialForegoingRecipeAdapterUtils.tagPath(rawTag));
             int processTime = IndustrialForegoingRecipeAdapterUtils.positive(
@@ -62,7 +62,7 @@ public final class FluidSievingMachineRecipeAdapter
                     List.of(LongSizedFluidIngredient.from(input)), List.of(), List.of(output.copy()),
                     List.of(), List.of(), IndustrialForegoingRecipeAdapterUtils.energyPerTick(
                             FluidSievingMachineConfig.powerPerTick, processTime), processTime,
-                    Ingredient.EMPTY, 0,
+                    Ingredient.of(), 0,
                     List.of(Ingredient.of(new ItemStack(
                             ModuleResourceProduction.FLUID_SIEVING_MACHINE.getBlock()))),
                     AlloyFurnaceMode.NORMAL));

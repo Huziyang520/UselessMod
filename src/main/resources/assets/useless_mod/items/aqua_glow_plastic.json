@@ -1,0 +1,12 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "useless_mod:item/aqua_glow_plastic",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": -13565959
+      }
+    ]
+  }
+}

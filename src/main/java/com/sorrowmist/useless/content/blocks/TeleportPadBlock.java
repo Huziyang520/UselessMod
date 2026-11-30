@@ -6,7 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -28,7 +28,7 @@ public class TeleportPadBlock extends Block {
     }
 
     @Override
-    protected @NotNull ItemInteractionResult useItemOn(@NotNull ItemStack stack,
+    protected @NotNull InteractionResult useItemOn(@NotNull ItemStack stack,
                                                          @NotNull BlockState state,
                                                          @NotNull Level level,
                                                          @NotNull BlockPos pos,
@@ -36,7 +36,7 @@ public class TeleportPadBlock extends Block {
                                                          @NotNull InteractionHand hand,
                                                          @NotNull BlockHitResult hitResult) {
         handleUse(level, pos, player);
-        return ItemInteractionResult.sidedSuccess(level.isClientSide());
+        return level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER;
     }
 
     @Override
@@ -46,7 +46,7 @@ public class TeleportPadBlock extends Block {
                                                         @NotNull Player player,
                                                         @NotNull BlockHitResult hitResult) {
         handleUse(level, pos, player);
-        return InteractionResult.sidedSuccess(level.isClientSide());
+        return (level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER);
     }
 
     private void handleUse(Level level, BlockPos pos, Player player) {

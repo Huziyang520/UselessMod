@@ -203,7 +203,7 @@ public final class FluidIngredientAllocator {
         if (requirements.size() == 1) {
             LongSizedFluidIngredient requirement = requirements.getFirst();
             if (requirement == null || requirement.amount() <= 0) return Integer.MAX_VALUE;
-            if (requirement.ingredient() == null || requirement.ingredient().isEmpty()) return 0;
+            if (requirement.ingredient() == null || requirement.ingredient().fluids().isEmpty()) return 0;
             long available = 0L;
             if (supplies != null) {
                 for (FluidStack stack : supplies) {
@@ -250,7 +250,7 @@ public final class FluidIngredientAllocator {
         if (requirements.size() == 1) {
             LongSizedFluidIngredient requirement = requirements.getFirst();
             if (requirement == null || requirement.amount() <= 0) return Integer.MAX_VALUE;
-            if (requirement.ingredient() == null || requirement.ingredient().isEmpty()) return 0;
+            if (requirement.ingredient() == null || requirement.ingredient().fluids().isEmpty()) return 0;
             long available = 0L;
             for (int i = 0; i < count; i++) {
                 FluidStack stack = tanks[i] == null ? FluidStack.EMPTY : tanks[i].getFluid();
@@ -291,7 +291,7 @@ public final class FluidIngredientAllocator {
         if (requirements == null || operations <= 0L) return result;
         for (LongSizedFluidIngredient requirement : requirements) {
             if (requirement == null || requirement.amount() <= 0) continue;
-            if (requirement.ingredient() == null || requirement.ingredient().isEmpty()) {
+            if (requirement.ingredient() == null || requirement.ingredient().fluids().isEmpty()) {
                 return null;
             }
             result.add(new Demand(requirement.ingredient(), saturatingMultiply(requirement.amount(), operations)));
@@ -329,7 +329,7 @@ public final class FluidIngredientAllocator {
             Supply supply = supplies.get(i);
             for (int j = 0; j < demands.size(); j++) {
                 FluidIngredient ingredient = demands.get(j).ingredient();
-                if (ingredient != null && !ingredient.isEmpty() && ingredient.test(supply.stack())) {
+                if (ingredient != null && !ingredient.fluids().isEmpty() && ingredient.test(supply.stack())) {
                     network.addEdge(supplyStart + i, demandStart + j, totalDemand);
                 }
             }

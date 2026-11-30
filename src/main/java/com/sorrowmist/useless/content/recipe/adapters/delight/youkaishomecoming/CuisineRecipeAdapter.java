@@ -5,10 +5,8 @@ import com.sorrowmist.useless.content.recipe.AdapterUtils;
 import com.sorrowmist.useless.content.recipe.AdvancedAlloyFurnaceRecipe;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.RecipeSourceIds;
-import com.sorrowmist.useless.content.recipe.adapters.delight.DelightRecipeAdapterUtils;
-import com.sorrowmist.useless.content.recipe.adapters.delight.DelightSyntheticRecipe;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -23,17 +21,17 @@ import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.world.item.crafting.RecipeManager;
 
 /** Converts Youkai's cuisine-board recipes. */
-public final class CuisineRecipeAdapter implements IRecipeAdapter<DelightSyntheticRecipe> {
     private static final List<String> SOURCE_CLASSES = List.of(
             "dev.xkmc.youkaishomecoming.content.pot.table.recipe.FixedCuisineRecipe",
             "dev.xkmc.youkaishomecoming.content.pot.table.recipe.MixedCuisineRecipe",
             "dev.xkmc.youkaishomecoming.content.pot.table.recipe.OrderedCuisineRecipe",
             "dev.xkmc.youkaishomecoming.content.pot.table.recipe.UnorderedCuisineRecipe"
     );
-    private static final ResourceLocation CUISINE_BOARD_ID =
-            ResourceLocation.fromNamespaceAndPath("youkaisfeasts", "cuisine_board");
+    private static final Identifier CUISINE_BOARD_ID =
+            Identifier.fromNamespaceAndPath("youkaisfeasts", "cuisine_board");
 
     @Override
     public String sourceId() {
@@ -41,19 +39,16 @@ public final class CuisineRecipeAdapter implements IRecipeAdapter<DelightSynthet
     }
 
     @Override
-    public Class<DelightSyntheticRecipe> getRecipeClass() {
         return DelightSyntheticRecipe.class;
     }
 
     @Override
     public ItemStack getMoldItem() {
-        Item item = DelightRecipeAdapterUtils.registeredItem(CUISINE_BOARD_ID);
         return item == null ? ItemStack.EMPTY : item.getDefaultInstance();
     }
 
     @Override
     public List<AdvancedAlloyFurnaceRecipe> convertAll(
-            RecipeHolder<DelightSyntheticRecipe> holder, Level level) {
         if (holder == null || holder.value() == null
                 || holder.value().convertedRecipe() == null) {
             return List.of();
@@ -62,38 +57,32 @@ public final class CuisineRecipeAdapter implements IRecipeAdapter<DelightSynthet
     }
 
     @Override
-    public List<RecipeHolder<DelightSyntheticRecipe>> getGeneratedRecipes(Level level) {
         if (level == null) {
             return List.of();
         }
 
-        List<RecipeHolder<DelightSyntheticRecipe>> generated = new ArrayList<>();
-        for (RecipeHolder<?> holder : level.getRecipeManager().getRecipes()) {
+        for (RecipeHolder<?> holder : (RecipeManager) level.recipeAccess().getRecipes()) {
             if (holder.value() == null
                     || !SOURCE_CLASSES.contains(holder.value().getClass().getName())) {
                 continue;
             }
             AdvancedAlloyFurnaceRecipe converted = convertSource(holder.id(), holder.value());
             if (converted != null) {
-                generated.add(new RecipeHolder<>(converted.id(), new DelightSyntheticRecipe(converted)));
             }
         }
         return List.copyOf(generated);
     }
 
     @Override
-    public List<RecipeHolder<DelightSyntheticRecipe>> findMatchingRecipes(
             Level level, Map<Ingredient, Long> mergedInputs,
             Map<FluidStack, Long> mergedFluids, @Nullable ItemStack mold) {
         if (level == null || !matchesMold(mold)) {
             return List.of();
         }
 
-        List<RecipeHolder<DelightSyntheticRecipe>> matches = new ArrayList<>();
         for (RecipeHolder<DelightSyntheticRecipe> holder : getGeneratedRecipes(level)) {
             AdvancedAlloyFurnaceRecipe recipe = holder.value().convertedRecipe();
             if (recipe != null
-                    && DelightRecipeAdapterUtils.matchesItems(recipe.inputs(), mergedInputs, List.of())
                     && DelightRecipeAdapterUtils.matchesFluids(recipe.inputFluids(), mergedFluids)) {
                 matches.add(holder);
             }
@@ -102,11 +91,9 @@ public final class CuisineRecipeAdapter implements IRecipeAdapter<DelightSynthet
     }
 
     @Nullable
-    private static AdvancedAlloyFurnaceRecipe convertSource(ResourceLocation sourceId,
+    private static AdvancedAlloyFurnaceRecipe convertSource(Identifier sourceId,
                                                               Object source) {
-        ResourceLocation base = DelightRecipeAdapterUtils.fieldValue(
-                source, "base", ResourceLocation.class);
-        ItemStack output = DelightRecipeAdapterUtils.fieldValue(source, "result", ItemStack.class);
+                source, "base", Identifier.class);
         if (base == null || output == null || output.isEmpty() || output.getCount() <= 0) {
             return null;
         }
@@ -126,14 +113,14 @@ public final class CuisineRecipeAdapter implements IRecipeAdapter<DelightSynthet
                 List.of(),
                 AdapterUtils.DEFAULT_ENERGY,
                 AdapterUtils.DEFAULT_PROCESS_TIME,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 List.of(AdapterUtils.toMoldIngredient(moldStack())),
                 AlloyFurnaceMode.NORMAL
         );
     }
 
-    private static List<Ingredient> sourceIngredients(Object source, ResourceLocation base) {
+    private static List<Ingredient> sourceIngredients(Object source, Identifier base) {
         List<Ingredient> baseIngredients = new ArrayList<>();
         List<Ingredient> customIngredients = new ArrayList<>();
         collectBaseIngredients(base, baseIngredients, customIngredients);
@@ -153,7 +140,6 @@ public final class CuisineRecipeAdapter implements IRecipeAdapter<DelightSynthet
     }
 
     private static void appendIngredients(List<Ingredient> target, Object source, String field) {
-        List<?> values = DelightRecipeAdapterUtils.fieldValue(source, field, List.class);
         if (values == null) {
             return;
         }
@@ -164,7 +150,7 @@ public final class CuisineRecipeAdapter implements IRecipeAdapter<DelightSynthet
         }
     }
 
-    private static void collectBaseIngredients(ResourceLocation base,
+    private static void collectBaseIngredients(Identifier base,
                                                List<Ingredient> baseIngredients,
                                                List<Ingredient> customIngredients) {
         try {
@@ -198,7 +184,7 @@ public final class CuisineRecipeAdapter implements IRecipeAdapter<DelightSynthet
             // Fall back to a direct item base below when the optional table model is unavailable.
         }
 
-        Item item = BuiltInRegistries.ITEM.get(base);
+        Item item = BuiltInRegistries.ITEM.getValue(base);
         if (item != null && item != Items.AIR) {
             baseIngredients.add(Ingredient.of(item));
         }
@@ -206,7 +192,6 @@ public final class CuisineRecipeAdapter implements IRecipeAdapter<DelightSynthet
 
     @Nullable
     private static ItemStack moldStack() {
-        Item item = DelightRecipeAdapterUtils.registeredItem(CUISINE_BOARD_ID);
         return item == null ? null : item.getDefaultInstance();
     }
 }

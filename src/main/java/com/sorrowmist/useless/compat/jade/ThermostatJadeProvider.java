@@ -4,7 +4,7 @@ import com.sorrowmist.useless.UselessMod;
 import com.sorrowmist.useless.content.blockentities.ThermostatBlockEntity;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.IBlockComponentProvider;
 import snownee.jade.api.ITooltip;
@@ -19,7 +19,7 @@ import snownee.jade.api.config.IPluginConfig;
 public enum ThermostatJadeProvider implements IBlockComponentProvider {
     INSTANCE;
 
-    private static final ResourceLocation UID = UselessMod.id("temperature_regulator");
+    private static final Identifier UID = UselessMod.id("temperature_regulator");
 
     @Override
     public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
@@ -38,7 +38,7 @@ public enum ThermostatJadeProvider implements IBlockComponentProvider {
     }
 
     @Override
-    public ResourceLocation getUid() {
+    public Identifier getUid() {
         return UID;
     }
 }

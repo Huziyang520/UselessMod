@@ -9,7 +9,7 @@ import com.sorrowmist.useless.content.recipe.AdvancedAlloyFurnaceRecipe;
 import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -28,7 +28,7 @@ import java.util.Map;
 /** Converts Summoning Rituals item-output altar recipes into alloy-furnace recipes. */
 public final class SummoningRitualsAltarRecipeAdapter implements IRecipeAdapter<AltarRecipe> {
     private static final Logger LOGGER = LogUtils.getLogger();
-    private static final ResourceLocation ALTAR_ID = ResourceLocation.fromNamespaceAndPath(
+    private static final Identifier ALTAR_ID = Identifier.fromNamespaceAndPath(
             "summoningrituals", "altar");
 
     @Override
@@ -64,7 +64,7 @@ public final class SummoningRitualsAltarRecipeAdapter implements IRecipeAdapter<
                 List.of(),
                 AdapterUtils.DEFAULT_ENERGY,
                 converted.processTime(),
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 AdapterUtils.toMoldIngredient(getMoldItem()),
                 AlloyFurnaceMode.NORMAL
@@ -80,8 +80,8 @@ public final class SummoningRitualsAltarRecipeAdapter implements IRecipeAdapter<
         }
 
         List<RecipeHolder<AltarRecipe>> matches = new ArrayList<>();
-        RecipeManager recipeManager = level.getRecipeManager();
-        for (RecipeHolder<AltarRecipe> holder : recipeManager.getAllRecipesFor(
+        RecipeManager recipeManager = (RecipeManager) level.recipeAccess();
+        for (RecipeHolder<AltarRecipe> holder : recipeManager.recipeMap().byType(
                 Registration.ALTAR_RECIPE_TYPE.get())) {
             AltarRecipe source = holder.value();
             Converted converted = source == null ? null : convertData(source);

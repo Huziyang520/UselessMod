@@ -13,7 +13,7 @@ import dev.dubhe.anvilcraft.init.block.ModBlockTags;
 import dev.dubhe.anvilcraft.init.recipe.ModRecipeTypes;
 import dev.dubhe.anvilcraft.recipe.anvil.collision.AnvilCollisionCraftRecipe;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -28,6 +28,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.world.item.crafting.RecipeManager;
 
 /** 按上游碰撞事件的铁砧消耗、撞击目标和速度优先级转换静态配方。 */
 public final class AnvilCollisionRecipeAdapter implements IRecipeAdapter<AnvilCollisionCraftRecipe> {
@@ -77,9 +78,9 @@ public final class AnvilCollisionRecipeAdapter implements IRecipeAdapter<AnvilCo
         var scaled = ExpectedOutputScaler.scale(weighted);
         if (scaled.isEmpty() || scaled.get().outputs().isEmpty()) return List.of();
         List<RecipeHolder<AnvilCollisionCraftRecipe>> peers =
-                level.getRecipeManager().getAllRecipesFor(ModRecipeTypes.ANVIL_COLLISION_CRAFT.get());
+                ((RecipeManager) level.recipeAccess()).recipeMap().byType(ModRecipeTypes.ANVIL_COLLISION_CRAFT.get());
         var hitBlocks = source.hitBlock().getBlocks();
-        Map<ResourceLocation, AdvancedAlloyFurnaceRecipe> recipes = new LinkedHashMap<>();
+        Map<Identifier, AdvancedAlloyFurnaceRecipe> recipes = new LinkedHashMap<>();
         for (int speed : SPEEDS) {
             if (speed < source.speed()) continue;
             for (var hitHolder : hitBlocks) {
@@ -107,7 +108,7 @@ public final class AnvilCollisionRecipeAdapter implements IRecipeAdapter<AnvilCo
                         inputs.add(new CountedIngredient(entry.getKey(), Math.multiplyExact(entry.getValue(), operations)));
                     }
                     if (inputs.isEmpty()) continue;
-                    ResourceLocation base = AdapterUtils.convertedId(holder.id()).withSuffix("/speed/" + speed);
+                    Identifier base = AdapterUtils.convertedId(holder.id()).withSuffix("/speed/" + speed);
                     // 以 32 档为基准，能耗随配方要求的碰撞速度线性缩放。
                     int processTime = Math.multiplyExact(AdapterUtils.DEFAULT_PROCESS_TIME, operations);
                     long energy = Math.multiplyExact(
@@ -115,11 +116,11 @@ public final class AnvilCollisionRecipeAdapter implements IRecipeAdapter<AnvilCo
                             speed / (long) BASE_COLLISION_SPEED);
                     AdvancedAlloyFurnaceRecipe preview = new AdvancedAlloyFurnaceRecipe(base, inputs,
                             List.of(), List.of(), scaled.get().outputs(), List.of(), List.of(),
-                            energy, processTime, Ingredient.EMPTY, 0,
+                            energy, processTime, Ingredient.of(), 0,
                             molds, AlloyFurnaceMode.NORMAL);
-                    ResourceLocation id = base;
+                    Identifier id = base;
                     if (hitBlocks.size() > 1) {
-                        ResourceLocation hitId = BuiltInRegistries.BLOCK.getKey(hit);
+                        Identifier hitId = BuiltInRegistries.BLOCK.getKey(hit);
                         if (hitId == null) continue;
                         id = base.withSuffix("/hit/" + hitId.getNamespace() + "/" + hitId.getPath());
                     }
@@ -159,7 +160,7 @@ public final class AnvilCollisionRecipeAdapter implements IRecipeAdapter<AnvilCo
             Map<Ingredient, Long> mergedInputs, Map<FluidStack, Long> mergedFluids, @Nullable ItemStack mold) {
         if (level == null || mergedInputs == null) return List.of();
         List<RecipeHolder<AnvilCollisionCraftRecipe>> matches = new ArrayList<>();
-        for (var holder : level.getRecipeManager().getAllRecipesFor(ModRecipeTypes.ANVIL_COLLISION_CRAFT.get())) {
+        for (var holder : ((RecipeManager) level.recipeAccess()).recipeMap().byType(ModRecipeTypes.ANVIL_COLLISION_CRAFT.get())) {
             for (var recipe : convertAll(holder, level)) {
                 if (recipe.molds().size() > 1 || !AdapterUtils.matchesMold(recipe.mold(), mold)) continue;
                 Map<Ingredient, Long> required = new LinkedHashMap<>();

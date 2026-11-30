@@ -70,7 +70,7 @@ public final class EnchanterRecipeAdapter implements IRecipeAdapter<EnchanterRec
                 List.of(),
                 Math.max(1, source.getXPCostForLevel(1)),
                 AdapterUtils.DEFAULT_PROCESS_TIME,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 AdapterUtils.toMoldIngredient(getMoldItem()),
                 AlloyFurnaceMode.NORMAL
@@ -85,8 +85,8 @@ public final class EnchanterRecipeAdapter implements IRecipeAdapter<EnchanterRec
             return List.of();
         }
         List<RecipeHolder<EnchanterRecipe>> matches = new ArrayList<>();
-        RecipeManager manager = level.getRecipeManager();
-        for (RecipeHolder<EnchanterRecipe> holder : manager.getAllRecipesFor(
+        RecipeManager manager = (RecipeManager) level.recipeAccess();
+        for (RecipeHolder<EnchanterRecipe> holder : manager.recipeMap().byType(
                 EIORecipes.ENCHANTING.type().get())) {
             EnchanterRecipe source = holder.value();
             CountedIngredient catalyst = EnderIOAdapterUtils.counted(source.input());

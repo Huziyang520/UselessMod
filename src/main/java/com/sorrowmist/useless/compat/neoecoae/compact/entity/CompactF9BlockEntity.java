@@ -9,7 +9,6 @@ import appeng.api.stacks.KeyCounter;
 import appeng.api.networking.ticking.TickRateModulation;
 import appeng.api.orientation.BlockOrientation;
 import cn.dancingsnow.neoecoae.api.ECOTier;
-import cn.dancingsnow.neoecoae.api.CraftingPatternMenuHost;
 import cn.dancingsnow.neoecoae.api.ECOPatternInsertionResult;
 import cn.dancingsnow.neoecoae.api.me.network.CraftingCapabilitySnapshot;
 import cn.dancingsnow.neoecoae.api.me.provider.ECOBatchDispatchContext;
@@ -21,7 +20,6 @@ import com.sorrowmist.useless.compat.neoecoae.compact.shadow.ShadowPatternBusBlo
 import cn.dancingsnow.neoecoae.blocks.entity.crafting.ECOCraftingSystemBlockEntity;
 import cn.dancingsnow.neoecoae.blocks.entity.crafting.ECOCraftingWorkerBlockEntity;
 import cn.dancingsnow.neoecoae.gui.crafting.CraftingControllerPanelState;
-import cn.dancingsnow.neoecoae.gui.crafting.CraftingPatternMenu;
 import cn.dancingsnow.neoecoae.multiblock.calculator.NECraftingClusterCalculator;
 import cn.dancingsnow.neoecoae.multiblock.cluster.NECraftingCluster;
 import cn.dancingsnow.neoecoae.multiblock.cluster.NECraftingNetworkCluster;
@@ -29,6 +27,8 @@ import com.lowdragmc.lowdraglib2.gui.factory.BlockUIMenuType;
 import com.lowdragmc.lowdraglib2.gui.ui.ModularUI;
 import com.lowdragmc.lowdraglib2.syncdata.rpc.RPCSender;
 import com.sorrowmist.useless.compat.neoecoae.compact.NeoEcoCompactRegistry;
+import com.sorrowmist.useless.compat.neoecoae.compact.block.CompactInterfaceAccess;
+import com.sorrowmist.useless.utils.NbtValueIo;
 import com.sorrowmist.useless.compat.neoecoae.compact.block.CompactTicker;
 import com.sorrowmist.useless.compat.neoecoae.compact.calculator.CompactHost;
 import com.sorrowmist.useless.compat.neoecoae.compact.cluster.CompactCraftingCluster;
@@ -52,6 +52,8 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -94,8 +96,8 @@ import java.util.UUID;
  * {@link ExternalInventoryStore} 里那份 UUID 键控的外置存档中（见 {@link #PATTERN_BUS_KEY}）。</p>
  */
 public class CompactF9BlockEntity extends ECOCraftingSystemBlockEntity
-        implements CompactHost<NECraftingCluster>, CompactTicker, ECOJobAwareCraftingProvider, ECOFastPathDispatchProvider,
-        CraftingPatternMenuHost {
+        implements CompactHost<NECraftingCluster>, CompactTicker, ECOJobAwareCraftingProvider,
+        ECOFastPathDispatchProvider {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CompactF9BlockEntity.class);
 
@@ -410,9 +412,7 @@ public class CompactF9BlockEntity extends ECOCraftingSystemBlockEntity
         for (int index = 1; index < fleet.size(); index++) {
             ECOCraftingSystemBlockEntity host = fleet.get(index).getController();
             host.getRootStorage().requireInit();
-            CompoundTag hostData = new CompoundTag();
-            host.saveManagedPersistentData(registries, hostData, false);
-            saved.add(hostData);
+            saved.add(NbtValueIo.write(registries, out -> host.saveManagedPersistentData(out, false)));
         }
         return saved;
     }
@@ -420,9 +420,7 @@ public class CompactF9BlockEntity extends ECOCraftingSystemBlockEntity
     private ListTag captureShadowWorkerData(HolderLookup.Provider registries) {
         ListTag saved = new ListTag();
         for (ECOCraftingWorkerBlockEntity worker : shadowWorkers) {
-            CompoundTag workerData = new CompoundTag();
-            worker.saveAdditional(workerData, registries);
-            saved.add(workerData);
+            saved.add(NbtValueIo.write(registries, worker::saveAdditional));
         }
         return saved;
     }
@@ -434,7 +432,8 @@ public class CompactF9BlockEntity extends ECOCraftingSystemBlockEntity
         for (int index = 1; index < fleet.size() && index <= pendingShadowHostData.size(); index++) {
             ECOCraftingSystemBlockEntity host = fleet.get(index).getController();
             host.getRootStorage().requireInit();
-            host.loadManagedPersistentData(registries, pendingShadowHostData.getCompound(index - 1));
+            host.loadManagedPersistentData(NbtValueIo.input(registries,
+                    pendingShadowHostData.getCompoundOrEmpty(index - 1)));
         }
         pendingShadowHostData = null;
     }
@@ -445,7 +444,8 @@ public class CompactF9BlockEntity extends ECOCraftingSystemBlockEntity
         }
         int count = Math.min(pendingShadowWorkerData.size(), shadowWorkers.size());
         for (int index = 0; index < count; index++) {
-            shadowWorkers.get(index).loadTag(pendingShadowWorkerData.getCompound(index), registries);
+            shadowWorkers.get(index).loadTag(NbtValueIo.input(registries,
+                    pendingShadowWorkerData.getCompoundOrEmpty(index)));
         }
         pendingShadowWorkerData = null;
     }
@@ -527,7 +527,8 @@ public class CompactF9BlockEntity extends ECOCraftingSystemBlockEntity
         for (int index = 0; index < count; index++) {
             ECOCraftingPatternBusBlockEntity bus = shadowBuses.get(index);
             bus.getRootStorage().requireInit();
-            bus.loadManagedPersistentData(level.registryAccess(), saved.getCompound(index));
+            bus.loadManagedPersistentData(NbtValueIo.input(level.registryAccess(),
+                    saved.getCompoundOrEmpty(index)));
             for (int slot = 0; slot < bus.getPatternSlotCount(); slot++) {
                 ItemStack stack = bus.getTerminalPatternInventory().getStackInSlot(slot);
                 if (!stack.isEmpty()) {
@@ -545,10 +546,10 @@ public class CompactF9BlockEntity extends ECOCraftingSystemBlockEntity
     @Nullable
     private ListTag storedPatternBusData(ServerLevel level) {
         CompoundTag payload = ExternalInventoryStore.loadRawPayload(level, patternStoreReference);
-        if (payload == null || !payload.contains(PATTERN_BUS_KEY, Tag.TAG_LIST)) {
+        if (payload == null || !payload.contains(PATTERN_BUS_KEY)) {
             return null;
         }
-        return payload.getList(PATTERN_BUS_KEY, Tag.TAG_COMPOUND);
+        return payload.getListOrEmpty(PATTERN_BUS_KEY);
     }
 
     /** 把 176 条影子总线当前的全部持久化数据序列化成一份 NBT 列表。 */
@@ -556,9 +557,7 @@ public class CompactF9BlockEntity extends ECOCraftingSystemBlockEntity
         ListTag saved = new ListTag();
         for (ECOCraftingPatternBusBlockEntity bus : shadowBuses) {
             bus.getRootStorage().requireInit();
-            CompoundTag busData = new CompoundTag();
-            bus.saveManagedPersistentData(registries, busData, false);
-            saved.add(busData);
+            saved.add(NbtValueIo.write(registries, out -> bus.saveManagedPersistentData(out, false)));
         }
         return saved;
     }
@@ -707,19 +706,6 @@ public class CompactF9BlockEntity extends ECOCraftingSystemBlockEntity
     }
 
     @Override
-    protected boolean isCraftingPanelVirtualMode(CraftingCapabilitySnapshot snapshot) {
-        return super.isCraftingPanelVirtualMode(snapshot) && hasBufferedVirtualCraftingCoolant();
-    }
-
-    @Override
-    protected Component getVirtualCraftingBlockedNotice() {
-        if (getCapabilitySnapshot().virtualMode() && !hasBufferedVirtualCraftingCoolant()) {
-            return Component.translatable("gui.neoecoae.crafting.virtual_blocked.coolant");
-        }
-        return super.getVirtualCraftingBlockedNotice();
-    }
-
-    @Override
     public CraftingControllerPanelState getCraftingControllerPanelState() {
         return CompactHostPanelState.levelNine(super.getCraftingControllerPanelState());
     }
@@ -803,16 +789,15 @@ public class CompactF9BlockEntity extends ECOCraftingSystemBlockEntity
     // ------------------------------------------------ 通讯接口界面（影子接口）入口
 
     public void openCraftingInterface(ServerPlayer player) {
-        var target = getCraftingPatternMenuInterface();
-        if (target != null) CraftingPatternMenu.openInterface(player, target);
+        // 26.1.2 的通讯接口界面走方块自身的菜单入口，用伪装状态开一次即可。
+        BlockState state = getBlockState();
+        CompactInterfaceAccess.open((BlockUIMenuType.BlockUI) state.getBlock(), state, getBlockPos(), player);
     }
 
-    @Override
     public @Nullable ShadowInterfaceBlockEntity<NECraftingCluster> getCraftingPatternMenuInterface() {
-        return level != null && (level.isClientSide || exposedBus != null) ? compactInterface.shadow() : null;
+        return level != null && (level.isClientSide() || exposedBus != null) ? compactInterface.shadow() : null;
     }
 
-    @Override
     public @Nullable Object getCraftingPatternMenuLayoutKey() {
         var bus = getExposedPatternBus();
         return bus == null ? null : new PatternMenuLayout(bus, bus.getPatternSlotInventory().layoutRevision());
@@ -846,53 +831,45 @@ public class CompactF9BlockEntity extends ECOCraftingSystemBlockEntity
     }
 
     @Override
-    public void saveAdditional(CompoundTag data, HolderLookup.Provider registries) {
-        super.saveAdditional(data, registries);
+    public void saveAdditional(ValueOutput data) {
+        super.saveAdditional(data);
         // 样板内容不再进方块实体自己的 NBT——那份 NBT 会跟着区块存盘，也会被 getUpdateTag
         // 整包同步给客户端。这里只在内容真的变过之后，把数据写进 UUID 键控的外置存储。
         flushPatternStore(false);
-        CompoundTag inputFluid = new CompoundTag();
-        fluidInputHatch.sharedTank().writeToNBT(registries, inputFluid);
-        data.put(FLUID_INPUT_KEY, inputFluid);
-        CompoundTag outputFluid = new CompoundTag();
-        fluidOutputHatch.tank.writeToNBT(registries, outputFluid);
-        data.put(FLUID_OUTPUT_KEY, outputFluid);
+        HolderLookup.Provider registries = level == null ? null : level.registryAccess();
+        ValueOutput inputFluid = data.child(FLUID_INPUT_KEY);
+        fluidInputHatch.sharedTank().serialize(inputFluid);
+        ValueOutput outputFluid = data.child(FLUID_OUTPUT_KEY);
+        fluidOutputHatch.tank.serialize(outputFluid);
         ListTag shadowHostData = fleet.size() > 1 ? captureShadowHostData(registries) : pendingShadowHostData;
         if (shadowHostData != null) {
-            data.put(SHADOW_HOST_KEY, shadowHostData.copy());
+            data.store(SHADOW_HOST_KEY, NbtValueIo.LIST_TAG, shadowHostData.copy());
         }
         ListTag shadowWorkerData = shadowWorkers.isEmpty()
                 ? pendingShadowWorkerData : captureShadowWorkerData(registries);
         if (shadowWorkerData != null && !shadowWorkerData.isEmpty()) {
-            data.put(SHADOW_WORKER_KEY, shadowWorkerData.copy());
+            data.store(SHADOW_WORKER_KEY, NbtValueIo.LIST_TAG, shadowWorkerData.copy());
         }
-        compactInterface.save(registries, data);
+        compactInterface.save(data);
     }
 
     @Override
-    public void loadTag(CompoundTag data, HolderLookup.Provider registries) {
-        super.loadTag(data, registries);
-        if (data.contains(FLUID_INPUT_KEY, Tag.TAG_COMPOUND)) {
-            fluidInputHatch.sharedTank().readFromNBT(registries,
-                    data.getCompound(FLUID_INPUT_KEY));
-        }
-        if (data.contains(FLUID_OUTPUT_KEY, Tag.TAG_COMPOUND)) {
-            fluidOutputHatch.tank.readFromNBT(registries,
-                    data.getCompound(FLUID_OUTPUT_KEY));
-        }
-        if (data.contains(SHADOW_HOST_KEY, Tag.TAG_LIST)) {
-            pendingShadowHostData = data.getList(SHADOW_HOST_KEY, Tag.TAG_COMPOUND).copy();
-        }
-        if (data.contains(SHADOW_WORKER_KEY, Tag.TAG_LIST)) {
-            pendingShadowWorkerData = data.getList(SHADOW_WORKER_KEY, Tag.TAG_COMPOUND).copy();
-        }
+    public void loadTag(ValueInput data) {
+        super.loadTag(data);
+        HolderLookup.Provider registries = data.lookup();
+        data.child(FLUID_INPUT_KEY).ifPresent(fluidInputHatch.sharedTank()::deserialize);
+        data.child(FLUID_OUTPUT_KEY).ifPresent(fluidOutputHatch.tank::deserialize);
+        pendingShadowHostData = data.read(SHADOW_HOST_KEY, NbtValueIo.LIST_TAG)
+                .map(ListTag::copy).orElse(pendingShadowHostData);
+        pendingShadowWorkerData = data.read(SHADOW_WORKER_KEY, NbtValueIo.LIST_TAG)
+                .map(ListTag::copy).orElse(pendingShadowWorkerData);
         // 老存档：整份样板数据曾经直接写在这个标签里，读出来交给装配流程搬进外置存储。
         // 迁移之后本机 NBT 里不会再出现这个键（saveAdditional 不再写它）。
-        if (data.contains(PATTERN_BUS_KEY, Tag.TAG_LIST)) {
-            pendingPatternBusData = data.getList(PATTERN_BUS_KEY, Tag.TAG_COMPOUND).copy();
+        data.read(PATTERN_BUS_KEY, NbtValueIo.LIST_TAG).ifPresent(tag -> {
+            pendingPatternBusData = tag.copy();
             patternStoreDirty = true;
-        }
-        compactInterface.load(registries, data);
+        });
+        compactInterface.load(data);
     }
 
     @Override

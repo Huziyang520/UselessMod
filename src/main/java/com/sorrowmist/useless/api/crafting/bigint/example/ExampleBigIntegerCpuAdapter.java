@@ -13,7 +13,7 @@ import com.sorrowmist.useless.api.crafting.bigint.cpu.AlloyFurnaceBigIntegerBatc
 import com.sorrowmist.useless.api.crafting.bigint.cpu.AlloyFurnaceBigIntegerCpuAdapter;
 import com.sorrowmist.useless.api.crafting.bigint.cpu.AlloyFurnaceBigIntegerCpuAdapters;
 import com.sorrowmist.useless.api.crafting.bigint.cpu.AlloyFurnaceBigIntegerCpuBinding;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -42,9 +42,9 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 @ApiStatus.Experimental
 public final class ExampleBigIntegerCpuAdapter implements AlloyFurnaceBigIntegerCpuAdapter {
-    /** 改成 {@code ResourceLocation.fromNamespaceAndPath("<你的modid>", "bigint_cpu")}。 */
-    public static final ResourceLocation ID =
-            ResourceLocation.fromNamespaceAndPath("example_mod", "bigint_cpu");
+    /** 改成 {@code Identifier.fromNamespaceAndPath("<你的modid>", "bigint_cpu")}。 */
+    public static final Identifier ID =
+            Identifier.fromNamespaceAndPath("example_mod", "bigint_cpu");
 
     /** 示例状态：batchId → 你自己的任务标识。真实实现请换成你的合成任务表。 */
     private final Map<UUID, String> pendingBatches = new ConcurrentHashMap<>();
@@ -56,7 +56,7 @@ public final class ExampleBigIntegerCpuAdapter implements AlloyFurnaceBigInteger
     private volatile BigInteger largestSingleOutput = BigInteger.ZERO;
 
     @Override
-    public @NotNull ResourceLocation id() {
+    public @NotNull Identifier id() {
         return ID;
     }
 

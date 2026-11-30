@@ -15,7 +15,6 @@ import cn.dancingsnow.neoecoae.api.ECOPreparedPattern;
 import cn.dancingsnow.neoecoae.api.IECOPatternStorageService;
 import cn.dancingsnow.neoecoae.blocks.entity.ECOMachineInterfaceBlockEntity;
 import cn.dancingsnow.neoecoae.blocks.entity.crafting.ECOCraftingPatternBusBlockEntity;
-import cn.dancingsnow.neoecoae.integration.ae2.ECOGridMachineFinder;
 import cn.dancingsnow.neoecoae.multiblock.cluster.NECraftingCluster;
 import com.sorrowmist.useless.compat.neoecoae.compact.NeoEcoCompactRegistry;
 import com.sorrowmist.useless.compat.neoecoae.compact.provider.CombinedPatternInventory;
@@ -112,8 +111,9 @@ public class ExposedPatternBusBlockEntity extends ECOCraftingPatternBusBlockEnti
         if (grid == null) {
             return;
         }
-        for (var machineInterface : ECOGridMachineFinder.getMachines(grid, ECOMachineInterfaceBlockEntity.class)) {
-            if (machineInterface.mayMapPatternBus(this)) machineInterface.onPatternBusTopologyChanged(this);
+        for (var machineInterface : grid.getMachines(ECOMachineInterfaceBlockEntity.class)) {
+            // 26.1.2 的接口实体自己判断是否映射了本总线，这里不再预筛。
+            machineInterface.onPatternBusTopologyChanged(this);
         }
     }
 
@@ -164,8 +164,7 @@ public class ExposedPatternBusBlockEntity extends ECOCraftingPatternBusBlockEnti
                 if (catalog != null) {
                     catalog.onPatternSlotsChanged(this, previousRevision, slots);
                 }
-                for (var machineInterface : ECOGridMachineFinder.getMachines(grid, ECOMachineInterfaceBlockEntity.class)) {
-                    if (!machineInterface.mayMapPatternBus(this)) continue;
+                for (var machineInterface : grid.getMachines(ECOMachineInterfaceBlockEntity.class)) {
                     if (layoutChanged) {
                         machineInterface.onPatternBusInventoryChanged(this);
                     } else {

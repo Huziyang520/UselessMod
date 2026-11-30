@@ -5,7 +5,7 @@ import com.sorrowmist.useless.utils.mining.MiningDispatcher;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
@@ -18,7 +18,7 @@ import org.jetbrains.annotations.NotNull;
 public class ShapeSwitchPacket implements CustomPacketPayload {
 
     public static final Type<ShapeSwitchPacket> TYPE = new Type<>(
-            ResourceLocation.fromNamespaceAndPath(UselessMod.MODID, "shape_switch"));
+            Identifier.fromNamespaceAndPath(UselessMod.MODID, "shape_switch"));
 
     public static final StreamCodec<FriendlyByteBuf, ShapeSwitchPacket> STREAM_CODEC = StreamCodec.of(
             (buf, pkt) -> buf.writeVarInt(pkt.delta),

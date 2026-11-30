@@ -10,7 +10,7 @@ import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.RecipeSourceIds;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -25,8 +25,8 @@ import java.util.Map;
 
 /** Converts Modern Industrialization Forge Hammer recipes to alloy-furnace recipes. */
 public final class ForgeHammerRecipeAdapter implements IRecipeAdapter<ForgeHammerRecipe> {
-    private static final ResourceLocation FORGE_HAMMER_ID =
-            ResourceLocation.fromNamespaceAndPath("modern_industrialization", "forge_hammer");
+    private static final Identifier FORGE_HAMMER_ID =
+            Identifier.fromNamespaceAndPath("modern_industrialization", "forge_hammer");
 
     @Override
     public String sourceId() {
@@ -41,7 +41,7 @@ public final class ForgeHammerRecipeAdapter implements IRecipeAdapter<ForgeHamme
     @Override
     @Nullable
     public ItemStack getMoldItem() {
-        ItemStack mold = new ItemStack(BuiltInRegistries.ITEM.get(FORGE_HAMMER_ID));
+        ItemStack mold = new ItemStack(BuiltInRegistries.ITEM.getValue(FORGE_HAMMER_ID));
         return mold.isEmpty() ? null : mold;
     }
 
@@ -51,7 +51,7 @@ public final class ForgeHammerRecipeAdapter implements IRecipeAdapter<ForgeHamme
         if (holder == null || holder.value() == null) return List.of();
 
         ForgeHammerRecipe source = holder.value();
-        if (source.ingredient() == null || source.ingredient().isEmpty()
+        if (source.ingredient() == null || source.ingredient().fluids().isEmpty()
                 || source.count() <= 0 || source.result().isEmpty()) {
             return List.of();
         }
@@ -74,7 +74,7 @@ public final class ForgeHammerRecipeAdapter implements IRecipeAdapter<ForgeHamme
                 List.of(),
                 AdapterUtils.DEFAULT_ENERGY,
                 AdapterUtils.DEFAULT_PROCESS_TIME,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 molds,
                 AlloyFurnaceMode.NORMAL);
@@ -89,12 +89,12 @@ public final class ForgeHammerRecipeAdapter implements IRecipeAdapter<ForgeHamme
             return List.of();
         }
 
-        RecipeManager manager = level.getRecipeManager();
+        RecipeManager manager = (RecipeManager) level.recipeAccess();
         List<RecipeHolder<ForgeHammerRecipe>> matches = new ArrayList<>();
-        for (RecipeHolder<ForgeHammerRecipe> holder : manager.getAllRecipesFor(
+        for (RecipeHolder<ForgeHammerRecipe> holder : manager.recipeMap().byType(
                 MIRegistries.FORGE_HAMMER_RECIPE_TYPE.get())) {
             ForgeHammerRecipe source = holder.value();
-            if (source != null && source.ingredient() != null && !source.ingredient().isEmpty()
+            if (source != null && source.ingredient() != null && !source.ingredient().fluids().isEmpty()
                     && AdapterUtils.hasMatchingIngredient(
                     mergedInputs, source.ingredient(), source.count())) {
                 matches.add(holder);

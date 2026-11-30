@@ -8,7 +8,7 @@ import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.FluidIngredientAllocator;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -25,34 +25,34 @@ final class IndustrialForegoingRecipeAdapterUtils {
     private IndustrialForegoingRecipeAdapterUtils() {
     }
 
-    static List<ResourceLocation> validRawMaterialTags() {
+    static List<Identifier> validRawMaterialTags() {
         return BuiltInRegistries.ITEM.getTagNames()
-                .map(tag -> tag.location())
+                .map(tag -> tag.identifier())
                 .filter(IndustrialForegoingRecipeAdapterUtils::isValidRawMaterialTag)
-                .sorted(Comparator.comparing(ResourceLocation::toString))
+                .sorted(Comparator.comparing(Identifier::toString))
                 .toList();
     }
 
-    static boolean isValidRawMaterialTag(ResourceLocation id) {
+    static boolean isValidRawMaterialTag(Identifier id) {
         return id != null
                 && "c".equals(id.getNamespace())
                 && id.getPath().startsWith("raw_materials/")
                 && OreTitaniumFluidType.isValid(id);
     }
 
-    static TagKey<Item> itemTag(ResourceLocation id) {
+    static TagKey<Item> itemTag(Identifier id) {
         return TagKey.create(Registries.ITEM, id);
     }
 
-    static FluidStack rawOreMeat(ResourceLocation id, int amount) {
+    static FluidStack rawOreMeat(Identifier id, int amount) {
         return OreTitaniumFluidType.getFluidWithTag(ModuleCore.RAW_ORE_MEAT, amount, id);
     }
 
-    static FluidStack fermentedOreMeat(ResourceLocation id, int amount) {
+    static FluidStack fermentedOreMeat(Identifier id, int amount) {
         return OreTitaniumFluidType.getFluidWithTag(ModuleCore.FERMENTED_ORE_MEAT, amount, id);
     }
 
-    static String tagPath(ResourceLocation id) {
+    static String tagPath(Identifier id) {
         return id.getNamespace() + "_" + id.getPath().replace('/', '_');
     }
 
@@ -65,7 +65,7 @@ final class IndustrialForegoingRecipeAdapterUtils {
         Map<Ingredient, Long> requirements = new LinkedHashMap<>();
         for (CountedIngredient input : required) {
             if (input != null && input.ingredient() != null
-                    && !input.ingredient().isEmpty() && input.count() > 0) {
+                    && !input.ingredient().fluids().isEmpty() && input.count() > 0) {
                 AdapterUtils.mergeIngredient(requirements, input.ingredient(), input.count());
             }
         }

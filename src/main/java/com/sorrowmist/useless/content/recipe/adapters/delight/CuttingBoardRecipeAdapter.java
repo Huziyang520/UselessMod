@@ -53,7 +53,7 @@ public final class CuttingBoardRecipeAdapter implements IRecipeAdapter<CuttingBo
             return List.of();
         }
 
-        List<CountedIngredient> inputs = AdapterUtils.mergeIngredients(source.getIngredients());
+        List<CountedIngredient> inputs = AdapterUtils.mergeIngredients(source.placementInfo().ingredients());
         if (inputs.isEmpty()) {
             return List.of();
         }
@@ -93,7 +93,7 @@ public final class CuttingBoardRecipeAdapter implements IRecipeAdapter<CuttingBo
                 List.of(),
                 energy.getAsInt(),
                 processTime.getAsInt(),
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 List.of(AdapterUtils.toMoldIngredient(getMoldItem())),
                 AlloyFurnaceMode.NORMAL
@@ -110,9 +110,9 @@ public final class CuttingBoardRecipeAdapter implements IRecipeAdapter<CuttingBo
             return List.of();
         }
 
-        RecipeManager recipeManager = level.getRecipeManager();
+        RecipeManager recipeManager = (RecipeManager) level.recipeAccess();
         List<RecipeHolder<CuttingBoardRecipe>> matches = new ArrayList<>();
-        for (RecipeHolder<CuttingBoardRecipe> holder : recipeManager.getAllRecipesFor(
+        for (RecipeHolder<CuttingBoardRecipe> holder : recipeManager.recipeMap().byType(
                 ModRecipeTypes.CUTTING.get())) {
             CuttingBoardRecipe source = holder.value();
             if (!hasTool(source)) {
@@ -132,7 +132,7 @@ public final class CuttingBoardRecipeAdapter implements IRecipeAdapter<CuttingBo
             List<CountedIngredient> inputs, int operations) {
         List<CountedIngredient> scaled = new ArrayList<>(inputs.size());
         for (CountedIngredient input : inputs) {
-            if (input == null || input.ingredient() == null || input.ingredient().isEmpty()
+            if (input == null || input.ingredient() == null || input.ingredient().fluids().isEmpty()
                     || input.count() <= 0) {
                 continue;
             }
@@ -155,7 +155,7 @@ public final class CuttingBoardRecipeAdapter implements IRecipeAdapter<CuttingBo
         if (recipe == null) {
             return requirements;
         }
-        for (Ingredient ingredient : recipe.getIngredients()) {
+        for (Ingredient ingredient : recipe.placementInfo().ingredients()) {
             if (!AdapterUtils.isIngredientEmpty(ingredient)) {
                 AdapterUtils.mergeIngredient(requirements, ingredient, 1L);
             }

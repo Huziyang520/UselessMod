@@ -168,7 +168,7 @@ public final class OmniversalPatternRepairService {
     private static Component describe(PatternContainer machine, int slot) {
         if (machine instanceof BlockEntity blockEntity && blockEntity.getLevel() != null) {
             BlockPos pos = blockEntity.getBlockPos();
-            return Component.literal(blockEntity.getLevel().dimension().location()
+            return Component.literal(blockEntity.getLevel().dimension().identifier()
                     + " [" + pos.getX() + "," + pos.getY() + "," + pos.getZ() + "] #" + slot);
         }
         return Component.literal("#" + slot);
@@ -210,9 +210,7 @@ public final class OmniversalPatternRepairService {
 
     private static List<ItemStack> candidateStacks(ServerPlayer player) {
         List<ItemStack> stacks = new ArrayList<>();
-        player.getInventory().items.forEach(stacks::add);
-        player.getInventory().offhand.forEach(stacks::add);
-        player.getInventory().armor.forEach(stacks::add);
+        player.getInventory().getNonEquipmentItems().forEach(stacks::add);
 
         if (ModList.get().isLoaded("curios")) {
             CuriosApi.getCuriosInventory(player).ifPresent(handler -> {

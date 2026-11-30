@@ -6,7 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
@@ -19,7 +19,7 @@ public record ConstructionWandPreviewPacket(int requestId, List<BlockPos> positi
         implements CustomPacketPayload {
     private static final int MAX_POSITIONS = 4096;
     public static final Type<ConstructionWandPreviewPacket> TYPE = new Type<>(
-            ResourceLocation.fromNamespaceAndPath(UselessMod.MODID, "construction_wand_preview"));
+            Identifier.fromNamespaceAndPath(UselessMod.MODID, "construction_wand_preview"));
     public static final StreamCodec<FriendlyByteBuf, ConstructionWandPreviewPacket> STREAM_CODEC =
             StreamCodec.of(
                     (buf, packet) -> {
@@ -47,7 +47,7 @@ public record ConstructionWandPreviewPacket(int requestId, List<BlockPos> positi
     }
 
     public static void handle(ConstructionWandPreviewPacket packet, IPayloadContext context) {
-        if (FMLEnvironment.dist == Dist.CLIENT) {
+        if (FMLEnvironment.getDist() == Dist.CLIENT) {
             context.enqueueWork(() -> ConstructionWandPreviewRenderer.setPreview(
                     packet.requestId, packet.positions));
         }

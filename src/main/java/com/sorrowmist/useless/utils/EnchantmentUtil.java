@@ -26,8 +26,7 @@ public class EnchantmentUtil {
             throw new IllegalArgumentException("Level 不能为空（服务端和客户端都需要 Level 才能访问注册表）");
         }
 
-        Registry<Enchantment> registry = level.registryAccess().registryOrThrow(Registries.ENCHANTMENT);
-        return registry.getHolderOrThrow(key);
+        return level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(key);
     }
 
     /**

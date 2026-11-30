@@ -6,7 +6,7 @@ import com.sorrowmist.useless.content.items.EndlessBeafItem;
 import com.sorrowmist.useless.utils.mining.MiningUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -78,7 +78,7 @@ public class GlowPlasticBlock extends Block implements IColoredBlock {
     }
 
     @Override
-    protected @NotNull ItemInteractionResult useItemOn(@NotNull ItemStack heldItem,
+    protected @NotNull InteractionResult useItemOn(@NotNull ItemStack heldItem,
                                                        @NotNull BlockState state,
                                                        @NotNull Level level,
                                                        @NotNull BlockPos pos,
@@ -91,7 +91,7 @@ public class GlowPlasticBlock extends Block implements IColoredBlock {
                     MiningUtils.quickBreakBlock(level, pos, state, player, heldItem);
                 }
             }
-            return ItemInteractionResult.sidedSuccess(level.isClientSide());
+            return level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER;
         }
         return super.useItemOn(heldItem, state, level, pos, player, hand, hit);
     }

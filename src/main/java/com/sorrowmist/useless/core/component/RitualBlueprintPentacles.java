@@ -3,7 +3,7 @@ package com.sorrowmist.useless.core.component;
 import com.mojang.serialization.Codec;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -12,10 +12,10 @@ import java.util.List;
 import java.util.Objects;
 
 /** Canonical set of Occultism pentacles imprinted on a ritual blueprint. */
-public record RitualBlueprintPentacles(List<ResourceLocation> pentacles) {
+public record RitualBlueprintPentacles(List<Identifier> pentacles) {
     private static final int MAX_PENTACLES = 256;
 
-    public static final Codec<RitualBlueprintPentacles> CODEC = ResourceLocation.CODEC.listOf()
+    public static final Codec<RitualBlueprintPentacles> CODEC = Identifier.CODEC.listOf()
             .xmap(RitualBlueprintPentacles::new, RitualBlueprintPentacles::pentacles);
 
     public static final StreamCodec<FriendlyByteBuf, RitualBlueprintPentacles> STREAM_CODEC = StreamCodec.of(
@@ -25,16 +25,16 @@ public record RitualBlueprintPentacles(List<ResourceLocation> pentacles) {
         pentacles = pentacles == null ? List.of() : pentacles.stream()
                 .filter(Objects::nonNull)
                 .distinct()
-                .sorted(Comparator.comparing(ResourceLocation::toString))
+                .sorted(Comparator.comparing(Identifier::toString))
                 .limit(MAX_PENTACLES)
                 .toList();
     }
 
-    public static RitualBlueprintPentacles of(ResourceLocation pentacle) {
+    public static RitualBlueprintPentacles of(Identifier pentacle) {
         return new RitualBlueprintPentacles(List.of(pentacle));
     }
 
-    public static RitualBlueprintPentacles of(Collection<ResourceLocation> pentacles) {
+    public static RitualBlueprintPentacles of(Collection<Identifier> pentacles) {
         return new RitualBlueprintPentacles(pentacles == null ? List.of() : List.copyOf(pentacles));
     }
 
@@ -42,7 +42,7 @@ public record RitualBlueprintPentacles(List<ResourceLocation> pentacles) {
         return pentacles.isEmpty();
     }
 
-    public boolean contains(ResourceLocation pentacle) {
+    public boolean contains(Identifier pentacle) {
         return pentacles.contains(pentacle);
     }
 
@@ -52,7 +52,7 @@ public record RitualBlueprintPentacles(List<ResourceLocation> pentacles) {
 
     private static void write(FriendlyByteBuf buffer, RitualBlueprintPentacles value) {
         buffer.writeVarInt(value.pentacles.size());
-        value.pentacles.forEach(buffer::writeResourceLocation);
+        value.pentacles.forEach(buffer::writeIdentifier);
     }
 
     private static RitualBlueprintPentacles read(FriendlyByteBuf buffer) {
@@ -60,9 +60,9 @@ public record RitualBlueprintPentacles(List<ResourceLocation> pentacles) {
         if (size < 0 || size > MAX_PENTACLES) {
             throw new IllegalArgumentException("Invalid ritual blueprint pentacle count: " + size);
         }
-        ArrayList<ResourceLocation> pentacles = new ArrayList<>(size);
+        ArrayList<Identifier> pentacles = new ArrayList<>(size);
         for (int i = 0; i < size; i++) {
-            pentacles.add(buffer.readResourceLocation());
+            pentacles.add(buffer.readIdentifier());
         }
         return new RitualBlueprintPentacles(pentacles);
     }

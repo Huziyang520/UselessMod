@@ -20,8 +20,8 @@ public final class ModDamageTypes {
 
     public static DamageSource beefTool(ServerLevel level, Player player) {
         Holder<DamageType> holder = level.registryAccess()
-                .registryOrThrow(Registries.DAMAGE_TYPE)
-                .getHolderOrThrow(BEEF_TOOL);
+                .lookupOrThrow(Registries.DAMAGE_TYPE)
+                .getOrThrow(BEEF_TOOL);
         return new DamageSource(holder, player, player);
     }
 }

@@ -16,11 +16,12 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -28,7 +29,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.List;
+import java.util.function.Consumer;
 
 /** Converts ordinary AE2 processing patterns using the molds in a linked hub. */
 public final class OmniversalPatternConverterItem extends AEBaseItem implements IMenuItem {
@@ -37,28 +38,26 @@ public final class OmniversalPatternConverterItem extends AEBaseItem implements 
     }
 
     @Override
-    public @NotNull InteractionResultHolder<ItemStack> use(
+    public @NotNull InteractionResult use(
         @NotNull Level level, @NotNull Player player, @NotNull InteractionHand hand) {
         if (player.isShiftKeyDown()) {
             if (!level.isClientSide()) {
                 ItemStack stack = player.getItemInHand(hand);
                 if (stack.get(UComponents.PATTERN_CONVERTER_LINK_TARGET.get()) != null) {
                     stack.remove(UComponents.PATTERN_CONVERTER_LINK_TARGET.get());
-                    player.displayClientMessage(Component.translatable(
+                    ((ServerPlayer) player).sendSystemMessage(Component.translatable(
                             "message.useless_mod.pattern_converter.unlinked"), true);
                 } else {
-                    player.displayClientMessage(Component.translatable(
+                    ((ServerPlayer) player).sendSystemMessage(Component.translatable(
                             "message.useless_mod.pattern_converter.unbound"), true);
                 }
             }
-            return new InteractionResultHolder<>(
-                    InteractionResult.sidedSuccess(level.isClientSide()), player.getItemInHand(hand));
+            return level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER;
         }
         if (!level.isClientSide()) {
             MenuOpener.open(ContainerPatternConverter.TYPE, player, MenuLocators.forHand(player, hand));
         }
-        return new InteractionResultHolder<>(
-                InteractionResult.sidedSuccess(level.isClientSide()), player.getItemInHand(hand));
+        return level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER;
     }
 
     @Override
@@ -72,11 +71,11 @@ public final class OmniversalPatternConverterItem extends AEBaseItem implements 
             if (!level.isClientSide()) {
                 GlobalPos target = GlobalPos.of(level.dimension(), context.getClickedPos());
                 stack.set(UComponents.PATTERN_CONVERTER_LINK_TARGET.get(), target);
-                player.displayClientMessage(Component.translatable(
+                ((ServerPlayer) player).sendSystemMessage(Component.translatable(
                         "message.useless_mod.pattern_converter.linked",
                         targetBlockEntity.getBlockState().getBlock().getName()), true);
             }
-            return InteractionResult.sidedSuccess(level.isClientSide());
+            return (level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER);
         }
 
         return InteractionResult.PASS;
@@ -84,15 +83,16 @@ public final class OmniversalPatternConverterItem extends AEBaseItem implements 
 
     @Override
     public void appendHoverText(
-            ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+            ItemStack stack, Item.TooltipContext context, TooltipDisplay display,
+            Consumer<Component> tooltip, TooltipFlag flag) {
         GlobalPos target = stack.get(UComponents.PATTERN_CONVERTER_LINK_TARGET.get());
         if (target == null) {
-            tooltip.add(Component.translatable("tooltip.useless_mod.pattern_converter.unlinked"));
-            tooltip.add(Component.translatable("tooltip.useless_mod.pattern_converter.bind_hint"));
+            tooltip.accept(Component.translatable("tooltip.useless_mod.pattern_converter.unlinked"));
+            tooltip.accept(Component.translatable("tooltip.useless_mod.pattern_converter.bind_hint"));
         } else {
-            tooltip.add(Component.translatable(
+            tooltip.accept(Component.translatable(
                     "tooltip.useless_mod.pattern_converter.linked",
-                    target.dimension().location().toString(),
+                    target.dimension().identifier().toString(),
                     target.pos().getX(), target.pos().getY(), target.pos().getZ()));
         }
     }

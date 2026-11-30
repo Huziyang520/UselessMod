@@ -400,12 +400,12 @@ public final class AeDeviceLinker {
 
     private static void display(ServerPlayer player, ServerLevel level, BlockPos pos,
                                String key, ChatFormatting style) {
-        player.displayClientMessage(
+        player.sendSystemMessage(
                 Component.translatable(key, pos.toShortString()).withStyle(style), true);
     }
 
     private static void notify(ServerPlayer player, String key, ChatFormatting style) {
-        player.displayClientMessage(Component.translatable(key).withStyle(style), true);
+        player.sendSystemMessage(Component.translatable(key).withStyle(style), true);
     }
 
     private static void chime(ServerLevel level, BlockPos pos, boolean linked) {

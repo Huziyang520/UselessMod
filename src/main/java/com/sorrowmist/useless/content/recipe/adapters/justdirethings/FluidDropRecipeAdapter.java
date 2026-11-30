@@ -19,6 +19,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.world.item.crafting.RecipeManager;
 
 public final class FluidDropRecipeAdapter implements IRecipeAdapter<FluidDropRecipe> {
     @Override
@@ -59,7 +60,7 @@ public final class FluidDropRecipeAdapter implements IRecipeAdapter<FluidDropRec
                 List.of(),
                 AdapterUtils.DEFAULT_ENERGY,
                 AdapterUtils.DEFAULT_PROCESS_TIME,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 List.of(Ingredient.of(catalyst)),
                 AlloyFurnaceMode.NORMAL);
@@ -72,13 +73,13 @@ public final class FluidDropRecipeAdapter implements IRecipeAdapter<FluidDropRec
         if (level == null || mold == null || mold.isEmpty()) return List.of();
 
         List<RecipeHolder<FluidDropRecipe>> matches = new ArrayList<>();
-        for (RecipeHolder<FluidDropRecipe> holder : level.getRecipeManager()
-                .getAllRecipesFor(Registration.FLUID_DROP_RECIPE_TYPE.get())) {
+        for (RecipeHolder<FluidDropRecipe> holder : ((RecipeManager) level.recipeAccess()).recipeMap()
+                .byType(Registration.FLUID_DROP_RECIPE_TYPE.get())) {
             FluidDropRecipe source = holder.value();
             Fluid input = JustDireThingsRecipeAdapterUtils.fluid(source.getInput());
             Fluid output = JustDireThingsRecipeAdapterUtils.fluid(source.getOutput());
             Ingredient catalyst = source.getCatalyst() == null
-                    ? Ingredient.EMPTY : Ingredient.of(source.getCatalyst());
+                    ? Ingredient.of() : Ingredient.of(source.getCatalyst());
             if (input != null && output != null
                     && source.getCatalyst() != null
                     && mold.is(source.getCatalyst())

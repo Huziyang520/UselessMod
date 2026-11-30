@@ -1,5 +1,7 @@
 package com.sorrowmist.useless.content.machines.advanced_alloy_furnace.ae;
 
+import com.sorrowmist.useless.utils.NbtValueIo;
+
 import appeng.api.config.Actionable;
 import appeng.api.stacks.AEItemKey;
 import appeng.api.stacks.AEKey;
@@ -8,7 +10,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -126,7 +128,7 @@ public final class DynamicPatternCpuStateManager {
         states.put(logic, CpuState.fromTag(craftingId, tag, registries));
     }
 
-    public synchronized long getRemainingForItem(Object logic, ResourceLocation itemId) {
+    public synchronized long getRemainingForItem(Object logic, Identifier itemId) {
         CpuState state = states.get(logic);
         return state == null ? 0 : state.remainingForItem(itemId);
     }
@@ -233,7 +235,7 @@ public final class DynamicPatternCpuStateManager {
         return false;
     }
 
-    public synchronized List<EcoCandidate> ecoCandidates(Object grid, ResourceLocation itemId) {
+    public synchronized List<EcoCandidate> ecoCandidates(Object grid, Identifier itemId) {
         if (grid == null || itemId == null || ecoStates.isEmpty()) {
             // 空表提前返回：本方法在产物回网路径上被高频调用（在改为逐键一次之前为每段一次），
             // 无 ECO 任务时不应承担集合遍历与 List.copyOf 的分配开销。
@@ -270,7 +272,7 @@ public final class DynamicPatternCpuStateManager {
     public record PendingSnapshot(
             String patternIdentity,
             int outputSlot,
-            ResourceLocation itemId,
+            Identifier itemId,
             AEKey exactExpectedKey,
             long remainingAmount,
             boolean routesToRequester,
@@ -338,7 +340,7 @@ public final class DynamicPatternCpuStateManager {
 
         private final UUID craftingId;
         private final Map<PendingKey, PendingOutput> pendingByKey = new LinkedHashMap<>();
-        private final Map<ResourceLocation, LinkedHashSet<PendingKey>> pendingByItem = new LinkedHashMap<>();
+        private final Map<Identifier, LinkedHashSet<PendingKey>> pendingByItem = new LinkedHashMap<>();
         private long nextSequence = 1L;
 
         private CpuState(UUID craftingId) {
@@ -350,7 +352,7 @@ public final class DynamicPatternCpuStateManager {
         }
 
         private boolean hasAmbiguous(DynamicComponentPattern pattern) {
-            Map<ResourceLocation, PendingKey> incoming = new LinkedHashMap<>();
+            Map<Identifier, PendingKey> incoming = new LinkedHashMap<>();
             for (int slot = 0; slot < pattern.getOutputs().size(); slot++) {
                 if (!pattern.isItemIdOutput(slot)) {
                     continue;
@@ -411,7 +413,7 @@ public final class DynamicPatternCpuStateManager {
             }
         }
 
-        private ClaimResult claim(ResourceLocation itemId, long amount, boolean mutate) {
+        private ClaimResult claim(Identifier itemId, long amount, boolean mutate) {
             LinkedHashSet<PendingKey> keys = pendingByItem.get(itemId);
             if (keys == null || keys.isEmpty()) {
                 return ClaimResult.EMPTY;
@@ -462,7 +464,7 @@ public final class DynamicPatternCpuStateManager {
             }
         }
 
-        private long remainingForItem(ResourceLocation itemId) {
+        private long remainingForItem(Identifier itemId) {
             long result = 0;
             for (PendingKey key : pendingByItem.getOrDefault(itemId, new LinkedHashSet<>())) {
                 PendingOutput pending = pendingByKey.get(key);
@@ -538,7 +540,7 @@ public final class DynamicPatternCpuStateManager {
                 entry.putString(TAG_PATTERN_IDENTITY, pending.key.patternIdentity);
                 entry.putInt(TAG_OUTPUT_SLOT, pending.key.outputSlot);
                 entry.putString(TAG_ITEM_ID, pending.itemId.toString());
-                entry.put(TAG_EXACT_TEMPLATE, pending.exactExpectedKey.toTagGeneric(registries));
+                entry.put(TAG_EXACT_TEMPLATE, NbtValueIo.writeKey(registries, pending.exactExpectedKey));
                 entry.putLong(TAG_REMAINING, pending.remainingAmount);
                 entry.putBoolean(TAG_ROUTES_TO_REQUESTER, pending.routesToRequester);
                 entry.putLong(TAG_REGISTERED_ORDER, pending.registeredOrder);
@@ -551,28 +553,28 @@ public final class DynamicPatternCpuStateManager {
         private static CpuState fromTag(
                 UUID craftingId, CompoundTag tag, HolderLookup.Provider registries) {
             CpuState state = new CpuState(craftingId);
-            state.nextSequence = Math.max(1L, tag.getLong(TAG_NEXT_SEQUENCE));
-            ListTag pendingList = tag.getList(TAG_PENDING, Tag.TAG_COMPOUND);
+            state.nextSequence = Math.max(1L, tag.getLongOr(TAG_NEXT_SEQUENCE, 0L));
+            ListTag pendingList = tag.getListOrEmpty(TAG_PENDING);
             for (int index = 0; index < pendingList.size(); index++) {
-                CompoundTag entry = pendingList.getCompound(index);
-                if (!entry.contains(TAG_EXACT_TEMPLATE, Tag.TAG_COMPOUND)) {
+                CompoundTag entry = pendingList.getCompoundOrEmpty(index);
+                if (!entry.contains(TAG_EXACT_TEMPLATE)) {
                     continue;
                 }
-                AEKey exact = AEKey.fromTagGeneric(registries, entry.getCompound(TAG_EXACT_TEMPLATE));
-                ResourceLocation itemId = ResourceLocation.tryParse(entry.getString(TAG_ITEM_ID));
-                long remaining = entry.getLong(TAG_REMAINING);
+                AEKey exact = AEKey.fromTagGeneric(NbtValueIo.input(registries, entry.getCompoundOrEmpty(TAG_EXACT_TEMPLATE)));
+                Identifier itemId = Identifier.tryParse(entry.getStringOr(TAG_ITEM_ID, ""));
+                long remaining = entry.getLongOr(TAG_REMAINING, 0L);
                 if (exact == null || itemId == null || remaining <= 0) {
                     continue;
                 }
                 PendingKey key = new PendingKey(
-                        entry.getString(TAG_PATTERN_IDENTITY), entry.getInt(TAG_OUTPUT_SLOT));
+                        entry.getStringOr(TAG_PATTERN_IDENTITY, ""), entry.getIntOr(TAG_OUTPUT_SLOT, 0));
                 PendingOutput pending = new PendingOutput(
                         key,
                         itemId,
                         exact,
                         remaining,
-                        entry.getBoolean(TAG_ROUTES_TO_REQUESTER),
-                        Math.max(1L, entry.getLong(TAG_REGISTERED_ORDER)));
+                        entry.getBooleanOr(TAG_ROUTES_TO_REQUESTER, false),
+                        Math.max(1L, entry.getLongOr(TAG_REGISTERED_ORDER, 0L)));
                 state.pendingByKey.put(key, pending);
                 state.pendingByItem.computeIfAbsent(itemId, ignored -> new LinkedHashSet<>()).add(key);
                 state.nextSequence = Math.max(state.nextSequence, pending.registeredOrder + 1);
@@ -585,7 +587,7 @@ public final class DynamicPatternCpuStateManager {
 
         private static final class PendingOutput {
             private final PendingKey key;
-            private final ResourceLocation itemId;
+            private final Identifier itemId;
             private final AEKey exactExpectedKey;
             private final boolean routesToRequester;
             private final long registeredOrder;
@@ -593,7 +595,7 @@ public final class DynamicPatternCpuStateManager {
 
             private PendingOutput(
                     PendingKey key,
-                    ResourceLocation itemId,
+                    Identifier itemId,
                     AEKey exactExpectedKey,
                     long remainingAmount,
                     boolean routesToRequester,

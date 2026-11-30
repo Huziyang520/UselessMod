@@ -7,7 +7,7 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
@@ -55,7 +55,7 @@ public record StaffLinkStressStatusPacket(List<Entry> entries) implements Custom
     }
 
     public static final Type<StaffLinkStressStatusPacket> TYPE = new Type<>(
-            ResourceLocation.fromNamespaceAndPath(UselessMod.MODID, "staff_link_stress_status"));
+            Identifier.fromNamespaceAndPath(UselessMod.MODID, "staff_link_stress_status"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, StaffLinkStressStatusPacket> STREAM_CODEC =
             StreamCodec.of(
@@ -100,7 +100,7 @@ public record StaffLinkStressStatusPacket(List<Entry> entries) implements Custom
 
     public static void handle(StaffLinkStressStatusPacket packet, IPayloadContext context) {
         // 客户端类型统一收敛到 ClientPacketHandlers，避免专用服务器加载类时解析到客户端类。
-        if (FMLEnvironment.dist != Dist.CLIENT) {
+        if (FMLEnvironment.getDist() != Dist.CLIENT) {
             return;
         }
         context.enqueueWork(() -> ClientPacketHandlers.handleStaffLinkStressStatus(packet));

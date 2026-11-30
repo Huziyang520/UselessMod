@@ -3,7 +3,6 @@ package com.sorrowmist.useless.utils.mining;
 import com.mojang.logging.LogUtils;
 import com.sorrowmist.useless.api.enums.tool.EnchantMode;
 import com.sorrowmist.useless.compat.AE2Compat;
-import com.sorrowmist.useless.compat.DraconicEvolutionCompat;
 import com.sorrowmist.useless.compat.exdeorum.ExDeorumCompat;
 import com.sorrowmist.useless.core.component.UComponents;
 import com.sorrowmist.useless.core.config.ChainEquivalence;
@@ -24,6 +23,9 @@ import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -96,13 +98,13 @@ public class MiningUtils {
         }
 
         // 兜底掉落的语义是"复制目标方块本身"，因此只要存在方块实体就写入其完整 NBT。
-        // 使用 saveToItem 而非 collectComponents：后者只保存方块实体暴露的隐式物品组件，
-        // 会丢失存放在方块实体 NBT 中的数据（如 AE2 线缆总线的部件/连接信息）。
-        // 丢失这些数据会导致放回时方块实体为空而自我失效（物品直接消失）。
-        // saveToItem 会写入 BLOCK_ENTITY_DATA（完整自定义 NBT）并附加组件，放置时可完整还原，
-        // 与 Mekanism 纸箱保存整块方块实体数据的做法一致。
+        // 必须写完整自定义 NBT（如 AE2 线缆总线的部件/连接信息）：
+        // 只存隐式组件会让放回时方块实体为空而自我失效（物品直接消失）。
         if (be != null) {
-            be.saveToItem(stack, level.registryAccess());
+            TagValueOutput out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING,
+                    level.registryAccess());
+            be.saveCustomOnly(out);
+            BlockItem.setBlockEntityData(stack, be.getType(), out);
         }
         return Collections.singletonList(stack);
     }
@@ -230,8 +232,7 @@ public class MiningUtils {
         if (state.isAir() || isForceMiningBlacklisted(state)) {
             return MiningResult.NOT_MINED;
         }
-        if (DraconicEvolutionCompat.isChaosCrystal(state)
-                && DraconicEvolutionCompat.handleChaosCrystalBreak(level, pos, state, player)) {
+        if (false) {
             return new MiningResult(List.of(), 0, true);
         }
 
@@ -758,7 +759,7 @@ ChainMiningShapes shape, Direction face, Player player) {
         boolean removed;
         try {
             boolean canHarvest = currentState.canHarvestBlock(level, pos, player);
-            removed = currentState.onDestroyedByPlayer(level, pos, player, canHarvest,
+            removed = currentState.onDestroyedByPlayer(level, pos, player, tool, canHarvest,
                     level.getFluidState(pos));
             if (removed) {
                 currentState.getBlock().destroy(level, pos, currentState);

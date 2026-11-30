@@ -1,7 +1,7 @@
 package com.sorrowmist.useless.content.menus;
 
 import appeng.api.crafting.PatternDetailsHelper;
-import appeng.client.gui.Icon;
+import appeng.util.Icon;
 import appeng.menu.AEBaseMenu;
 import appeng.menu.SlotSemantics;
 import com.sorrowmist.useless.content.blockentities.AdvancedAlloyFurnaceBlockEntity;

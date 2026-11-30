@@ -6,6 +6,7 @@
     "EntityMixin",
     "EntityGetterMixin",
     "LivingEntityMixin",
+    "LivingEntityDropsInvoker",
     "PlayerMixin",
     "ServerLevelMixin",
     "LevelMixin",
@@ -32,11 +33,6 @@
     "advancedae.AdvancedCraftingCpuAccessor",
     "advancedae.CraftingCpuLogicMixin",
     "advancedae.ExecutingCraftingJobMixin",
-    "botanypots.AbstractBotanyPotBlockEntityAccessor",
-    "botanypots.BotanyPotBlockEntityAccessor",
-    "botanypots.BotanyPotBlockEntityMixin",
-    "eae.PatternSlotTrackerMixin",
-    "eae.TileAssemblerMatrixPatternMixin",
     "accessor.BeeAccessor",
     "accessor.TurtleAccessor"
   ],
@@ -47,10 +43,7 @@
     "ClientLevelMixin",
     "ClientPacketListenerMixin",
     "LocalPlayerMixin",
-    "MultiPlayerGameModeMixin",
-    "botanypots.BotanyPotRendererMixin",
-    "botanypots.PhasedDisplayStateRendererMixin",
-    "eae.GuiAssemblerMatrixPatternInfoMixin"
+    "MultiPlayerGameModeMixin"
   ],
   "injectors": {
     "defaultRequire": 1

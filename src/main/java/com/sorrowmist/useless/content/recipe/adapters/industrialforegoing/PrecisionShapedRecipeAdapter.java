@@ -57,9 +57,9 @@ public final class PrecisionShapedRecipeAdapter
         if (level == null || !matchesMold(mold)) return List.of();
         RecipeType<PrecisionShapedRecipe> type = recipeType();
         if (type == null) return List.of();
-        RecipeManager manager = level.getRecipeManager();
+        RecipeManager manager = (RecipeManager) level.recipeAccess();
         List<RecipeHolder<PrecisionShapedRecipe>> matches = new ArrayList<>();
-        for (RecipeHolder<PrecisionShapedRecipe> holder : manager.getAllRecipesFor(type)) {
+        for (RecipeHolder<PrecisionShapedRecipe> holder : manager.recipeMap().byType(type)) {
             List<AdvancedAlloyFurnaceRecipe> converted = convertAll(holder, level);
             if (!converted.isEmpty()
                     && ExtraUpgradesCraftingRecipeAdapterSupport.matches(

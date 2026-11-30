@@ -7,7 +7,7 @@ import appeng.api.stacks.AEKey;
 import appeng.api.stacks.GenericStack;
 import appeng.crafting.pattern.AEProcessingPattern;
 import com.sorrowmist.useless.content.recipe.AlloyFurnaceRecipeCatalog;
-import com.sorrowmist.useless.integration.dataenergistics.search.OmniversalPatternMoldSearchTerms;
+import com.sorrowmist.useless.content.recipe.OmniversalPatternMoldTerms;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -19,6 +19,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.WeakHashMap;
+import com.sorrowmist.useless.content.recipe.AdapterUtils;
 
 /**
  * 样板与模具的搜索匹配工具。
@@ -152,7 +153,7 @@ final class PatternSearchMatcher {
      */
     private static void appendPatternMolds(StringBuilder molds, ItemStack pattern) {
         // 只使用公开的 ItemStack 重载：data 版本是包私有的，跨包调用无法编译。
-        for (String term : OmniversalPatternMoldSearchTerms.searchTerms(pattern)) {
+        for (String term : OmniversalPatternMoldTerms.of(pattern)) {
             molds.append(term.toLowerCase(Locale.ROOT)).append('\n');
         }
     }
@@ -171,7 +172,7 @@ final class PatternSearchMatcher {
             if (recipe == null) continue;
             for (Ingredient registered : recipe.molds()) {
                 if (registered == null || registered.isEmpty() || !registered.test(mold)) continue;
-                for (ItemStack accepted : registered.getItems()) {
+                for (ItemStack accepted : AdapterUtils.itemStacks(registered)) {
                     appendItemName(text, accepted);
                 }
             }

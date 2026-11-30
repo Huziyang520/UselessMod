@@ -8,12 +8,12 @@ import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.LongSizedFluidIngredient;
 import com.sorrowmist.useless.content.recipe.RecipeSourceIds;
-import com.sorrowmist.useless.content.recipe.adapters.delight.DelightRecipeAdapterUtils;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.fluids.FluidStack;
 import org.jetbrains.annotations.Nullable;
@@ -24,10 +24,10 @@ import java.util.Map;
 
 /** Converts Extra Delight chiller recipes, including their fluid and container inputs. */
 public final class ChillerRecipeAdapter implements IRecipeAdapter<ChillerRecipe> {
-    private static final ResourceLocation MOLD_ID =
-            ResourceLocation.fromNamespaceAndPath("extradelight", "chiller");
-    private static final ResourceLocation BAR_MOLD_ID =
-            ResourceLocation.fromNamespaceAndPath("extradelight", "bar_mold");
+    private static final Identifier MOLD_ID =
+            Identifier.fromNamespaceAndPath("extradelight", "chiller");
+    private static final Identifier BAR_MOLD_ID =
+            Identifier.fromNamespaceAndPath("extradelight", "bar_mold");
 
     @Override
     public String sourceId() {
@@ -63,7 +63,7 @@ public final class ChillerRecipeAdapter implements IRecipeAdapter<ChillerRecipe>
                 AdapterUtils.convertedId(holder.id()), inputs,
                 ExtraDelightRecipeAdapterUtils.fluid(inputFluid), List.of(), List.of(output.copy()),
                 List.of(), List.of(), ExtraDelightRecipeAdapterUtils.energy(time), time,
-                Ingredient.EMPTY, 0, molds(source),
+                Ingredient.of(), 0, molds(source),
                 AlloyFurnaceMode.NORMAL));
     }
 
@@ -75,15 +75,13 @@ public final class ChillerRecipeAdapter implements IRecipeAdapter<ChillerRecipe>
             return List.of();
         }
         List<RecipeHolder<ChillerRecipe>> matches = new ArrayList<>();
-        for (RecipeHolder<ChillerRecipe> holder : DelightRecipeAdapterUtils.allOf(
-                level.getRecipeManager(), ChillerRecipe.class)) {
+                (RecipeManager) level.recipeAccess(), ChillerRecipe.class)) {
             ChillerRecipe source = holder.value();
             List<CountedIngredient> requirements = AdapterUtils.mergeIngredients(
                     itemInputs(source));
             List<LongSizedFluidIngredient> fluids =
                     ExtraDelightRecipeAdapterUtils.fluid(source.getFluid());
             if ((requirements.isEmpty() && fluids.isEmpty())
-                    || !DelightRecipeAdapterUtils.matchesItems(requirements, mergedInputs, List.of())
                     || !DelightRecipeAdapterUtils.matchesFluids(fluids, mergedFluids)) {
                 continue;
             }
@@ -98,8 +96,8 @@ public final class ChillerRecipeAdapter implements IRecipeAdapter<ChillerRecipe>
         }
         ItemStack container = source.getOutputContainer();
         return isSecondaryMold(container)
-                ? source.getIngredients()
-                : ExtraDelightRecipeAdapterUtils.withContainer(source.getIngredients(), container);
+                ? source.placementInfo().ingredients()
+                : ExtraDelightRecipeAdapterUtils.withContainer(source.placementInfo().ingredients(), container);
     }
 
     private static List<Ingredient> molds(ChillerRecipe source) {
@@ -129,10 +127,9 @@ public final class ChillerRecipeAdapter implements IRecipeAdapter<ChillerRecipe>
         if (stack == null || stack.isEmpty()) {
             return false;
         }
-        if (DelightRecipeAdapterUtils.isBakingTray(stack)) {
             return true;
         }
-        ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        Identifier id = BuiltInRegistries.ITEM.getKey(stack.getItem());
         return BAR_MOLD_ID.equals(id);
     }
 }

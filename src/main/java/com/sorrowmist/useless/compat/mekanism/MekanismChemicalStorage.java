@@ -1,5 +1,7 @@
 package com.sorrowmist.useless.compat.mekanism;
 
+import com.sorrowmist.useless.utils.NbtValueIo;
+
 import com.sorrowmist.useless.content.machines.advanced_alloy_furnace.chemical.ChemicalStackView;
 import com.sorrowmist.useless.content.machines.advanced_alloy_furnace.chemical.FurnaceChemicalStorage;
 import mekanism.api.chemical.ChemicalStack;
@@ -118,7 +120,7 @@ public final class MekanismChemicalStorage implements FurnaceChemicalStorage {
         for (int i = 0; i < this.stacks.length; i++) {
             ChemicalStack stack = this.stacks[i];
             if (!stack.isEmpty()) {
-                tag.put(prefix + i, stack.save(registries));
+                tag.put(prefix + i, NbtValueIo.writeFluid(registries, stack));
             }
         }
     }

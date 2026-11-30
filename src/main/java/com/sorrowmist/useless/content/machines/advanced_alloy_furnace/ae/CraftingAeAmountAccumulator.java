@@ -1,5 +1,7 @@
 package com.sorrowmist.useless.content.machines.advanced_alloy_furnace.ae;
 
+import com.sorrowmist.useless.utils.NbtValueIo;
+
 import appeng.api.stacks.AEKey;
 import appeng.api.stacks.GenericStack;
 import appeng.api.stacks.KeyCounter;
@@ -203,7 +205,7 @@ final class CraftingAeAmountAccumulator {
         ListTag tag = new ListTag();
         for (var entry : this.amounts.object2ObjectEntrySet()) {
             CompoundTag entryTag = new CompoundTag();
-            entryTag.put("Key", entry.getKey().toTagGeneric(registries));
+            entryTag.put("Key", NbtValueIo.writeKey(registries, entry.getKey()));
             entryTag.putByteArray("Amount", entry.getValue().toByteArray());
             tag.add(entryTag);
         }
@@ -214,12 +216,12 @@ final class CraftingAeAmountAccumulator {
     static CraftingAeAmountAccumulator readCompactTag(HolderLookup.Provider registries, ListTag tag) {
         CraftingAeAmountAccumulator accumulator = new CraftingAeAmountAccumulator();
         for (int index = 0; index < tag.size(); index++) {
-            CompoundTag entryTag = tag.getCompound(index);
-            byte[] encoded = entryTag.getByteArray("Amount");
-            if (encoded.length == 0) {
+            CompoundTag entryTag = tag.getCompoundOrEmpty(index);
+            byte[] encoded = entryTag.getByteArray("Amount").orElse(null);
+            if (encoded == null || encoded.length == 0) {
                 continue;
             }
-            AEKey key = AEKey.fromTagGeneric(registries, entryTag.getCompound("Key"));
+            AEKey key = AEKey.fromTagGeneric(NbtValueIo.input(registries, entryTag.getCompoundOrEmpty("Key")));
             BigInteger amount = new BigInteger(encoded);
             if (key != null && amount.signum() > 0) {
                 accumulator.add(key, amount);

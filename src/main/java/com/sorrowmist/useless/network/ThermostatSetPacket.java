@@ -6,7 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
@@ -21,7 +21,7 @@ public record ThermostatSetPacket(BlockPos pos, long temperature, boolean enable
         implements CustomPacketPayload {
 
     public static final Type<ThermostatSetPacket> TYPE = new Type<>(
-            ResourceLocation.fromNamespaceAndPath(UselessMod.MODID, "thermostat_set"));
+            Identifier.fromNamespaceAndPath(UselessMod.MODID, "thermostat_set"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, ThermostatSetPacket> STREAM_CODEC =
             StreamCodec.of(

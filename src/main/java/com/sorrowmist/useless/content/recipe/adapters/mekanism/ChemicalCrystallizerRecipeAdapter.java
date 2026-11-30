@@ -10,7 +10,7 @@ import mekanism.api.recipes.ChemicalCrystallizerRecipe;
 import mekanism.api.recipes.MekanismRecipeTypes;
 import mekanism.api.recipes.ingredients.ChemicalStackIngredient;
 import mekanism.common.registries.MekanismBlocks;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -53,7 +53,7 @@ public final class ChemicalCrystallizerRecipeAdapter implements IRecipeAdapter<C
             if (inputKey == null) continue;
             for (ItemStack output : original.getOutputDefinition()) {
                 if (output.isEmpty()) continue;
-                ResourceLocation chemicalId = chemical.getChemicalHolder().getKey().location();
+                Identifier chemicalId = chemical.getChemicalHolder().getKey().identifier();
                 result.add(MekanismChemicalRecipeSupport.recipe(
                         MekanismChemicalRecipeSupport.variantId(holder.id(), "crystallizing_"
                                 + chemicalId.getNamespace() + "_" + chemicalId.getPath()),
@@ -70,9 +70,9 @@ public final class ChemicalCrystallizerRecipeAdapter implements IRecipeAdapter<C
             Level level, Map<Ingredient, Long> mergedInputs, Map<FluidStack, Long> mergedFluids,
             Map<AEKey, Long> mergedKeys, @Nullable ItemStack mold) {
         if (level == null || mergedKeys.isEmpty() || !matchesMold(mold)) return List.of();
-        RecipeManager manager = level.getRecipeManager();
+        RecipeManager manager = (RecipeManager) level.recipeAccess();
         List<RecipeHolder<ChemicalCrystallizerRecipe>> result = new ArrayList<>();
-        for (RecipeHolder<ChemicalCrystallizerRecipe> holder : manager.getAllRecipesFor(
+        for (RecipeHolder<ChemicalCrystallizerRecipe> holder : manager.recipeMap().byType(
                 MekanismRecipeTypes.TYPE_CRYSTALLIZING.value())) {
             if (MekanismChemicalRecipeSupport.matchesChemical(mergedKeys, holder.value().getInput())) {
                 result.add(holder);

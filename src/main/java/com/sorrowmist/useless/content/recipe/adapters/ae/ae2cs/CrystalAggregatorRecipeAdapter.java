@@ -8,7 +8,7 @@ import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import io.github.lounode.ae2cs.common.init.AECSRecipeTypes;
 import io.github.lounode.ae2cs.common.recipe.crystal_aggregator.CrystalAggregatorRecipe;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -36,8 +36,8 @@ public class CrystalAggregatorRecipeAdapter implements IRecipeAdapter<CrystalAgg
     @Nullable
     public ItemStack getMoldItem() {
         return new ItemStack(
-                BuiltInRegistries.ITEM.get(
-                        ResourceLocation.fromNamespaceAndPath("ae2cs", "crystal_aggregator")));
+                BuiltInRegistries.ITEM.getValue(
+                        Identifier.fromNamespaceAndPath("ae2cs", "crystal_aggregator")));
     }
 
     @Override
@@ -47,7 +47,7 @@ public class CrystalAggregatorRecipeAdapter implements IRecipeAdapter<CrystalAgg
         if (holder == null) return result;
 
         CrystalAggregatorRecipe recipe = holder.value();
-        ResourceLocation originalId = holder.id();
+        Identifier originalId = holder.id();
 
         ItemStack output = recipe.result();
         if (output.isEmpty()) return result;
@@ -69,7 +69,7 @@ public class CrystalAggregatorRecipeAdapter implements IRecipeAdapter<CrystalAgg
                 countedIngredients, List.of(),
                 List.of(output.copy()), List.of(),
                 AdapterUtils.ae2csEnergyCost(recipe.energyCost()), 100,
-                Ingredient.EMPTY, 0,
+                Ingredient.of(), 0,
                 CircuitEtcherRecipeAdapter.makeMold("crystal_aggregator"),
                 AlloyFurnaceMode.NORMAL
         );
@@ -85,10 +85,10 @@ public class CrystalAggregatorRecipeAdapter implements IRecipeAdapter<CrystalAgg
         if (level == null) return List.of();
         if (!CircuitEtcherRecipeAdapter.checkMold(mold, "crystal_aggregator")) return List.of();
 
-        RecipeManager recipeManager = level.getRecipeManager();
+        RecipeManager recipeManager = (RecipeManager) level.recipeAccess();
         List<RecipeHolder<CrystalAggregatorRecipe>> matches = new ArrayList<>();
         for (RecipeHolder<CrystalAggregatorRecipe> holder : (List<RecipeHolder<CrystalAggregatorRecipe>>) (List<?>)
-                recipeManager.getAllRecipesFor(AECSRecipeTypes.CRYSTAL_AGGREGATOR.get())) {
+                recipeManager.recipeMap().byType(AECSRecipeTypes.CRYSTAL_AGGREGATOR.get())) {
             CrystalAggregatorRecipe recipe = holder.value();
             if (recipe.result().isEmpty()) continue;
 

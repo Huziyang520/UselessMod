@@ -3,9 +3,6 @@ package com.sorrowmist.useless.content.recipe.adapters.mekanism.generators;
 import appeng.api.stacks.GenericStack;
 import com.sorrowmist.useless.content.recipe.AdapterUtils;
 import com.sorrowmist.useless.content.recipe.AdvancedAlloyFurnaceRecipe;
-import com.sorrowmist.useless.content.recipe.adapters.mekanism.MekanismChemicalRecipeSupport;
-import com.sorrowmist.useless.content.recipe.adapters.mekanism.MekanismSyntheticRecipe;
-import com.sorrowmist.useless.content.recipe.adapters.mekanism.MekanismSyntheticRecipeAdapter;
 import mekanism.api.MekanismAPI;
 import mekanism.api.chemical.ChemicalStack;
 import mekanism.api.chemical.Chemical;
@@ -21,7 +18,7 @@ import mekanism.common.util.HeatUtils;
 import mekanism.generators.common.registries.GeneratorsBlocks;
 import mekanism.generators.common.MekanismGenerators;
 import mekanism.generators.common.config.MekanismGeneratorsConfig;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.item.ItemStack;
@@ -34,7 +31,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** Optional Mekanism Generators fission recipe-viewer adapter. */
-public final class FissionRecipeAdapter extends MekanismSyntheticRecipeAdapter {
     private static final long PROCESS_TICKS = AdapterUtils.MEKANISM_BASE_TICKS_REQUIRED;
 
     @Override
@@ -43,14 +39,12 @@ public final class FissionRecipeAdapter extends MekanismSyntheticRecipeAdapter {
     }
 
     @Override
-    protected List<RecipeHolder<MekanismSyntheticRecipe>> createGeneratedRecipes(Level level) {
         long energyPerFuel = MekanismGeneratorsConfig.generators.energyPerFissionFuel.get();
         long waterAmount = Math.round(energyPerFuel * HeatUtils.getSteamEnergyEfficiency()
                 / HeatUtils.getWaterThermalEnthalpy());
         return createGeneratedRecipes(energyPerFuel, waterAmount);
     }
 
-    List<RecipeHolder<MekanismSyntheticRecipe>> createGeneratedRecipes(long energyPerFuel, long waterAmount) {
         List<RecipeHolder<MekanismSyntheticRecipe>> result = new ArrayList<>();
 
         ChemicalStack fuel = MekanismChemicals.FISSILE_FUEL.asStack(1);
@@ -85,10 +79,7 @@ public final class FissionRecipeAdapter extends MekanismSyntheticRecipeAdapter {
         return result;
     }
 
-    List<RecipeHolder<MekanismSyntheticRecipe>> createWaterRecipes(
             FluidStackIngredient water, ChemicalStack fuel, ChemicalStack steam, ChemicalStack waste) {
-        List<RecipeHolder<MekanismSyntheticRecipe>> result = new ArrayList<>();
-        List<SizedFluidIngredient> waterInputs = MekanismChemicalRecipeSupport.fluidIngredients(water);
         if (!waterInputs.isEmpty()) {
             addRecipe(result, MekanismGenerators.rl("fission_water"), fuel, null,
                     waterInputs.getFirst(), steam, waste);
@@ -96,18 +87,15 @@ public final class FissionRecipeAdapter extends MekanismSyntheticRecipeAdapter {
         return result;
     }
 
-    private void addRecipe(List<RecipeHolder<MekanismSyntheticRecipe>> result, ResourceLocation sourceId,
                            ChemicalStack fuel, @Nullable ChemicalStack coolant,
                            @Nullable SizedFluidIngredient water,
                            ChemicalStack outputCoolant, ChemicalStack waste) {
-        GenericStack fuelKey = MekanismChemicalRecipeSupport.key(fuel);
         GenericStack coolantKey = coolant == null ? null : MekanismChemicalRecipeSupport.key(coolant);
-        GenericStack outputCoolantKey = MekanismChemicalRecipeSupport.key(outputCoolant);
         GenericStack wasteKey = MekanismChemicalRecipeSupport.key(waste);
         if ((coolant != null && coolantKey == null) || outputCoolantKey == null || wasteKey == null) return;
 
         List<GenericStack> inputs = coolantKey == null ? List.of(fuelKey) : List.of(fuelKey, coolantKey);
-        if (water != null && (water.ingredient() == null || water.ingredient().isEmpty()
+        if (water != null && (water.ingredient() == null || water.ingredient().fluids().isEmpty()
                 || water.amount() <= 0)) return;
 
         String suffix = "fission_" + id(fuel);
@@ -118,17 +106,15 @@ public final class FissionRecipeAdapter extends MekanismSyntheticRecipeAdapter {
         } else {
             return;
         }
-        ResourceLocation id = MekanismChemicalRecipeSupport.variantId(sourceId, suffix);
         AdvancedAlloyFurnaceRecipe converted = MekanismChemicalRecipeSupport.recipe(
                 id, List.of(), water == null ? List.of() : List.of(water), inputs, List.of(), List.of(),
                 List.of(outputCoolantKey, wasteKey),
                 0L,
                 AdapterUtils.safeInt(PROCESS_TICKS), getMoldItem());
-        result.add(MekanismChemicalRecipeSupport.syntheticHolder(id, converted));
     }
 
     private static String id(ChemicalStack stack) {
-        var id = stack.getChemicalHolder().getKey().location();
+        var id = stack.getChemicalHolder().getKey().identifier();
         return id.getNamespace() + "_" + id.getPath().replace('/', '_');
     }
 

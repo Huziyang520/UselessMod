@@ -195,7 +195,7 @@ public final class OmniversalAlloyFurnaceStructure {
     }
 
     public static void notifyNearbyCores(Level level, BlockPos changedPos) {
-        if (level.isClientSide) return;
+        if (level.isClientSide()) return;
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
         for (int x = -2; x <= 2; x++) {
             for (int y = -3; y <= 0; y++) {

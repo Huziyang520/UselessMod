@@ -14,7 +14,7 @@ import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.ItemIngredientAllocator;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -93,8 +93,8 @@ public final class SpiritInfusionRecipeAdapter implements IRecipeAdapter<SpiritI
         }
 
         List<RecipeHolder<SpiritInfusionRecipe>> matches = new ArrayList<>();
-        RecipeManager recipeManager = level.getRecipeManager();
-        for (RecipeHolder<SpiritInfusionRecipe> holder : recipeManager.getAllRecipesFor(
+        RecipeManager recipeManager = (RecipeManager) level.recipeAccess();
+        for (RecipeHolder<SpiritInfusionRecipe> holder : recipeManager.recipeMap().byType(
                 MalumRecipeTypes.SPIRIT_INFUSION.get())) {
             Converted converted = convertData(holder.value(), null, null);
             if (converted != null && AdapterUtils.matchesRequired(mergedInputs, converted.requirements())) {
@@ -116,7 +116,7 @@ public final class SpiritInfusionRecipeAdapter implements IRecipeAdapter<SpiritI
             return Optional.empty();
         }
         return findDynamicPatternProfileLong(
-                level.getRecipeManager().getAllRecipesFor(MalumRecipeTypes.SPIRIT_INFUSION.get()),
+                ((RecipeManager) level.recipeAccess()).recipeMap().byType(MalumRecipeTypes.SPIRIT_INFUSION.get()),
                 pattern);
     }
 
@@ -207,7 +207,7 @@ public final class SpiritInfusionRecipeAdapter implements IRecipeAdapter<SpiritI
         return new Converted(inputs, requirements, output.copy());
     }
 
-    private AdvancedAlloyFurnaceRecipe createRecipe(ResourceLocation id, Converted converted) {
+    private AdvancedAlloyFurnaceRecipe createRecipe(Identifier id, Converted converted) {
         return new AdvancedAlloyFurnaceRecipe(
                 id,
                 converted.inputs(),
@@ -216,7 +216,7 @@ public final class SpiritInfusionRecipeAdapter implements IRecipeAdapter<SpiritI
                 List.of(),
                 AdapterUtils.DEFAULT_ENERGY,
                 PROCESS_TIME,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 AdapterUtils.toMoldIngredient(getMoldItem()),
                 AlloyFurnaceMode.NORMAL
@@ -225,7 +225,7 @@ public final class SpiritInfusionRecipeAdapter implements IRecipeAdapter<SpiritI
 
     private static boolean hasValidPrimaryInput(@Nullable SpiritInfusionRecipe source) {
         return source != null && source.input != null && source.input.ingredient() != null
-                && !source.input.ingredient().isEmpty() && source.input.count() > 0;
+                && !source.input.ingredient().fluids().isEmpty() && source.input.count() > 0;
     }
 
     private static boolean matchesPatternInputs(
@@ -292,9 +292,9 @@ public final class SpiritInfusionRecipeAdapter implements IRecipeAdapter<SpiritI
                         && stack.what() instanceof AEItemKey);
     }
 
-    private static ResourceLocation variantId(ResourceLocation source, ItemStack primary) {
-        ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(primary.getItem());
-        return ResourceLocation.fromNamespaceAndPath(
+    private static Identifier variantId(Identifier source, ItemStack primary) {
+        Identifier itemId = BuiltInRegistries.ITEM.getKey(primary.getItem());
+        return Identifier.fromNamespaceAndPath(
                 source.getNamespace(),
                 source.getPath() + "_converted_" + itemId.getNamespace() + "_"
                         + itemId.getPath().replace('/', '_'));

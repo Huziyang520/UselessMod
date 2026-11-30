@@ -10,7 +10,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Item;
@@ -27,7 +27,7 @@ public record ToolTypeModeSwitchPacket(ToolTypeMode mode) implements CustomPacke
             );
 
     public static final Type<ToolTypeModeSwitchPacket> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(UselessMod.MODID, "tool_type_mode_switch"));
+            new Type<>(Identifier.fromNamespaceAndPath(UselessMod.MODID, "tool_type_mode_switch"));
 
     public static void handle(ToolTypeModeSwitchPacket msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> {
@@ -44,8 +44,8 @@ public record ToolTypeModeSwitchPacket(ToolTypeMode mode) implements CustomPacke
                 case NONE_MODE, WRENCH_MODE, SCREWDRIVER_MODE, MALLET_MODE, CROWBAR_MODE, HAMMER_MODE ->
                         BeefToolVariants.createForToolMode(targetItem, msg.mode);
                 case OMNITOOL_MODE -> {
-                    ResourceLocation omnitoolId = ResourceLocation.fromNamespaceAndPath("omnitools", "omni_wrench");
-                    Item toolItem = BuiltInRegistries.ITEM.get(omnitoolId);
+                    Identifier omnitoolId = Identifier.fromNamespaceAndPath("omnitools", "omni_wrench");
+                    Item toolItem = BuiltInRegistries.ITEM.getValue(omnitoolId);
                     if (toolItem != Items.AIR) {
                         yield new ItemStack(toolItem);
                     } else {

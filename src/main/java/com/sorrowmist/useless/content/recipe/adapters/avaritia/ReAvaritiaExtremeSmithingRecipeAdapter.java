@@ -7,7 +7,7 @@ import com.sorrowmist.useless.content.recipe.AdvancedAlloyFurnaceRecipe;
 import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.RecipeSourceIds;
-import com.sorrowmist.useless.content.recipe.adapters.extendedcrafting.ExtendedCraftingAdapterUtils;
+import com.sorrowmist.useless.content.recipe.adapters.ExtendedCraftingAdapterUtils;
 import committee.nova.mods.avaritia.common.crafting.input.ExtremeSmithingRecipeInput;
 import committee.nova.mods.avaritia.common.crafting.recipe.ExtremeSmithingRecipe;
 import committee.nova.mods.avaritia.init.registry.ModBlocks;
@@ -75,7 +75,7 @@ public final class ReAvaritiaExtremeSmithingRecipeAdapter
             }
             ItemStack assembled;
             try {
-                assembled = holder.value().assemble(input, level.registryAccess());
+                assembled = holder.value().assemble(input);
             } catch (RuntimeException exception) {
                 return List.of();
             }
@@ -93,7 +93,7 @@ public final class ReAvaritiaExtremeSmithingRecipeAdapter
                 List.of(),
                 AdapterUtils.DEFAULT_ENERGY,
                 AdapterUtils.DEFAULT_PROCESS_TIME,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 AdapterUtils.toMoldIngredient(getMoldItem()),
                 AlloyFurnaceMode.NORMAL
@@ -112,8 +112,8 @@ public final class ReAvaritiaExtremeSmithingRecipeAdapter
         }
 
         List<RecipeHolder<ExtremeSmithingRecipe>> matches = new ArrayList<>();
-        RecipeManager recipeManager = level.getRecipeManager();
-        for (RecipeHolder<ExtremeSmithingRecipe> holder : recipeManager.getAllRecipesFor(
+        RecipeManager recipeManager = (RecipeManager) level.recipeAccess();
+        for (RecipeHolder<ExtremeSmithingRecipe> holder : recipeManager.recipeMap().byType(
                 ModRecipeTypes.EXTREME_SMITHING_RECIPE.get())) {
             Converted converted = convertData(holder.value());
             if (converted != null && AdapterUtils.matchesRequired(mergedInputs, converted.requirements())) {
@@ -132,7 +132,7 @@ public final class ReAvaritiaExtremeSmithingRecipeAdapter
 
         List<Ingredient> slots;
         try {
-            slots = source.getIngredients();
+            slots = source.placementInfo().ingredients();
         } catch (RuntimeException exception) {
             return null;
         }

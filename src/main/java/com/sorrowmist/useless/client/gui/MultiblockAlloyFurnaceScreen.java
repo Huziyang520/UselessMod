@@ -12,7 +12,9 @@ import com.sorrowmist.useless.network.AETaskProgressRequestPacket;
 import com.sorrowmist.useless.network.MultiblockAlloyFurnaceEnergyLimitPacket;
 import com.sorrowmist.useless.network.RedstoneControlPacket;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.BlockPos;
@@ -32,6 +34,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 public final class MultiblockAlloyFurnaceScreen extends AbstractContainerScreen<MultiblockAlloyFurnaceMenu> {
     private static final int PREVIEW_ORIGIN_X = 88;
@@ -80,9 +83,7 @@ public final class MultiblockAlloyFurnaceScreen extends AbstractContainerScreen<
     private Direction liveFacing = Direction.NORTH;
 
     public MultiblockAlloyFurnaceScreen(MultiblockAlloyFurnaceMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title);
-        imageWidth = 176;
-        imageHeight = 222;
+        super(menu, inventory, title, 176, 222);
         inventoryLabelY = 130;
     }
 
@@ -92,11 +93,11 @@ public final class MultiblockAlloyFurnaceScreen extends AbstractContainerScreen<
         addRenderableWidget(AlloyFurnaceControlButton.redstone(
                 leftPos + REDSTONE_BUTTON_X, topPos + CONTROL_BUTTON_Y,
                 () -> RedstoneControlMode.byIndex(menu.getRedstoneMode()),
-                button -> PacketDistributor.sendToServer(
+                button -> ClientPacketDistributor.sendToServer(
                         new RedstoneControlPacket(menu.getBlockPos()))));
         cancelButton = addRenderableWidget(AlloyFurnaceControlButton.cancel(
                 leftPos + CANCEL_BUTTON_X, topPos + CONTROL_BUTTON_Y,
-                button -> PacketDistributor.sendToServer(
+                button -> ClientPacketDistributor.sendToServer(
                         new AECancelPacket(menu.getBlockPos()))));
         energyLimitField = new EditBox(font,
                 leftPos + ENERGY_LIMIT_FIELD_X, topPos + ENERGY_LIMIT_FIELD_Y,
@@ -120,23 +121,29 @@ public final class MultiblockAlloyFurnaceScreen extends AbstractContainerScreen<
                 Component.literal(">"), button -> changeTaskPage(1)));
         syncEnergyLimitField(true);
         refreshStructurePreview();
-        PacketDistributor.sendToServer(new AETaskProgressRequestPacket(
+        ClientPacketDistributor.sendToServer(new AETaskProgressRequestPacket(
                 menu.containerId, menu.getBlockPos()));
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double mouseX = event.x();
+        double mouseY = event.y();
+        int button = event.button();
         if (energyLimitField != null && energyLimitField.isFocused()
                 && !energyLimitField.isMouseOver(mouseX, mouseY)) {
             commitEnergyLimit();
             setFocused(null);
             energyLimitFieldWasFocused = false;
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(event, doubleClick);
     }
 
     @Override
-    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+    public boolean mouseReleased(MouseButtonEvent event) {
+        double mouseX = event.x();
+        double mouseY = event.y();
+        int button = event.button();
         if (cancelButton != null) {
             cancelButton.releaseVisualState();
         }
@@ -146,7 +153,7 @@ public final class MultiblockAlloyFurnaceScreen extends AbstractContainerScreen<
         if (nextTaskPageButton != null) {
             nextTaskPageButton.releaseVisualState();
         }
-        return super.mouseReleased(mouseX, mouseY, button);
+        return super.mouseReleased(event);
     }
 
     @Override
@@ -176,7 +183,7 @@ public final class MultiblockAlloyFurnaceScreen extends AbstractContainerScreen<
                 energyLimitField.getValue(), menu.getCapacity())
                 .orElse(menu.getAutomaticEnergyLimit());
         setEnergyLimitFieldValue(limit);
-        PacketDistributor.sendToServer(new MultiblockAlloyFurnaceEnergyLimitPacket(
+        ClientPacketDistributor.sendToServer(new MultiblockAlloyFurnaceEnergyLimitPacket(
                 menu.containerId, menu.getBlockPos(), limit));
     }
 
@@ -190,7 +197,10 @@ public final class MultiblockAlloyFurnaceScreen extends AbstractContainerScreen<
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+    public boolean keyPressed(KeyEvent event) {
+        int keyCode = event.key();
+        int scanCode = event.scancode();
+        int modifiers = event.modifiers();
         if (energyLimitField != null && energyLimitField.isFocused()
                 && (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER)) {
             commitEnergyLimit();
@@ -199,14 +209,14 @@ public final class MultiblockAlloyFurnaceScreen extends AbstractContainerScreen<
             return true;
         }
         if (keyCode != GLFW.GLFW_KEY_ESCAPE && energyLimitField != null
-                && consumesTextInputKey(energyLimitField, keyCode, scanCode, modifiers)) {
+                && consumesTextInputKey(energyLimitField, event)) {
             return true;
         }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return super.keyPressed(event);
     }
 
-    private static boolean consumesTextInputKey(EditBox field, int keyCode, int scanCode, int modifiers) {
-        return field.keyPressed(keyCode, scanCode, modifiers) || field.canConsumeInput();
+    private static boolean consumesTextInputKey(EditBox field, KeyEvent event) {
+        return field.isFocused() && field.keyPressed(event);
     }
 
     @Override
@@ -245,7 +255,7 @@ public final class MultiblockAlloyFurnaceScreen extends AbstractContainerScreen<
     }
 
     @Override
-    protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
+    public void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         updateTaskPageControls();
         MachineScreenStyle.drawPanel(graphics, leftPos, topPos, imageWidth, imageHeight);
         MachineScreenStyle.drawInset(graphics,
@@ -267,10 +277,10 @@ public final class MultiblockAlloyFurnaceScreen extends AbstractContainerScreen<
     }
 
     @Override
-    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
+    public void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         String titleText = title.getString();
         if (font.width(titleText) > 116) titleText = font.plainSubstrByWidth(titleText, 113) + "...";
-        graphics.drawString(font, titleText, 8, 6, MachineScreenStyle.TEXT_COLOR, false);
+        graphics.text(font, titleText, 8, 6, MachineScreenStyle.TEXT_COLOR, false);
         boolean structureValid = liveValidation == null ? menu.isFormed() : liveValidation.valid();
         int stateColor = structureValid ? 0xFF2E7D32 : MachineScreenStyle.ERROR_TEXT_COLOR;
         Component stateText;
@@ -283,9 +293,9 @@ public final class MultiblockAlloyFurnaceScreen extends AbstractContainerScreen<
         } else {
             stateText = Component.translatable("gui.useless_mod.multiblock_alloy_furnace.invalid");
         }
-        graphics.drawString(font, stateText, 8, 22, stateColor, false);
+        graphics.text(font, stateText, 8, 22, stateColor, false);
         int detectedCoilTier = liveValidation == null ? menu.getCoilTier() : liveValidation.coilTier();
-        graphics.drawString(font, Component.translatable(
+        graphics.text(font, Component.translatable(
                 "gui.useless_mod.multiblock_alloy_furnace.coil", detectedCoilTier),
                 8, 34, MachineScreenStyle.MUTED_TEXT_COLOR, false);
         RedstoneControlMode redstoneMode = RedstoneControlMode.byIndex(menu.getRedstoneMode());
@@ -293,19 +303,19 @@ public final class MultiblockAlloyFurnaceScreen extends AbstractContainerScreen<
                 "gui.useless_mod.multiblock_alloy_furnace.redstone",
                 Component.translatable("gui.useless_mod.advanced_alloy_furnace.redstone_control."
                         + redstoneMode.name().toLowerCase(Locale.ROOT)));
-        graphics.drawString(font, truncate(redstoneText, 76),
+        graphics.text(font, truncate(redstoneText, 76),
                 8, 52, MachineScreenStyle.TEXT_COLOR, false);
-        graphics.drawString(font, truncate(Component.translatable(
+        graphics.text(font, truncate(Component.translatable(
                         "gui.useless_mod.multiblock_alloy_furnace.energy_limit"), 80),
                 ENERGY_LIMIT_FIELD_X, 50, MachineScreenStyle.MUTED_TEXT_COLOR, false);
         Component tasksText = Component.translatable(
                 "gui.useless_mod.multiblock_alloy_furnace.tasks",
                 menu.getActiveTasks(), menu.getMaxTasks());
-        graphics.drawString(font, truncate(tasksText, 76),
+        graphics.text(font, truncate(tasksText, 76),
                 8, 63, MachineScreenStyle.MUTED_TEXT_COLOR, false);
         renderStructurePreview(graphics);
         renderTaskList(graphics);
-        graphics.drawString(font, playerInventoryTitle, 8, inventoryLabelY,
+        graphics.text(font, playerInventoryTitle, 8, inventoryLabelY,
                 MachineScreenStyle.MUTED_TEXT_COLOR, false);
     }
 
@@ -317,7 +327,7 @@ public final class MultiblockAlloyFurnaceScreen extends AbstractContainerScreen<
                         value, maxWidth - font.width("...")) + "...");
     }
 
-    private void renderStructurePreview(GuiGraphics graphics) {
+    private void renderStructurePreview(GuiGraphicsExtractor graphics) {
         for (int layer = 0; layer < 4; layer++) {
             int layerX = PREVIEW_ORIGIN_X + layer * PREVIEW_LAYER_STRIDE;
             for (var entry : OmniversalAlloyFurnaceStructure.entries()) {
@@ -363,22 +373,22 @@ public final class MultiblockAlloyFurnaceScreen extends AbstractContainerScreen<
         };
     }
 
-    private void renderTaskList(GuiGraphics graphics) {
+    private void renderTaskList(GuiGraphicsExtractor graphics) {
         List<List<String>> pages = taskPages();
         taskPage = Math.clamp(taskPage, 0, pages.size() - 1);
         List<String> lines = pages.get(taskPage);
-        graphics.pose().pushPose();
-        graphics.pose().translate(TASK_LIST_X, TASK_LIST_Y, 0);
-        graphics.pose().scale(TASK_LIST_TEXT_SCALE, TASK_LIST_TEXT_SCALE, 1.0F);
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(TASK_LIST_X, TASK_LIST_Y);
+        graphics.pose().scale(TASK_LIST_TEXT_SCALE, TASK_LIST_TEXT_SCALE);
         for (int line = 0; line < lines.size(); line++) {
-            graphics.drawString(font, lines.get(line), 0, line * TASK_LIST_LINE_HEIGHT,
+            graphics.text(font, lines.get(line), 0, line * TASK_LIST_LINE_HEIGHT,
                     MachineScreenStyle.MUTED_TEXT_COLOR, false);
         }
-        graphics.pose().popPose();
+        graphics.pose().popMatrix();
 
         if (pages.size() > 1) {
             String pageText = (taskPage + 1) + "/" + pages.size();
-            graphics.drawString(font, pageText,
+            graphics.text(font, pageText,
                     TASK_PAGE_NEXT_X - 2 - font.width(pageText), TASK_PAGE_BUTTON_Y + 1,
                     MachineScreenStyle.SUBTLE_TEXT_COLOR, false);
         }
@@ -476,18 +486,18 @@ public final class MultiblockAlloyFurnaceScreen extends AbstractContainerScreen<
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        super.render(graphics, mouseX, mouseY, partialTick);
-        renderTooltip(graphics, mouseX, mouseY);
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        extractTooltip(graphics, mouseX, mouseY);
         if (isHovering(ENERGY_BAR_X, ENERGY_BAR_Y,
                 ENERGY_BAR_WIDTH, ENERGY_BAR_HEIGHT, mouseX, mouseY)) {
-            graphics.renderTooltip(font, Component.translatable(
+            graphics.setTooltipForNextFrame(font, Component.translatable(
                     "gui.useless_mod.advanced_alloy_furnace.energy",
                     ScaledEnergyAmount.format(menu.getEnergy()),
                     ScaledEnergyAmount.format(menu.getCapacity())), mouseX, mouseY);
         }
         if (energyLimitField != null && energyLimitField.isMouseOver(mouseX, mouseY)) {
-            graphics.renderTooltip(font, List.of(
+            graphics.setTooltipForNextFrame(font, List.of(
                     Component.translatable(
                             "gui.useless_mod.multiblock_alloy_furnace.energy_limit"),
                     Component.translatable(
@@ -500,12 +510,12 @@ public final class MultiblockAlloyFurnaceScreen extends AbstractContainerScreen<
         renderStructureTooltip(graphics, mouseX, mouseY);
     }
 
-    private void renderControlTooltips(GuiGraphics graphics, int mouseX, int mouseY) {
+    private void renderControlTooltips(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         if (isHovering(REDSTONE_BUTTON_X, CONTROL_BUTTON_Y,
                 AlloyFurnaceControlIcons.WIDTH, AlloyFurnaceControlIcons.HEIGHT,
                 mouseX, mouseY)) {
             RedstoneControlMode mode = RedstoneControlMode.byIndex(menu.getRedstoneMode());
-            graphics.renderTooltip(font, List.of(
+            graphics.setTooltipForNextFrame(font, List.of(
                     Component.translatable(
                             "gui.useless_mod.advanced_alloy_furnace.redstone_control"),
                     Component.translatable(
@@ -515,7 +525,7 @@ public final class MultiblockAlloyFurnaceScreen extends AbstractContainerScreen<
         } else if (isHovering(CANCEL_BUTTON_X, CONTROL_BUTTON_Y,
                 AlloyFurnaceControlIcons.WIDTH, AlloyFurnaceControlIcons.HEIGHT,
                 mouseX, mouseY)) {
-            graphics.renderTooltip(font, List.of(
+            graphics.setTooltipForNextFrame(font, List.of(
                     Component.translatable(
                             "gui.useless_mod.advanced_alloy_furnace.cancel_ae_tasks"),
                     Component.translatable(
@@ -524,7 +534,7 @@ public final class MultiblockAlloyFurnaceScreen extends AbstractContainerScreen<
         }
     }
 
-    private void renderStructureTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
+    private void renderStructureTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         OmniversalAlloyFurnaceStructure.Entry entry = findHoveredPreviewEntry(mouseX, mouseY);
         if (entry == null || minecraft == null || minecraft.level == null) return;
 
@@ -549,7 +559,7 @@ public final class MultiblockAlloyFurnaceScreen extends AbstractContainerScreen<
         lines.add(Component.translatable(
                 "gui.useless_mod.multiblock_alloy_furnace.preview.position",
                 worldPos.getX(), worldPos.getY(), worldPos.getZ()));
-        graphics.renderTooltip(font, lines, Optional.empty(), mouseX, mouseY);
+        graphics.setTooltipForNextFrame(font, lines, Optional.empty(), mouseX, mouseY);
     }
 
     private Component expectedPartName(

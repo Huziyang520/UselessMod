@@ -58,9 +58,9 @@ public final class AnimalSpawnerRecipeAdapter implements IRecipeAdapter<AnimalSp
             return List.of();
         }
 
-        RecipeManager recipeManager = level.getRecipeManager();
+        RecipeManager recipeManager = (RecipeManager) level.recipeAccess();
         List<RecipeHolder<AnimalSpawnerRecipe>> matches = new ArrayList<>();
-        for (RecipeHolder<AnimalSpawnerRecipe> holder : recipeManager.getAllRecipesFor(
+        for (RecipeHolder<AnimalSpawnerRecipe> holder : recipeManager.recipeMap().byType(
                 ModRecipes.ANIMAL_SPAWNER_TYPE)) {
             Converted converted = convertData(holder.value());
             if (converted != null && AdapterUtils.matchesRequired(mergedInputs, converted.requirements())) {
@@ -105,7 +105,7 @@ public final class AnimalSpawnerRecipeAdapter implements IRecipeAdapter<AnimalSp
                 List.of(),
                 converted.energy(),
                 converted.time(),
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 AdapterUtils.toMoldIngredient(getMoldItem()),
                 AlloyFurnaceMode.NORMAL

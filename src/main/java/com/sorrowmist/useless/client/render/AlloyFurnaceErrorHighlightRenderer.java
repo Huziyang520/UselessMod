@@ -5,11 +5,12 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.sorrowmist.useless.UselessMod;
 import com.sorrowmist.useless.content.blockentities.multiblock.MultiblockAlloyFurnaceCoreBlockEntity;
 import com.sorrowmist.useless.content.blocks.multiblock.MultiblockAlloyFurnaceCoreBlock;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.ShapeRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
@@ -19,6 +20,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
@@ -26,6 +28,7 @@ import org.joml.Quaternionf;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 
 /**
  * 万象合金炉未成型时，把「当前该修的那一个错误方块」画成红色线框，常亮不闪。
@@ -68,10 +71,7 @@ public final class AlloyFurnaceErrorHighlightRenderer {
     }
 
     @SubscribeEvent
-    public static void onRenderStage(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL) {
-            return;
-        }
+    public static void onRenderStage(RenderLevelStageEvent.AfterLevel event) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.level == null || errorsByCore.isEmpty()) {
             return;
@@ -87,14 +87,14 @@ public final class AlloyFurnaceErrorHighlightRenderer {
             return;
         }
 
-        Camera camera = event.getCamera();
-        Vec3 cameraPos = camera.getPosition();
+        CameraRenderState camera = event.getLevelRenderState().cameraRenderState;
+        Vec3 cameraPos = camera.pos;
         PoseStack pose = event.getPoseStack();
         MultiBufferSource.BufferSource buffer = minecraft.renderBuffers().bufferSource();
 
         pose.pushPose();
-        pose.mulPose(new Quaternionf(camera.rotation()).invert());
-        VertexConsumer lines = buffer.getBuffer(RenderType.lines());
+        pose.mulPose(new Quaternionf(camera.orientation).invert());
+        VertexConsumer lines = buffer.getBuffer(RenderTypes.LINES);
 
         Iterator<Map.Entry<BlockPos, BlockPos>> iterator = errorsByCore.entrySet().iterator();
         while (iterator.hasNext()) {
@@ -119,10 +119,10 @@ public final class AlloyFurnaceErrorHighlightRenderer {
             }
             AABB box = new AABB(error).inflate(0.0025)
                     .move(-cameraPos.x, -cameraPos.y, -cameraPos.z);
-            LevelRenderer.renderLineBox(pose, lines, box, ERROR_RED, ERROR_GREEN, ERROR_BLUE, LINE_ALPHA);
+            ShapeRenderer.renderShape(pose, lines, Shapes.create(box), 0.0, 0.0, 0.0, (0xFF << 24) | ((int)(ERROR_RED * 255) << 16) | ((int)(ERROR_GREEN * 255) << 8) | (int)(ERROR_BLUE * 255), LINE_ALPHA);
         }
 
         pose.popPose();
-        buffer.endBatch(RenderType.lines());
+        buffer.endBatch(RenderTypes.LINES);
     }
 }

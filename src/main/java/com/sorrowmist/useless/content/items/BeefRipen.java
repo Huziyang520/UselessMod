@@ -130,7 +130,7 @@ public final class BeefRipen {
         }
 
         // 两端都消费本次交互，避免客户端反复摆动
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             return InteractionResult.SUCCESS;
         }
         if (!(level instanceof ServerLevel serverLevel)) {
@@ -152,7 +152,7 @@ public final class BeefRipen {
             CriteriaTriggers.ITEM_USED_ON_BLOCK.trigger(serverPlayer, pos, stack);
             serverPlayer.awardStat(Stats.ITEM_USED.get(stack.getItem()));
         }
-        return InteractionResult.sidedSuccess(false);
+        return (false ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER);
     }
 
     /**

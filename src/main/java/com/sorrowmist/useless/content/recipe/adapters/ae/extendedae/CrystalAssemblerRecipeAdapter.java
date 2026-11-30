@@ -9,7 +9,7 @@ import com.sorrowmist.useless.content.recipe.AdvancedAlloyFurnaceRecipe;
 import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.FluidIngredientAllocator;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -46,7 +46,7 @@ public class CrystalAssemblerRecipeAdapter implements IRecipeAdapter<CrystalAsse
         if (holder == null) return null;
 
         CrystalAssemblerRecipe originalRecipe = holder.value();
-        ResourceLocation originalId = holder.id();
+        Identifier originalId = holder.id();
 
         // 获取输入材料
         List<CountedIngredient> countedIngredients = new ArrayList<>();
@@ -93,7 +93,7 @@ public class CrystalAssemblerRecipeAdapter implements IRecipeAdapter<CrystalAsse
                 List.of(),           // 无流体输出
                 energyCost,
                 AdapterUtils.DEFAULT_PROCESS_TIME,
-                Ingredient.EMPTY,    // 无催化剂
+                Ingredient.of(),    // 无催化剂
                 0,
                 // 水晶装配器作为模具
                 Ingredient.of(new ItemStack(EAESingletons.CRYSTAL_ASSEMBLER)),
@@ -108,8 +108,8 @@ public class CrystalAssemblerRecipeAdapter implements IRecipeAdapter<CrystalAsse
             return List.of();
         }
 
-        RecipeManager recipeManager = level.getRecipeManager();
-        List<RecipeHolder<CrystalAssemblerRecipe>> recipes = recipeManager.getAllRecipesFor(CrystalAssemblerRecipe.TYPE);
+        RecipeManager recipeManager = (RecipeManager) level.recipeAccess();
+        List<RecipeHolder<CrystalAssemblerRecipe>> recipes = recipeManager.recipeMap().byType(CrystalAssemblerRecipe.TYPE);
 
         List<RecipeHolder<CrystalAssemblerRecipe>> matches = new ArrayList<>();
         for (RecipeHolder<CrystalAssemblerRecipe> holder : recipes) {

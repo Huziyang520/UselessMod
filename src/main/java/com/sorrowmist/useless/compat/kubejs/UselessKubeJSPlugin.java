@@ -15,7 +15,7 @@ public final class UselessKubeJSPlugin implements KubeJSPlugin {
 
     @Override
     public void registerRecipeComponents(RecipeComponentTypeRegistry registry) {
-        registry.register(GenericStackRecipeComponent.GENERIC_STACK);
+        registry.unit(GenericStackRecipeComponent.GENERIC_STACK);
     }
 
     @Override

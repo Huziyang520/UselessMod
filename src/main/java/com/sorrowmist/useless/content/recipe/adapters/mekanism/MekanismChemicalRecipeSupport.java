@@ -3,7 +3,6 @@ package com.sorrowmist.useless.content.recipe.adapters.mekanism;
 import appeng.api.stacks.AEKey;
 import appeng.api.stacks.GenericStack;
 import com.sorrowmist.useless.api.enums.AlloyFurnaceMode;
-import com.sorrowmist.useless.compat.mekanism.MekanismChemicalCompat;
 import com.sorrowmist.useless.content.recipe.AdapterUtils;
 import com.sorrowmist.useless.content.recipe.AdvancedAlloyFurnaceRecipe;
 import com.sorrowmist.useless.content.recipe.CountedIngredient;
@@ -12,7 +11,7 @@ import mekanism.api.chemical.ChemicalStack;
 import mekanism.api.recipes.ingredients.ChemicalStackIngredient;
 import mekanism.api.recipes.ingredients.FluidStackIngredient;
 import mekanism.api.recipes.ingredients.ItemStackIngredient;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -35,7 +34,6 @@ public final class MekanismChemicalRecipeSupport {
 
     @Nullable
     public static GenericStack key(ChemicalStack stack) {
-        return MekanismChemicalCompat.toGenericStack(stack);
     }
 
     static List<GenericStack> keys(ChemicalStackIngredient ingredient) {
@@ -52,7 +50,7 @@ public final class MekanismChemicalRecipeSupport {
 
     static Ingredient itemIngredient(ItemStackIngredient ingredient) {
         if (ingredient == null || ingredient.ingredient() == null || ingredient.ingredient().ingredient() == null) {
-            return Ingredient.EMPTY;
+            return Ingredient.of();
         }
         return ingredient.ingredient().ingredient();
     }
@@ -132,13 +130,13 @@ public final class MekanismChemicalRecipeSupport {
         return result;
     }
 
-    public static ResourceLocation variantId(ResourceLocation originalId, String suffix) {
+    public static Identifier variantId(Identifier originalId, String suffix) {
         String clean = suffix == null || suffix.isBlank() ? "converted" : suffix;
-        return ResourceLocation.fromNamespaceAndPath(originalId.getNamespace(),
+        return Identifier.fromNamespaceAndPath(originalId.getNamespace(),
                 originalId.getPath() + "_" + clean.replace('/', '_'));
     }
 
-    public static AdvancedAlloyFurnaceRecipe recipe(ResourceLocation id, List<CountedIngredient> items,
+    public static AdvancedAlloyFurnaceRecipe recipe(Identifier id, List<CountedIngredient> items,
                                              List<?> fluids, List<GenericStack> chemicalInputs,
                                              List<ItemStack> outputs, List<FluidStack> outputFluids,
                                              List<GenericStack> chemicalOutputs, long energy, int processTime,
@@ -163,7 +161,7 @@ public final class MekanismChemicalRecipeSupport {
 
         return new AdvancedAlloyFurnaceRecipe(
                 id, safeItems, safeFluids, safeChemicalInputs, safeOutputs, safeOutputFluids, safeChemicalOutputs,
-                energy, Math.max(1, processTime), Ingredient.EMPTY, 0,
+                energy, Math.max(1, processTime), Ingredient.of(), 0,
                 AdapterUtils.toMoldIngredient(mold), AlloyFurnaceMode.NORMAL);
     }
 
@@ -186,7 +184,7 @@ public final class MekanismChemicalRecipeSupport {
         List<SizedFluidIngredient> result = new ArrayList<>(fluids.size());
         for (Object value : fluids) {
             if (value instanceof SizedFluidIngredient ingredient) {
-                if (ingredient.ingredient() != null && !ingredient.ingredient().isEmpty()
+                if (ingredient.ingredient() != null && !ingredient.ingredient().fluids().isEmpty()
                         && ingredient.amount() > 0) {
                     result.add(ingredient);
                 }
@@ -231,7 +229,7 @@ public final class MekanismChemicalRecipeSupport {
     }
 
     public static RecipeHolder<MekanismSyntheticRecipe> syntheticHolder(
-            ResourceLocation id, AdvancedAlloyFurnaceRecipe recipe) {
+            Identifier id, AdvancedAlloyFurnaceRecipe recipe) {
         return new RecipeHolder<>(id, new MekanismSyntheticRecipe(recipe));
     }
 

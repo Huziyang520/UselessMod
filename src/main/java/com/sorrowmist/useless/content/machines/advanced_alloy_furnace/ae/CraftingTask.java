@@ -1,5 +1,7 @@
 package com.sorrowmist.useless.content.machines.advanced_alloy_furnace.ae;
 
+import com.sorrowmist.useless.utils.NbtValueIo;
+
 import appeng.api.crafting.IPatternDetails;
 import appeng.api.stacks.AEFluidKey;
 import appeng.api.stacks.AEItemKey;
@@ -481,7 +483,7 @@ public class CraftingTask {
     }
 
     private void returnMaterialsToAE() {
-        if (context.getLevel() == null || context.getLevel().isClientSide) return;
+        if (context.getLevel() == null || context.getLevel().isClientSide()) return;
 
         List<ItemStack> itemsToReturn = new ArrayList<>(taskInputItems);
         List<FluidStack> fluidsToReturn = new ArrayList<>(taskInputFluids);
@@ -534,7 +536,7 @@ public class CraftingTask {
      */
     private static void returnMaterials(CraftingTaskContext context, List<ItemStack> items, List<FluidStack> fluids, List<KeyAmount> keys) {
         Level level = context.getLevel();
-        if (level == null || level.isClientSide) return;
+        if (level == null || level.isClientSide()) return;
         if (items.isEmpty() && fluids.isEmpty() && keys.isEmpty()) return;
         normalizeMaterials(items, fluids, keys, context.supportsLongAeAmounts());
 
@@ -618,7 +620,7 @@ public class CraftingTask {
     private static void returnOutputMaterials(CraftingTaskContext context, List<ItemStack> items,
                                                List<FluidStack> fluids, List<KeyAmount> keys) {
         Level level = context.getLevel();
-        if (level == null || level.isClientSide) return;
+        if (level == null || level.isClientSide()) return;
         if (items.isEmpty() && fluids.isEmpty() && keys.isEmpty()) return;
         normalizeMaterials(items, fluids, keys, context.supportsLongAeAmounts());
 
@@ -668,7 +670,7 @@ public class CraftingTask {
         if (processingComplete) {
             return true;
         }
-        if (cancelled || context.getLevel() == null || context.getLevel().isClientSide) {
+        if (cancelled || context.getLevel() == null || context.getLevel().isClientSide()) {
             processingComplete = true;
             return true;
         }
@@ -940,7 +942,7 @@ public class CraftingTask {
      * 实际写出由 flushPendingOutputs 逐 tick 执行。
      */
     private void generatePendingOutputs(long craftCount) {
-        if (context.getLevel() == null || context.getLevel().isClientSide) return;
+        if (context.getLevel() == null || context.getLevel().isClientSide()) return;
 
         AdvancedAlloyFurnaceRecipe recipe = findTaskRecipe();
 
@@ -1136,7 +1138,7 @@ public class CraftingTask {
         CompoundTag tag = new CompoundTag();
         tag.putInt("DataVersion", 2);
         tag.putInt("TaskId", taskId);
-        tag.put("Pattern", pattern.getDefinition().toTag(registries));
+        tag.put("Pattern", NbtValueIo.write(v -> pattern.getDefinition().toTag(v)));
         tag.putLong("CraftCount", craftCount);
         tag.putLong("PatternOperationsPerPush", patternOperationsPerPush);
         tag.putBoolean("PatternOperationsResolved", patternOperationsResolved);
@@ -1174,7 +1176,7 @@ public class CraftingTask {
      */
     @Nullable
     public static CraftingTask load(CompoundTag tag, Level level, CraftingTaskContext context, HolderLookup.Provider registries) {
-        AEItemKey definition = AEItemKey.fromTag(registries, tag.getCompound("Pattern"));
+        AEItemKey definition = AEItemKey.fromTag(NbtValueIo.input(registries, tag.getCompoundOrEmpty("Pattern")));
         if (definition == null) {
             return null;
         }
@@ -1183,30 +1185,30 @@ public class CraftingTask {
             return null;
         }
 
-        int taskId = tag.getInt("TaskId");
+        int taskId = tag.getIntOr("TaskId", 0);
         CraftingTask task = new CraftingTask(taskId, pattern, context);
-        task.craftCount = Math.max(1L, tag.getLong("CraftCount"));
-        task.patternOperationsPerPush = Math.max(1L, tag.getLong("PatternOperationsPerPush"));
-        task.patternOperationsResolved = tag.getBoolean("PatternOperationsResolved");
-        readStacks(registries, tag.getList("Inputs", Tag.TAG_COMPOUND),
+        task.craftCount = Math.max(1L, tag.getLongOr("CraftCount", 0L));
+        task.patternOperationsPerPush = Math.max(1L, tag.getLongOr("PatternOperationsPerPush", 0L));
+        task.patternOperationsResolved = tag.getBooleanOr("PatternOperationsResolved", false);
+        readStacks(registries, tag.getListOrEmpty("Inputs"),
                 task.taskInputItems, task.taskInputFluids, task.taskInputKeys,
                 context.supportsLongAeAmounts());
         task.componentInputKeys = task.resolveComponentInputKeys();
 
-        ListTag subTasksTag = tag.getList("SubTasks", Tag.TAG_COMPOUND);
+        ListTag subTasksTag = tag.getListOrEmpty("SubTasks");
         for (int i = 0; i < subTasksTag.size(); i++) {
-            CompoundTag subTag = subTasksTag.getCompound(i);
+            CompoundTag subTag = subTasksTag.getCompoundOrEmpty(i);
             List<ItemStack> items = new ArrayList<>();
             List<FluidStack> fluids = new ArrayList<>();
             List<KeyAmount> keys = new ArrayList<>();
-            readStacks(registries, subTag.getList("Inputs", Tag.TAG_COMPOUND),
+            readStacks(registries, subTag.getListOrEmpty("Inputs"),
                     items, fluids, keys, context.supportsLongAeAmounts());
             task.queuedSubTasks.add(new CraftingSubTask(
-                    items, fluids, keys, Math.max(1L, subTag.getLong("CraftCount"))));
+                    items, fluids, keys, Math.max(1L, subTag.getLongOr("CraftCount", 0L))));
         }
         task.updateDisplayedCraftCount();
 
-        if (tag.getBoolean("Initialized")) {
+        if (tag.getBooleanOr("Initialized", false)) {
             task.restoreProgress(tag, registries);
         }
         return task;
@@ -1221,16 +1223,16 @@ public class CraftingTask {
         List<ItemStack> pendingOutputItems = new ArrayList<>();
         List<FluidStack> pendingOutputFluids = new ArrayList<>();
         List<KeyAmount> pendingOutputKeys = new ArrayList<>();
-        readStacks(registries, tag.getList("Inputs", Tag.TAG_COMPOUND),
+        readStacks(registries, tag.getListOrEmpty("Inputs"),
                 items, fluids, keys, context.supportsLongAeAmounts());
 
-        ListTag subTasksTag = tag.getList("SubTasks", Tag.TAG_COMPOUND);
+        ListTag subTasksTag = tag.getListOrEmpty("SubTasks");
         for (int index = 0; index < subTasksTag.size(); index++) {
-            CompoundTag subTask = subTasksTag.getCompound(index);
-            readStacks(registries, subTask.getList("Inputs", Tag.TAG_COMPOUND),
+            CompoundTag subTask = subTasksTag.getCompoundOrEmpty(index);
+            readStacks(registries, subTask.getListOrEmpty("Inputs"),
                     items, fluids, keys, context.supportsLongAeAmounts());
         }
-        readStacks(registries, tag.getList("PendingOutputs", Tag.TAG_COMPOUND),
+        readStacks(registries, tag.getListOrEmpty("PendingOutputs"),
                 pendingOutputItems, pendingOutputFluids, pendingOutputKeys, context.supportsLongAeAmounts());
         returnMaterials(context, items, fluids, keys);
         returnOutputMaterials(context, pendingOutputItems, pendingOutputFluids, pendingOutputKeys);
@@ -1241,16 +1243,16 @@ public class CraftingTask {
      * 全局 atomic 与 taskProgressRef 不随存档持久化，需要在加载时重建。
      */
     private void restoreProgress(CompoundTag tag, HolderLookup.Provider registries) {
-        this.baseProcessTime = Math.max(1, tag.getInt("BaseProcessTime"));
-        this.baseEnergyPerTick = Math.max(1L, tag.getLong("BaseEnergyPerTick"));
-        this.maxParallel = Math.max(1L, tag.getLong("MaxParallel"));
-        this.batches = Math.max(1, tag.getInt("Batches"));
-        this.lastBatchSize = Math.max(1L, tag.getLong("LastBatchSize"));
-        this.processTime = Math.max(1, tag.getInt("ProcessTime"));
-        this.progress = Math.max(0, Math.min(tag.getInt("Progress"), this.processTime));
-        this.accumulatedEnergy = Math.max(0L, tag.getLong("AccumulatedEnergy"));
-        this.awaitingOutputFlush = tag.getBoolean("AwaitingOutputFlush");
-        readStacks(registries, tag.getList("PendingOutputs", Tag.TAG_COMPOUND),
+        this.baseProcessTime = Math.max(1, tag.getIntOr("BaseProcessTime", 0));
+        this.baseEnergyPerTick = Math.max(1L, tag.getLongOr("BaseEnergyPerTick", 0L));
+        this.maxParallel = Math.max(1L, tag.getLongOr("MaxParallel", 0L));
+        this.batches = Math.max(1, tag.getIntOr("Batches", 0));
+        this.lastBatchSize = Math.max(1L, tag.getLongOr("LastBatchSize", 0L));
+        this.processTime = Math.max(1, tag.getIntOr("ProcessTime", 0));
+        this.progress = Math.max(0, Math.min(tag.getIntOr("Progress", 0), this.processTime));
+        this.accumulatedEnergy = Math.max(0L, tag.getLongOr("AccumulatedEnergy", 0L));
+        this.awaitingOutputFlush = tag.getBooleanOr("AwaitingOutputFlush", false);
+        readStacks(registries, tag.getListOrEmpty("PendingOutputs"),
                 this.pendingOutputItems, this.pendingOutputFluids, this.pendingOutputKeys,
                 context.supportsLongAeAmounts());
 
@@ -1274,7 +1276,7 @@ public class CraftingTask {
 
         ListTag list = new ListTag();
         for (GenericStack amount : accumulator.segments()) {
-            list.add(GenericStack.writeTag(registries, amount));
+            list.add(NbtValueIo.writeStack(registries, amount));
         }
         return list;
     }
@@ -1284,7 +1286,7 @@ public class CraftingTask {
             List<FluidStack> fluids, List<KeyAmount> keys, boolean keepLongAmounts) {
         CraftingAeAmountAccumulator accumulator = new CraftingAeAmountAccumulator();
         for (int i = 0; i < list.size(); i++) {
-            GenericStack amount = GenericStack.readTag(registries, list.getCompound(i));
+            GenericStack amount = NbtValueIo.readStack(registries, list.getCompoundOrEmpty(i));
             if (amount != null && amount.amount() > 0L) {
                 accumulator.add(amount);
             }

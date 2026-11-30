@@ -5,7 +5,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
 /**
  * R键单方块破坏策略
@@ -17,11 +17,11 @@ import net.neoforged.neoforge.event.level.BlockEvent;
 public class ForceBreakStrategy implements MiningStrategy {
 
     @Override
-    public void handleBreak(BlockEvent.BreakEvent event, ItemStack hand, Player player) {
+    public void handleBreak(PlayerInteractEvent.LeftClickBlock event, ItemStack hand, Player player) {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
 
         BlockPos pos = event.getPos();
-        BlockState state = event.getState();
+        BlockState state = event.getLevel().getBlockState(event.getPos());
         MiningUtils.processBlockBreak(level, pos, state, player, hand, true);
         event.setCanceled(true);
     }

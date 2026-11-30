@@ -17,7 +17,7 @@ import dev.shadowsoffire.hostilenetworks.data.DataModelRegistry;
 import dev.shadowsoffire.hostilenetworks.data.ModelTier;
 import dev.shadowsoffire.hostilenetworks.data.ModelTierRegistry;
 import dev.shadowsoffire.hostilenetworks.item.DataModelItem;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -172,7 +172,7 @@ public final class HostileNetworksRecipeAdapter
         int processTime = safeProcessTime(multiply(SIMULATION_TRAINING_TIME, span));
         if (energy < 0L || processTime <= 0) return;
 
-        ResourceLocation id = recipeId(model, "training/" + tier.name());
+        Identifier id = recipeId(model, "training/" + tier.name());
         if (id == null) return;
 
         AdvancedAlloyFurnaceRecipe recipe = new AdvancedAlloyFurnaceRecipe(
@@ -187,7 +187,7 @@ public final class HostileNetworksRecipeAdapter
                 List.of(),
                 energy,
                 processTime,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 List.of(simChamberMold()),
                 AlloyFurnaceMode.NORMAL);
@@ -238,7 +238,7 @@ public final class HostileNetworksRecipeAdapter
         int processTime = safeProcessTime(multiply(SIMULATION_INFERENCE_TIME, operations));
         if (energy < 0L || processTime <= 0) return;
 
-        ResourceLocation id = recipeId(model, "inference/" + tier.name());
+        Identifier id = recipeId(model, "inference/" + tier.name());
         if (id == null) return;
 
         AdvancedAlloyFurnaceRecipe recipe = new AdvancedAlloyFurnaceRecipe(
@@ -251,7 +251,7 @@ public final class HostileNetworksRecipeAdapter
                 List.of(),
                 energy,
                 processTime,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 List.of(mold),
                 AlloyFurnaceMode.NORMAL);
@@ -271,7 +271,7 @@ public final class HostileNetworksRecipeAdapter
             long energy = multiply(Math.max(0, HostileConfig.fabPowerCost), FABRICATOR_TIME);
             if (energy < 0L) continue;
 
-            ResourceLocation id = recipeId(model, "fabricator/" + index);
+            Identifier id = recipeId(model, "fabricator/" + index);
             if (id == null) continue;
 
             AdvancedAlloyFurnaceRecipe recipe = new AdvancedAlloyFurnaceRecipe(
@@ -284,7 +284,7 @@ public final class HostileNetworksRecipeAdapter
                     List.of(),
                     energy,
                     FABRICATOR_TIME,
-                    Ingredient.EMPTY,
+                    Ingredient.of(),
                     0,
                     List.of(lootFabricatorMold()),
                     AlloyFurnaceMode.NORMAL);
@@ -414,11 +414,11 @@ public final class HostileNetworksRecipeAdapter
     }
 
     @Nullable
-    private static ResourceLocation recipeId(DataModel model, String operation) {
-        ResourceLocation modelId = DataModelRegistry.INSTANCE.getKey(model);
+    private static Identifier recipeId(DataModel model, String operation) {
+        Identifier modelId = DataModelRegistry.INSTANCE.getKey(model);
         if (modelId == null || operation == null || operation.isBlank()) return null;
         String path = (modelId.getNamespace() + "_" + modelId.getPath()).replace('/', '_');
-        return ResourceLocation.fromNamespaceAndPath(MOD_ID, "compat/" + operation + "/" + path);
+        return Identifier.fromNamespaceAndPath(MOD_ID, "compat/" + operation + "/" + path);
     }
 
     private static long trainingEnergy(int simCost, int trainings, int operations) {

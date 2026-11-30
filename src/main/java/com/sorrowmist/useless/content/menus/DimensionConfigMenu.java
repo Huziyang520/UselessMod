@@ -13,14 +13,14 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.Mth;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
@@ -31,6 +31,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
 import java.util.UUID;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 public final class DimensionConfigMenu extends AbstractContainerMenu {
     private static final int PLAYER_INVENTORY_X = 16;
@@ -142,8 +143,8 @@ public final class DimensionConfigMenu extends AbstractContainerMenu {
         ResourceKey<Level> target = teleporter.targetDimensionFor(player.level().dimension());
         open(player, new Context(target, teleporter,
                 player.level().dimension(), sourcePos,
-                true, !UselessDimensionConfigManager.isConfigured(player.server, target),
-                UselessDimensionConfigManager.get(player.server, target)));
+                true, !UselessDimensionConfigManager.isConfigured(player.level().getServer(), target),
+                UselessDimensionConfigManager.get(player.level().getServer(), target)));
     }
 
     public static void openForEdit(ServerPlayer player, AbstractDimensionTeleporter teleporter,
@@ -154,8 +155,8 @@ public final class DimensionConfigMenu extends AbstractContainerMenu {
         ResourceKey<Level> target = teleporter.dimensionKey();
         open(player, new Context(target, teleporter,
                 player.level().dimension(), sourcePos, true,
-                !UselessDimensionConfigManager.isConfigured(player.server, target),
-                UselessDimensionConfigManager.get(player.server, target)));
+                !UselessDimensionConfigManager.isConfigured(player.level().getServer(), target),
+                UselessDimensionConfigManager.get(player.level().getServer(), target)));
     }
 
     private static void open(ServerPlayer player, Context context) {
@@ -335,7 +336,7 @@ public final class DimensionConfigMenu extends AbstractContainerMenu {
     }
 
     public Optional<DimensionGenerationConfig> createConfiguration() {
-        ResourceLocation[] blocks = new ResourceLocation[GHOST_SLOT_COUNT];
+        Identifier[] blocks = new Identifier[GHOST_SLOT_COUNT];
         // 基础方块槽位在界面中始终可见，正常情况下必定有值；仅当槽位为空或
         // 引用了已失效的方块时才回落到该维度的原始配置，避免整份配置被判为
         // 不完整而让预览与保存一并失效。
@@ -378,22 +379,22 @@ public final class DimensionConfigMenu extends AbstractContainerMenu {
                 platformLayers, platformStartY, generateBedrock, bedrockAtBottom, features));
     }
 
-    private ResourceLocation optionalBlock(int slot, ResourceLocation fallback) {
-        ResourceLocation id = DimensionGenerationConfig.blockId(ghostSlots[slot].getItem());
+    private Identifier optionalBlock(int slot, Identifier fallback) {
+        Identifier id = DimensionGenerationConfig.blockId(ghostSlots[slot].getItem());
         return id == null ? fallback : id;
     }
 
     public void setGhostSlotFromClient(int index, ItemStack stack) {
         if (!isGhostSlotActive(index)) return;
-        ResourceLocation id = DimensionGenerationConfig.blockId(stack);
+        Identifier id = DimensionGenerationConfig.blockId(stack);
         if (id == null || !DimensionGenerationConfig.isValidBlockId(id)) return;
         GhostSlot slot = getGhostSlot(index);
         if (slot == null) return;
         slot.setBlockId(id);
-        PacketDistributor.sendToServer(new DimensionConfigGhostSlotPacket(containerId, index, id));
+        ClientPacketDistributor.sendToServer(new DimensionConfigGhostSlotPacket(containerId, index, id));
     }
 
-    public boolean setGhostBlockId(int index, @Nullable ResourceLocation id) {
+    public boolean setGhostBlockId(int index, @Nullable Identifier id) {
         if (!isGhostSlotActive(index)) return false;
         GhostSlot slot = getGhostSlot(index);
         if (slot == null) return false;
@@ -407,16 +408,16 @@ public final class DimensionConfigMenu extends AbstractContainerMenu {
                 || !UselessDimensions.isUselessDimension(targetDimension)
                 || !player.getUUID().equals(playerId)
                 || !stillValid(player)) {
-            player.displayClientMessage(Component.translatable("gui.useless_mod.dimension_config.invalid"), true);
+            player.sendSystemMessage(Component.translatable("gui.useless_mod.dimension_config.invalid"), true);
             return;
         }
 
         DimensionGenerationConfig applied;
         try {
             applied = UselessDimensionConfigManager.save(
-                    player.server, targetDimension, requested, firstSetup);
+                    player.level().getServer(), targetDimension, requested, firstSetup);
         } catch (IllegalArgumentException exception) {
-            player.displayClientMessage(Component.translatable("gui.useless_mod.dimension_config.invalid"), true);
+            player.sendSystemMessage(Component.translatable("gui.useless_mod.dimension_config.invalid"), true);
             return;
         }
         copyFrom(applied);
@@ -468,7 +469,7 @@ public final class DimensionConfigMenu extends AbstractContainerMenu {
     }
 
     @Override
-    public void clicked(int slotId, int button, @NotNull ClickType clickType, @NotNull Player player) {
+    public void clicked(int slotId, int button, @NotNull ContainerInput clickType, @NotNull Player player) {
         if (slotId >= 0 && slotId < GHOST_SLOT_COUNT) {
             ItemStack carried = getCarried();
             setGhostBlockId(slotId,
@@ -498,14 +499,14 @@ public final class DimensionConfigMenu extends AbstractContainerMenu {
                           boolean firstSetup,
                           DimensionGenerationConfig initialConfig) {
         public void write(FriendlyByteBuf buffer) {
-            buffer.writeResourceLocation(targetDimension.location());
+            buffer.writeIdentifier(targetDimension.identifier());
             buffer.writeBoolean(canTeleport && teleporter != null);
             buffer.writeBoolean(firstSetup);
             initialConfig.write(buffer);
         }
 
         private static Context read(FriendlyByteBuf buffer, Player player) {
-            ResourceKey<Level> target = ResourceKey.create(Registries.DIMENSION, buffer.readResourceLocation());
+            ResourceKey<Level> target = ResourceKey.create(Registries.DIMENSION, buffer.readIdentifier());
             boolean canTeleport = buffer.readBoolean();
             boolean firstSetup = buffer.readBoolean();
             return new Context(target, null, player.level().dimension(), player.blockPosition(),
@@ -526,17 +527,17 @@ public final class DimensionConfigMenu extends AbstractContainerMenu {
             this.hidden = hidden;
         }
 
-        GhostSlot(ResourceLocation blockId, int x, int y) {
+        GhostSlot(Identifier blockId, int x, int y) {
             super(new SimpleContainer(1), 0, x, y);
             this.stack = stackFor(blockId);
         }
 
-        private static ItemStack stackFor(@Nullable ResourceLocation id) {
+        private static ItemStack stackFor(@Nullable Identifier id) {
             if (id == null || !DimensionGenerationConfig.isValidBlockId(id)) return ItemStack.EMPTY;
-            return new ItemStack(BuiltInRegistries.BLOCK.get(id).asItem());
+            return new ItemStack(BuiltInRegistries.BLOCK.getValue(id).asItem());
         }
 
-        private void setBlockId(@Nullable ResourceLocation id) {
+        private void setBlockId(@Nullable Identifier id) {
             stack = stackFor(id);
         }
 

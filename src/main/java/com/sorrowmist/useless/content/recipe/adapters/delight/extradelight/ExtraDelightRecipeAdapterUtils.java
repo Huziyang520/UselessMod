@@ -3,8 +3,7 @@ package com.sorrowmist.useless.content.recipe.adapters.delight.extradelight;
 import com.sorrowmist.useless.content.recipe.AdapterUtils;
 import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.LongSizedFluidIngredient;
-import com.sorrowmist.useless.content.recipe.adapters.delight.DelightRecipeAdapterUtils;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -22,8 +21,7 @@ final class ExtraDelightRecipeAdapterUtils {
     }
 
     @Nullable
-    static ItemStack mold(ResourceLocation id) {
-        Item item = DelightRecipeAdapterUtils.registeredItem(id);
+    static ItemStack mold(Identifier id) {
         return item == null ? null : item.getDefaultInstance();
     }
 
@@ -32,7 +30,6 @@ final class ExtraDelightRecipeAdapterUtils {
         if (ingredients != null) {
             result.addAll(ingredients);
         }
-        if (!DelightRecipeAdapterUtils.isBakingTray(container)
                 && container != null && !container.isEmpty() && container.getCount() > 0) {
             for (int i = 0; i < container.getCount(); i++) {
                 result.add(Ingredient.of(container.copyWithCount(1)));
@@ -46,7 +43,7 @@ final class ExtraDelightRecipeAdapterUtils {
             return List.of();
         }
         return ingredients.stream()
-                .filter(ingredient -> ingredient != null && !ingredient.ingredient().isEmpty()
+                .filter(ingredient -> ingredient != null && !ingredient.ingredient().fluids().isEmpty()
                         && ingredient.amount() > 0)
                 .map(LongSizedFluidIngredient::from)
                 .toList();
@@ -73,7 +70,7 @@ final class ExtraDelightRecipeAdapterUtils {
         }
         List<CountedIngredient> result = new ArrayList<>(inputs.size());
         for (CountedIngredient input : inputs) {
-            if (input == null || input.ingredient() == null || input.ingredient().isEmpty()
+            if (input == null || input.ingredient() == null || input.ingredient().fluids().isEmpty()
                     || input.count() <= 0) {
                 return List.of();
             }

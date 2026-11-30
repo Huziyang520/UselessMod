@@ -7,7 +7,7 @@ import com.sorrowmist.useless.content.recipe.AdapterUtils;
 import com.sorrowmist.useless.content.recipe.AdvancedAlloyFurnaceRecipe;
 import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -57,7 +57,7 @@ public class ImbuementRecipeAdapter implements IRecipeAdapter<ImbuementRecipe> {
         if (holder == null) return List.of();
 
         ImbuementRecipe originalRecipe = holder.value();
-        ResourceLocation originalId = holder.id();
+        Identifier originalId = holder.id();
 
         Ingredient input = originalRecipe.getInput();
         ItemStack output = originalRecipe.getOutput();
@@ -81,7 +81,7 @@ public class ImbuementRecipeAdapter implements IRecipeAdapter<ImbuementRecipe> {
                 List.of(),
                 energy,
                 processTime,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 moldIngredient,
                 AlloyFurnaceMode.NORMAL
@@ -98,8 +98,8 @@ public class ImbuementRecipeAdapter implements IRecipeAdapter<ImbuementRecipe> {
             return List.of();
         }
 
-        RecipeManager recipeManager = level.getRecipeManager();
-        List<RecipeHolder<ImbuementRecipe>> recipes = (List<RecipeHolder<ImbuementRecipe>>) (List<?>) recipeManager.getAllRecipesFor(
+        RecipeManager recipeManager = (RecipeManager) level.recipeAccess();
+        List<RecipeHolder<ImbuementRecipe>> recipes = (List<RecipeHolder<ImbuementRecipe>>) (List<?>) recipeManager.recipeMap().byType(
                 RecipeRegistry.IMBUEMENT_TYPE.get()
         );
 

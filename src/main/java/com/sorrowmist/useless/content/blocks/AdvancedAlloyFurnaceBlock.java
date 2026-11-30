@@ -1,10 +1,5 @@
 package com.sorrowmist.useless.content.blocks;
 
-import appeng.items.tools.quartz.QuartzCuttingKnifeItem;
-import appeng.menu.MenuOpener;
-import appeng.menu.locator.MenuLocators;
-import appeng.util.InteractionUtil;
-import com.glodblock.github.extendedae.container.ContainerRenamer;
 import com.sorrowmist.useless.api.enums.FurnaceFace;
 import com.sorrowmist.useless.api.enums.FurnaceFaceMode;
 import com.sorrowmist.useless.api.enums.RedstoneControlMode;
@@ -24,12 +19,13 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.server.level.ServerLevel;
+import com.sorrowmist.useless.utils.NbtValueIo;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
@@ -41,14 +37,14 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.core.Direction;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidUtil;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -57,7 +53,7 @@ import java.util.List;
 
 public class AdvancedAlloyFurnaceBlock extends Block implements EntityBlock {
 
-    private static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    private static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
     private static final BooleanProperty ACTIVE = BooleanProperty.create("active");
 
     /**
@@ -103,27 +99,27 @@ public class AdvancedAlloyFurnaceBlock extends Block implements EntityBlock {
      * @param isMoving 是否在移动
      */
     @Override
-    public void onRemove(BlockState state, @NotNull Level level, @NotNull BlockPos pos, BlockState newState,
-                         boolean isMoving) {
-        if (!state.is(newState.getBlock())) {
+    protected void affectNeighborsAfterRemoval(BlockState state, @NotNull ServerLevel level, @NotNull BlockPos pos,
+                                               boolean isMoving) {
+        {
             BlockEntity blockEntity = level.getBlockEntity(pos);
             if (blockEntity instanceof AdvancedAlloyFurnaceBlockEntity furnace) {
-                if (!level.isClientSide) {
+                if (!level.isClientSide()) {
                     furnace.saveExternalInventory();
                 }
                 // 掉落物品（不包括容器内的物品，它们会保存在方块物品中）
                 // 注意：使用精准采集时，物品会通过 getDrops 保存到方块物品中
                 // AE 任务数据不随掉落物保存，必须在此返还材料：
                 // onRemove 先于 setRemoved 执行，此时 AE 节点仍然存活，材料能真正写回网络
-                if (!level.isClientSide && !furnace.isDropDataCaptured()) {
+                if (!level.isClientSide() && !furnace.isDropDataCaptured()) {
                     furnace.cancelAllAETasks();
                 }
-                if (!level.isClientSide) {
+                if (!level.isClientSide()) {
                     furnace.releaseExternalInventory();
                 }
             }
         }
-        super.onRemove(state, level, pos, newState, isMoving);
+        super.affectNeighborsAfterRemoval(state, level, pos, isMoving);
     }
 
     /**
@@ -166,13 +162,13 @@ public class AdvancedAlloyFurnaceBlock extends Block implements EntityBlock {
                     for (int i = 0; i < AdvancedAlloyFurnaceLayout.FLUID_TANK_COUNT; i++) {
                         var inputTank = furnace.getInputFluidTank(i);
                         if (!inputTank.getFluid().isEmpty()) {
-                            blockEntityData.put(NBTConstants.getInputFluidTag(i), 
-                                inputTank.getFluid().save(params.getLevel().registryAccess()));
+                            blockEntityData.put(NBTConstants.getInputFluidTag(i),
+                                NbtValueIo.writeFluid(params.getLevel().registryAccess(), inputTank.getFluid()));
                         }
                         var outputTank = furnace.getOutputFluidTank(i);
                         if (!outputTank.getFluid().isEmpty()) {
-                            blockEntityData.put(NBTConstants.getOutputFluidTag(i), 
-                                outputTank.getFluid().save(params.getLevel().registryAccess()));
+                            blockEntityData.put(NBTConstants.getOutputFluidTag(i),
+                                NbtValueIo.writeFluid(params.getLevel().registryAccess(), outputTank.getFluid()));
                         }
                     }
                     furnace.getInputChemicalStorage().save(
@@ -298,7 +294,7 @@ public class AdvancedAlloyFurnaceBlock extends Block implements EntityBlock {
                                                         @NotNull BlockPos pos,
                                                         @NotNull Player player,
                                                         @NotNull BlockHitResult hitResult) {
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             return InteractionResult.SUCCESS;
         }
         BlockEntity blockEntity = level.getBlockEntity(pos);
@@ -324,7 +320,7 @@ public class AdvancedAlloyFurnaceBlock extends Block implements EntityBlock {
      */
     @Override
     @SuppressWarnings("DataFlowIssue")
-    protected @NotNull ItemInteractionResult useItemOn(@NotNull ItemStack stack,
+    protected @NotNull InteractionResult useItemOn(@NotNull ItemStack stack,
                                                        @NotNull BlockState state,
                                                        Level level,
                                                        @NotNull BlockPos pos,
@@ -333,32 +329,24 @@ public class AdvancedAlloyFurnaceBlock extends Block implements EntityBlock {
                                                        @NotNull BlockHitResult hitResult) {
         BlockEntity blockEntity = level.getBlockEntity(pos);
         if (!(blockEntity instanceof AdvancedAlloyFurnaceBlockEntity furnace)) {
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            return InteractionResult.PASS;
         }
 
-        if (!InteractionUtil.isInAlternateUseMode(player) && stack.getItem() instanceof QuartzCuttingKnifeItem) {
-            if (!level.isClientSide) {
-                MenuOpener.open(ContainerRenamer.TYPE, player, MenuLocators.forBlockEntity(furnace));
-            }
-            return ItemInteractionResult.sidedSuccess(level.isClientSide);
-        }
+        // 重命名界面由 ExtendedAE 提供，该联动无 26.1.2 构建，此分支暂不实现
 
-        if (level.isClientSide) {
-            return ItemInteractionResult.SUCCESS;
+        if (level.isClientSide()) {
+            return InteractionResult.SUCCESS;
         }
 
         // 流体交互
-        IFluidHandler fluidHandler = level.getCapability(Capabilities.FluidHandler.BLOCK, pos, null);
-        if (fluidHandler != null && isFluidContainer(stack)) {
-            boolean success = FluidUtil.interactWithFluidHandler(player, hand, fluidHandler);
-            if (success) {
-                return ItemInteractionResult.SUCCESS;
-            }
+        if (isFluidContainer(stack)
+                && FluidUtil.interactWithFluidHandler(player, hand, level, pos, hitResult.getDirection())) {
+            return InteractionResult.SUCCESS;
         }
 
         // 打开GUI
         player.openMenu(furnace, buffer -> buffer.writeBlockPos(pos));
-        return ItemInteractionResult.CONSUME;
+        return InteractionResult.CONSUME;
     }
 
     /**
@@ -369,7 +357,7 @@ public class AdvancedAlloyFurnaceBlock extends Block implements EntityBlock {
      */
     private static boolean isFluidContainer(ItemStack stack) {
         if (stack.isEmpty()) return false;
-        return stack.getCapability(Capabilities.FluidHandler.ITEM) != null
+        return FluidUtil.getFluidHandler(stack).isPresent()
                 || FluidUtil.getFluidContained(stack).isPresent();
     }
 
@@ -390,7 +378,7 @@ public class AdvancedAlloyFurnaceBlock extends Block implements EntityBlock {
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level,
                                                                   @NotNull BlockState state,
                                                                   @NotNull BlockEntityType<T> type) {
-        return level.isClientSide ? null : (lvl, pos, st, be) -> {
+        return level.isClientSide() ? null : (lvl, pos, st, be) -> {
             if (be instanceof AdvancedAlloyFurnaceBlockEntity furnace) {
                 AdvancedAlloyFurnaceBlockEntity.tick(lvl, furnace);
             }
@@ -407,7 +395,7 @@ public class AdvancedAlloyFurnaceBlock extends Block implements EntityBlock {
                             @Nullable LivingEntity placer, @NotNull ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
         
-        if (level.isClientSide) return;
+        if (level.isClientSide()) return;
 
         BlockEntity placedBlockEntity = level.getBlockEntity(pos);
         if (placedBlockEntity instanceof AdvancedAlloyFurnaceBlockEntity placedFurnace) {
@@ -434,20 +422,20 @@ public class AdvancedAlloyFurnaceBlock extends Block implements EntityBlock {
                 furnace.bindExternalInventory(
                         requestedReference,
                         blockEntityData.contains(NBTConstants.INVENTORY)
-                                ? blockEntityData.getCompound(NBTConstants.INVENTORY) : null,
+                                ? blockEntityData.getCompoundOrEmpty(NBTConstants.INVENTORY) : null,
                         level.registryAccess());
                 
                 // 恢复能量
                 if (blockEntityData.contains(NBTConstants.ENERGY)) {
-                    furnace.setEnergy(blockEntityData.getLong(NBTConstants.ENERGY));
+                    furnace.setEnergy(blockEntityData.getLongOr(NBTConstants.ENERGY, 0L));
                 }
                 
                 // 恢复流体
                 for (int i = 0; i < AdvancedAlloyFurnaceLayout.FLUID_TANK_COUNT; i++) {
                     String inputTag = NBTConstants.getInputFluidTag(i);
                     if (blockEntityData.contains(inputTag)) {
-                        FluidStack fluid = FluidStack.parseOptional(
-                            level.registryAccess(), blockEntityData.getCompound(inputTag));
+                        FluidStack fluid = NbtValueIo.readFluid(
+                                level.registryAccess(), blockEntityData.getCompoundOrEmpty(inputTag));
                         if (!fluid.isEmpty()) {
                             furnace.getInputFluidTank(i).setFluid(fluid);
                         }
@@ -455,8 +443,8 @@ public class AdvancedAlloyFurnaceBlock extends Block implements EntityBlock {
                     
                     String outputTag = NBTConstants.getOutputFluidTag(i);
                     if (blockEntityData.contains(outputTag)) {
-                        FluidStack fluid = FluidStack.parseOptional(
-                            level.registryAccess(), blockEntityData.getCompound(outputTag));
+                        FluidStack fluid = NbtValueIo.readFluid(
+                                level.registryAccess(), blockEntityData.getCompoundOrEmpty(outputTag));
                         if (!fluid.isEmpty()) {
                             furnace.getOutputFluidTank(i).setFluid(fluid);
                         }
@@ -471,46 +459,46 @@ public class AdvancedAlloyFurnaceBlock extends Block implements EntityBlock {
                 furnace.readAETasks(blockEntityData);
 
                 if (blockEntityData.contains(NBTConstants.PROGRESS)) {
-                    furnace.setProgress(blockEntityData.getInt(NBTConstants.PROGRESS));
+                    furnace.setProgress(blockEntityData.getIntOr(NBTConstants.PROGRESS, 0));
                 }
                 if (blockEntityData.contains(NBTConstants.MAX_PROGRESS)) {
-                    furnace.setMaxProgress(blockEntityData.getInt(NBTConstants.MAX_PROGRESS));
+                    furnace.setMaxProgress(blockEntityData.getIntOr(NBTConstants.MAX_PROGRESS, 0));
                 }
                 if (blockEntityData.contains(NBTConstants.HAS_MOLD)) {
-                    furnace.setHasMold(blockEntityData.getBoolean(NBTConstants.HAS_MOLD));
+                    furnace.setHasMold(blockEntityData.getBooleanOr(NBTConstants.HAS_MOLD, false));
                 }
 
                 // 恢复面模式
                 if (blockEntityData.contains("FaceModeTop")) {
-                    furnace.setFaceMode(FurnaceFace.TOP, FurnaceFaceMode.byIndex(blockEntityData.getInt("FaceModeTop")));
+                    furnace.setFaceMode(FurnaceFace.TOP, FurnaceFaceMode.byIndex(blockEntityData.getIntOr("FaceModeTop", 0)));
                 }
                 if (blockEntityData.contains("FaceModeBottom")) {
-                    furnace.setFaceMode(FurnaceFace.BOTTOM, FurnaceFaceMode.byIndex(blockEntityData.getInt("FaceModeBottom")));
+                    furnace.setFaceMode(FurnaceFace.BOTTOM, FurnaceFaceMode.byIndex(blockEntityData.getIntOr("FaceModeBottom", 0)));
                 }
                 if (blockEntityData.contains("FaceModeFront")) {
-                    furnace.setFaceMode(FurnaceFace.FRONT, FurnaceFaceMode.byIndex(blockEntityData.getInt("FaceModeFront")));
+                    furnace.setFaceMode(FurnaceFace.FRONT, FurnaceFaceMode.byIndex(blockEntityData.getIntOr("FaceModeFront", 0)));
                 }
                 if (blockEntityData.contains("FaceModeBack")) {
-                    furnace.setFaceMode(FurnaceFace.BACK, FurnaceFaceMode.byIndex(blockEntityData.getInt("FaceModeBack")));
+                    furnace.setFaceMode(FurnaceFace.BACK, FurnaceFaceMode.byIndex(blockEntityData.getIntOr("FaceModeBack", 0)));
                 }
                 if (blockEntityData.contains("FaceModeLeft")) {
-                    furnace.setFaceMode(FurnaceFace.LEFT, FurnaceFaceMode.byIndex(blockEntityData.getInt("FaceModeLeft")));
+                    furnace.setFaceMode(FurnaceFace.LEFT, FurnaceFaceMode.byIndex(blockEntityData.getIntOr("FaceModeLeft", 0)));
                 }
                 if (blockEntityData.contains("FaceModeRight")) {
-                    furnace.setFaceMode(FurnaceFace.RIGHT, FurnaceFaceMode.byIndex(blockEntityData.getInt("FaceModeRight")));
+                    furnace.setFaceMode(FurnaceFace.RIGHT, FurnaceFaceMode.byIndex(blockEntityData.getIntOr("FaceModeRight", 0)));
                 }
 
                 // 恢复自动输入输出开关
                 if (blockEntityData.contains("AutoInputEnabled")) {
-                    furnace.setAutoInputEnabled(blockEntityData.getBoolean("AutoInputEnabled"));
+                    furnace.setAutoInputEnabled(blockEntityData.getBooleanOr("AutoInputEnabled", false));
                 }
                 if (blockEntityData.contains("AutoOutputEnabled")) {
-                    furnace.setAutoOutputEnabled(blockEntityData.getBoolean("AutoOutputEnabled"));
+                    furnace.setAutoOutputEnabled(blockEntityData.getBooleanOr("AutoOutputEnabled", false));
                 }
 
                 // 恢复红石控制模式
                 if (blockEntityData.contains("RedstoneControlMode")) {
-                    furnace.setRedstoneControlMode(RedstoneControlMode.byIndex(blockEntityData.getInt("RedstoneControlMode")));
+                    furnace.setRedstoneControlMode(RedstoneControlMode.byIndex(blockEntityData.getIntOr("RedstoneControlMode", 0)));
                 }
 
                 furnace.setChanged();

@@ -1,7 +1,7 @@
 package com.sorrowmist.useless.content.recipe.adapters.industrialforegoing;
 
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -71,8 +71,8 @@ public final class InfuserRecipeAdapter implements IRecipeAdapter<InfuserRecipe>
             FluidStack fluid = new FluidStack(bucket.content, COMPACT_RECIPE_FLUID_AMOUNT);
             if (fluid.isEmpty()) continue;
 
-            ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(item);
-            ResourceLocation recipeId = ResourceLocation.fromNamespaceAndPath(
+            Identifier itemId = BuiltInRegistries.ITEM.getKey(item);
+            Identifier recipeId = Identifier.fromNamespaceAndPath(
                     "ifeu", "infuser/compact/" + itemId.getNamespace() + "/" + itemId.getPath());
             result.add(new RecipeHolder<>(recipeId, new InfuserRecipe(
                     Items.BUCKET.getDefaultInstance(), fluid, COMPACT_RECIPE_TIME,
@@ -107,7 +107,7 @@ public final class InfuserRecipeAdapter implements IRecipeAdapter<InfuserRecipe>
                 IndustrialForegoingRecipeAdapterUtils.energyPerTick(
                         InfuserConfig.powerPerTick, processTime),
                 processTime,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 List.of(AdapterUtils.toMoldIngredient(getMoldItem())),
                 AlloyFurnaceMode.NORMAL);
@@ -128,8 +128,8 @@ public final class InfuserRecipeAdapter implements IRecipeAdapter<InfuserRecipe>
         if (type == null) return List.of();
 
         List<RecipeHolder<InfuserRecipe>> matches = new ArrayList<>();
-        RecipeManager recipeManager = level.getRecipeManager();
-        for (RecipeHolder<InfuserRecipe> holder : recipeManager.getAllRecipesFor(type)) {
+        RecipeManager recipeManager = (RecipeManager) level.recipeAccess();
+        for (RecipeHolder<InfuserRecipe> holder : recipeManager.recipeMap().byType(type)) {
             if (matchesConverted(holder, level, mergedInputs, mergedFluids)) {
                 matches.add(holder);
             }

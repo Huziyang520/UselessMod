@@ -3,11 +3,12 @@ package com.sorrowmist.useless.content.menus;
 import appeng.menu.AEBaseMenu;
 import appeng.menu.SlotSemantics;
 import appeng.menu.implementations.MenuTypeBuilder;
-import appeng.client.gui.Icon;
+import appeng.util.Icon;
 import com.sorrowmist.useless.UselessMod;
 import com.sorrowmist.useless.inventory.slot.PatternSlotItemHandler;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
@@ -34,7 +35,7 @@ public final class ContainerPatternConverter extends AEBaseMenu {
         super(TYPE, containerId, playerInventory, host);
         this.host = host;
 
-        IItemHandler patternHandler = host.getPatternInventory().toItemHandler();
+        IItemHandler patternHandler = IItemHandler.of(host.getPatternInventory().toResourceHandler());
         for (int slot = 0; slot < HostPatternConverter.PATTERN_SLOTS; slot++) {
             int column = slot % 9;
             int row = slot / 9;
@@ -72,7 +73,7 @@ public final class ContainerPatternConverter extends AEBaseMenu {
         if (player.level().isClientSide()) return true;
 
         HostPatternConverter.ConversionResult result = host.convertPatterns();
-        player.displayClientMessage(createResultMessage(result), true);
+        ((ServerPlayer) player).sendSystemMessage(createResultMessage(result), true);
         broadcastChanges();
         return true;
     }

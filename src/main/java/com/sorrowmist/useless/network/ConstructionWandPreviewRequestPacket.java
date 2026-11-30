@@ -1,11 +1,12 @@
 package com.sorrowmist.useless.network;
 
-import com.sorrowmist.useless.UselessMod;
 import com.sorrowmist.useless.compat.constructionwand.ConstructionWandLogic;
+
+import com.sorrowmist.useless.UselessMod;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.phys.BlockHitResult;
@@ -17,7 +18,7 @@ public record ConstructionWandPreviewRequestPacket(int requestId, boolean air,
                                                     BlockHitResult hit, InteractionHand hand)
         implements CustomPacketPayload {
     public static final Type<ConstructionWandPreviewRequestPacket> TYPE = new Type<>(
-            ResourceLocation.fromNamespaceAndPath(UselessMod.MODID, "construction_wand_preview_request"));
+            Identifier.fromNamespaceAndPath(UselessMod.MODID, "construction_wand_preview_request"));
     public static final StreamCodec<FriendlyByteBuf, ConstructionWandPreviewRequestPacket> STREAM_CODEC =
             StreamCodec.of(
                     (buf, packet) -> {

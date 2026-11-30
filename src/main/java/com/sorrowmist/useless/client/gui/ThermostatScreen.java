@@ -2,7 +2,9 @@ package com.sorrowmist.useless.client.gui;
 
 import com.sorrowmist.useless.content.blockentities.ThermostatBlockEntity;
 import com.sorrowmist.useless.network.ThermostatSetPacket;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -13,6 +15,7 @@ import org.lwjgl.glfw.GLFW;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalLong;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 /**
  * 「温度调节器」方块的配置界面。
@@ -158,20 +161,20 @@ public final class ThermostatScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         // super.render 内部会先调 renderBackground（遮罩 + 底板）再画控件，顺序正好。
-        super.render(graphics, mouseX, mouseY, partialTick);
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
 
-        graphics.drawString(font, title, leftPos + 8, topPos + 8,
+        graphics.text(font, title, leftPos + 8, topPos + 8,
                 MachineScreenStyle.TEXT_COLOR, false);
-        graphics.drawString(font, Component.translatable("gui.useless_mod.thermostat.kelvin"),
+        graphics.text(font, Component.translatable("gui.useless_mod.thermostat.kelvin"),
                 leftPos + 8, topPos + 26, MachineScreenStyle.TEXT_COLOR, false);
 
         long kelvin = parseTemperature();
-        graphics.drawString(font, Component.translatable("gui.useless_mod.thermostat.celsius",
+        graphics.text(font, Component.translatable("gui.useless_mod.thermostat.celsius",
                         String.format("%.2f", kelvin - 273.15D)),
                 leftPos + 8, topPos + 84, MachineScreenStyle.TEXT_COLOR, false);
-        graphics.drawString(font, Component.translatable("gui.useless_mod.thermostat.hint"),
+        graphics.text(font, Component.translatable("gui.useless_mod.thermostat.hint"),
                 leftPos + 8, topPos + 96, MachineScreenStyle.MUTED_TEXT_COLOR, false);
     }
 
@@ -182,13 +185,16 @@ public final class ThermostatScreen extends Screen {
      * {@code Screen.render()} 会自己调用本方法，重复绘制会让整个界面叠两层暗色。</p>
      */
     @Override
-    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         graphics.fill(0, 0, width, height, 0x66000000);
         MachineScreenStyle.drawPanel(graphics, leftPos, topPos, PANEL_WIDTH, PANEL_HEIGHT);
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+    public boolean keyPressed(KeyEvent event) {
+        int keyCode = event.key();
+        int scanCode = event.scancode();
+        int modifiers = event.modifiers();
         if ((keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER)
                 && temperatureField != null && temperatureField.isFocused()) {
             commit(parseTemperature(), isEnabled());
@@ -196,19 +202,22 @@ public final class ThermostatScreen extends Screen {
             return true;
         }
         if (keyCode != GLFW.GLFW_KEY_ESCAPE && temperatureField != null
-                && (temperatureField.keyPressed(keyCode, scanCode, modifiers)
+                && (temperatureField.keyPressed(event)
                     || temperatureField.canConsumeInput())) {
             return true;
         }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return super.keyPressed(event);
     }
 
     @Override
-    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+    public boolean mouseReleased(MouseButtonEvent event) {
+        double mouseX = event.x();
+        double mouseY = event.y();
+        int button = event.button();
         for (PressableAE2Button widget : buttons) {
             widget.releaseVisualState();
         }
-        return super.mouseReleased(mouseX, mouseY, button);
+        return super.mouseReleased(event);
     }
 
     @Override
@@ -252,7 +261,7 @@ public final class ThermostatScreen extends Screen {
                 && thermostat.isEnabled() == enabled) {
             return;
         }
-        PacketDistributor.sendToServer(new ThermostatSetPacket(pos, temperature, enabled));
+        ClientPacketDistributor.sendToServer(new ThermostatSetPacket(pos, temperature, enabled));
     }
 
     /**

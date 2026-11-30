@@ -9,7 +9,7 @@ import com.sorrowmist.useless.compat.neoecoae.compact.shadow.ShadowFluidInputHat
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.nbt.CompoundTag;
+import com.sorrowmist.useless.utils.NbtValueIo;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.material.Fluids;
@@ -72,15 +72,15 @@ class CompactF9InputTankCompatTest {
         var handler = new CompactF9FluidHandler(source.sharedTank(),
                 CompactF9FluidHandler.createFleetTank(8, () -> {}));
         handler.fill(new FluidStack(Fluids.WATER, 42_000), FluidAction.EXECUTE);
-        var saved = source.sharedTank().writeToNBT(registries, new CompoundTag());
+        var saved = NbtValueIo.write(registries, source.sharedTank()::serialize);
         var restored = createHatch();
         restored.initializeSharedTank(128_000, () -> {});
-        restored.sharedTank().readFromNBT(registries, saved);
+        restored.sharedTank().deserialize(NbtValueIo.input(registries, saved));
         assertEquals(42_000, restored.sharedTank().getFluidAmount());
         assertEquals(42_000, restored.sharedTank().drain(50_000, FluidAction.SIMULATE).getAmount());
 
         saved.remove("StoredAmount");
-        restored.sharedTank().readFromNBT(registries, saved);
+        restored.sharedTank().deserialize(NbtValueIo.input(registries, saved));
         assertEquals(42_000, restored.sharedTank().getFluidAmount());
         assertEquals(42_000, restored.sharedTank().drain(50_000, FluidAction.EXECUTE).getAmount());
         assertTrue(restored.sharedTank().isEmpty());

@@ -10,6 +10,7 @@ import com.sorrowmist.useless.content.recipe.RecipeSourceIds;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.fluids.FluidStack;
 import org.jetbrains.annotations.Nullable;
@@ -63,7 +64,7 @@ public final class FluidTransformationRecipeAdapter implements IRecipeAdapter<Fl
 
         List<RecipeHolder<FluidTransformationRecipe>> matches = new ArrayList<>();
         for (RecipeHolder<FluidTransformationRecipe> holder : ExDeorumRecipeAdapterUtils.allOf(
-                level.getRecipeManager(), FluidTransformationRecipe.class)) {
+                (RecipeManager) level.recipeAccess(), FluidTransformationRecipe.class)) {
             FluidTransformationRecipe recipe = holder.value();
             if (recipe == null || recipe.baseFluid() == null) {
                 continue;
@@ -109,7 +110,7 @@ public final class FluidTransformationRecipeAdapter implements IRecipeAdapter<Fl
                 List.of(),
                 ExDeorumRecipeAdapterUtils.energyFor(processTime),
                 processTime,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 ExDeorumRecipeAdapterUtils.barrelMolds(),
                 AlloyFurnaceMode.NORMAL));

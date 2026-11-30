@@ -90,7 +90,7 @@ public final class BeefMagnetHandler {
 
         PendingSweep scheduled = new PendingSweep(targetTick, level, box);
         PENDING.put(playerId, scheduled);
-        server.tell(new TickTask(targetTick, () -> {
+        server.schedule(new TickTask(targetTick, () -> {
             PENDING.remove(playerId, scheduled);
             sweep(scheduled.level, player, tool, scheduled.box);
         }));

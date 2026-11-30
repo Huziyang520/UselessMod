@@ -35,6 +35,9 @@ import com.sorrowmist.useless.network.PassiveCraftingStatusPacket;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import com.sorrowmist.useless.utils.NbtValueIo;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
@@ -242,7 +245,7 @@ public final class PassiveCraftingHatchBlockEntity extends BlockEntity
     public void bindExternalInventory(@Nullable ExternalInventoryReference requested,
                                       @Nullable CompoundTag legacyInventory,
                                       HolderLookup.Provider registries) {
-        if (level == null || level.isClientSide) return;
+        if (level == null || level.isClientSide()) return;
         if (externalInventoryLoaded) {
             // 放置方块时 vanilla 会先调 clearRemoved()、后调 setPlacedBy()，前者可能在物品上的引用
             // 尚未写入 BE 组件字段时抢先绑定了临时占位。此处必须用物品携带的引用覆盖它，
@@ -260,7 +263,7 @@ public final class PassiveCraftingHatchBlockEntity extends BlockEntity
     }
 
     private void ensureExternalInventory() {
-        if (externalInventoryLoaded || level == null || level.isClientSide) return;
+        if (externalInventoryLoaded || level == null || level.isClientSide()) return;
         bindExternalInventory(
                 ExternalInventoryStore.getReference(this),
                 pendingLegacyInventory,
@@ -484,7 +487,7 @@ public final class PassiveCraftingHatchBlockEntity extends BlockEntity
 
     /** Called by the linked controller after normal AE tasks have consumed their tick. */
     public boolean serverTickFromController(MultiblockAlloyFurnaceCoreBlockEntity controller) {
-        if (unloading || isRemoved() || level == null || level.isClientSide || controller != getController()) {
+        if (unloading || isRemoved() || level == null || level.isClientSide() || controller != getController()) {
             return false;
         }
         loadDeferredTasks();
@@ -515,7 +518,7 @@ public final class PassiveCraftingHatchBlockEntity extends BlockEntity
 
     /** Keeps viewer status current while the structure is unavailable without advancing work. */
     public void serverTickStandalone() {
-        if (unloading || isRemoved() || level == null || level.isClientSide || getController() != null) {
+        if (unloading || isRemoved() || level == null || level.isClientSide() || getController() != null) {
             return;
         }
         loadDeferredTasks();
@@ -721,11 +724,11 @@ public final class PassiveCraftingHatchBlockEntity extends BlockEntity
         }
         deferredTasksTag = null;
         HolderLookup.Provider registries = level.registryAccess();
-        ListTag tasks = tasksTag.getList("Tasks", Tag.TAG_COMPOUND);
+        ListTag tasks = tasksTag.getListOrEmpty("Tasks");
         for (int index = 0; index < tasks.size(); index++) {
-            CompoundTag entry = tasks.getCompound(index);
-            int slot = entry.getInt("Slot");
-            CompoundTag taskTag = entry.getCompound("Task");
+            CompoundTag entry = tasks.getCompoundOrEmpty(index);
+            int slot = entry.getIntOr("Slot", 0);
+            CompoundTag taskTag = entry.getCompoundOrEmpty("Task");
             if (slot < 0 || slot >= PATTERN_SLOTS || activeTasks.containsKey(slot)) {
                 CraftingTask.returnSavedMaterials(taskTag, this, registries);
                 continue;
@@ -794,7 +797,7 @@ public final class PassiveCraftingHatchBlockEntity extends BlockEntity
             return;
         }
         patternStorageRevision++;
-        if (externalInventoryLoaded && level != null && !level.isClientSide) {
+        if (externalInventoryLoaded && level != null && !level.isClientSide()) {
             ExternalInventoryStore.save(level, inventoryReference, patterns, level.registryAccess());
         }
         clearPatternDecodeCache();
@@ -968,37 +971,39 @@ public final class PassiveCraftingHatchBlockEntity extends BlockEntity
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        CompoundTag tag = NbtValueIo.toTag(input);
+        HolderLookup.Provider registries = input.lookup();
         loading = true;
         pendingLegacyInventory = tag.contains("Patterns")
-                ? tag.getCompound("Patterns").copy() : null;
+                ? tag.getCompoundOrEmpty("Patterns").copy() : null;
         loading = false;
         patternStorageRevision++;
-        controllerPos = tag.contains("Controller") ? BlockPos.of(tag.getLong("Controller")) : null;
-        structureGeneration = tag.getLong("StructureGeneration");
+        controllerPos = tag.contains("Controller") ? BlockPos.of(tag.getLongOr("Controller", 0L)) : null;
+        structureGeneration = tag.getLongOr("StructureGeneration", 0L);
         intervalTicks = Math.max(MIN_INTERVAL_TICKS,
-                Math.min(MAX_INTERVAL_TICKS, tag.getInt("IntervalTicks")));
+                Math.min(MAX_INTERVAL_TICKS, tag.getIntOr("IntervalTicks", 0)));
         if (!tag.contains("IntervalTicks")) {
             intervalTicks = DEFAULT_INTERVAL_TICKS;
         }
-        multiplier = Math.max(1L, tag.getLong("Multiplier"));
+        multiplier = Math.max(1L, tag.getLongOr("Multiplier", 0L));
         slotMultiplierOverrides.clear();
-        ListTag slotMultipliers = tag.getList("SlotMultipliers", Tag.TAG_COMPOUND);
+        ListTag slotMultipliers = tag.getListOrEmpty("SlotMultipliers");
         for (int index = 0; index < slotMultipliers.size(); index++) {
-            CompoundTag entry = slotMultipliers.getCompound(index);
-            int slot = entry.getInt("Slot");
-            long value = entry.getLong("Multiplier");
+            CompoundTag entry = slotMultipliers.getCompoundOrEmpty(index);
+            int slot = entry.getIntOr("Slot", 0);
+            long value = entry.getLongOr("Multiplier", 0L);
             if (slot >= 0 && slot < PATTERN_SLOTS && value > 0L) {
                 slotMultiplierOverrides.put(slot, value);
             }
         }
         countdownTicks = intervalTicks;
-        deferredTasksTag = tag.contains("PassiveTasks") ? tag.getCompound("PassiveTasks") : null;
+        deferredTasksTag = tag.contains("PassiveTasks") ? tag.getCompoundOrEmpty("PassiveTasks") : null;
         localUnreturnedInputs.clear();
-        ListTag unreturned = tag.getList("UnreturnedInputs", Tag.TAG_COMPOUND);
+        ListTag unreturned = tag.getListOrEmpty("UnreturnedInputs");
         for (int index = 0; index < unreturned.size(); index++) {
-            GenericStack stack = GenericStack.readTag(registries, unreturned.getCompound(index));
+            GenericStack stack = NbtValueIo.readStack(registries, unreturned.getCompoundOrEmpty(index));
             if (stack != null) {
                 localUnreturnedInputs.add(stack);
             }
@@ -1006,12 +1011,14 @@ public final class PassiveCraftingHatchBlockEntity extends BlockEntity
         observedActivePatternSlots = -1;
         clearPatternDecodeCache();
         resetIdleStates();
-        pageMemory.load(tag);
+        pageMemory.load(input);
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        HolderLookup.Provider registries = level == null ? null : level.registryAccess();
+        CompoundTag tag = new CompoundTag();
         tag.putInt("DataVersion", 1);
         if (controllerPos != null) {
             tag.putLong("Controller", controllerPos.asLong());
@@ -1036,10 +1043,11 @@ public final class PassiveCraftingHatchBlockEntity extends BlockEntity
         tag.put("PassiveTasks", saveTasks(registries));
         ListTag unreturned = new ListTag();
         for (GenericStack stack : localUnreturnedInputs) {
-            unreturned.add(GenericStack.writeTag(registries, stack));
+            unreturned.add(NbtValueIo.writeStack(registries, stack));
         }
         tag.put("UnreturnedInputs", unreturned);
-        pageMemory.save(tag);
+        pageMemory.save(output);
+        NbtValueIo.writeAll(output, tag);
     }
 
     @Override

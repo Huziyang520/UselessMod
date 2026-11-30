@@ -15,11 +15,8 @@ public interface EntityGetterMixin {
     @Redirect(
             method = {
                     "getNearestPlayer(DDDDLjava/util/function/Predicate;)Lnet/minecraft/world/entity/player/Player;",
-                    "getNearestPlayer(Lnet/minecraft/world/entity/ai/targeting/TargetingConditions;Lnet/minecraft/world/entity/LivingEntity;)Lnet/minecraft/world/entity/player/Player;",
-                    "getNearestPlayer(Lnet/minecraft/world/entity/ai/targeting/TargetingConditions;Lnet/minecraft/world/entity/LivingEntity;DDD)Lnet/minecraft/world/entity/player/Player;",
-                    "getNearestPlayer(Lnet/minecraft/world/entity/ai/targeting/TargetingConditions;DDD)Lnet/minecraft/world/entity/player/Player;",
-                    "getNearbyPlayers(Lnet/minecraft/world/entity/ai/targeting/TargetingConditions;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/phys/AABB;)Ljava/util/List;",
-                    "hasNearbyAlivePlayer(DDDD)Z"
+                    "hasNearbyAlivePlayer(DDDD)Z",
+                    "getPlayerByUUID(Ljava/util/UUID;)Lnet/minecraft/world/entity/player/Player;"
             },
             at = @At(
                     value = "INVOKE",

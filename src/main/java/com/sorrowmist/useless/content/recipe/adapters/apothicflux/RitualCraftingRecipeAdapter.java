@@ -9,7 +9,7 @@ import com.sorrowmist.useless.content.recipe.AdvancedAlloyFurnaceRecipe;
 import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.RecipeSourceIds;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -24,11 +24,12 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import net.minecraft.world.item.crafting.RecipeManager;
 
 /** Converts Apothic Flux ritual-crafting recipes into alloy-furnace recipes. */
 public final class RitualCraftingRecipeAdapter implements IRecipeAdapter<RitualCraftingRecipe> {
-    private static final ResourceLocation INFUSED_BREATH_ID =
-            ResourceLocation.fromNamespaceAndPath("apothic_enchanting", "infused_breath");
+    private static final Identifier INFUSED_BREATH_ID =
+            Identifier.fromNamespaceAndPath("apothic_enchanting", "infused_breath");
     private static final int OUTPUT_FLUID_AMOUNT = 1_000;
 
     @Override
@@ -65,8 +66,8 @@ public final class RitualCraftingRecipeAdapter implements IRecipeAdapter<RitualC
         }
 
         List<RecipeHolder<RitualCraftingRecipe>> matches = new ArrayList<>();
-        for (RecipeHolder<RitualCraftingRecipe> holder : level.getRecipeManager()
-                .getAllRecipesFor(ModRegistry.RITUAL_TYPE.get())) {
+        for (RecipeHolder<RitualCraftingRecipe> holder : ((RecipeManager) level.recipeAccess()).recipeMap()
+                .byType(ModRegistry.RITUAL_TYPE.get())) {
             AdvancedAlloyFurnaceRecipe converted = convertRecipe(holder);
             if (converted == null) continue;
 
@@ -109,7 +110,7 @@ public final class RitualCraftingRecipeAdapter implements IRecipeAdapter<RitualC
                 List.of(),
                 AdapterUtils.DEFAULT_ENERGY,
                 Math.max(1, source.craftTime()),
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 AdapterUtils.toMoldIngredient(mold),
                 AlloyFurnaceMode.NORMAL);
@@ -118,7 +119,7 @@ public final class RitualCraftingRecipeAdapter implements IRecipeAdapter<RitualC
     private static Map<Ingredient, Long> requiredCounts(List<CountedIngredient> inputs) {
         Map<Ingredient, Long> required = new LinkedHashMap<>();
         for (CountedIngredient input : inputs) {
-            if (input == null || input.ingredient() == null || input.ingredient().isEmpty()
+            if (input == null || input.ingredient() == null || input.ingredient().fluids().isEmpty()
                     || input.count() <= 0) {
                 continue;
             }
@@ -130,7 +131,7 @@ public final class RitualCraftingRecipeAdapter implements IRecipeAdapter<RitualC
     private static List<FluidStack> fluidOutputs(@Nullable Optional<String> outputFluid) {
         if (outputFluid == null || outputFluid.isEmpty()) return List.of();
 
-        ResourceLocation id = ResourceLocation.tryParse(outputFluid.get());
+        Identifier id = Identifier.tryParse(outputFluid.get());
         if (id == null) return List.of();
 
         Fluid fluid = BuiltInRegistries.FLUID.getOptional(id).orElse(null);

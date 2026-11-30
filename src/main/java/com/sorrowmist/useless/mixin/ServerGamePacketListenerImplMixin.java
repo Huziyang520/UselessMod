@@ -32,7 +32,7 @@ public class ServerGamePacketListenerImplMixin {
             ServerboundInteractPacket packet,
             CallbackInfo ci
     ) {
-        if (packet.getTarget(this.player.serverLevel()) instanceof Player target
+        if (this.player.level().getEntity(packet.entityId()) instanceof Player target
                 && EventHandler.shouldApplyBeefAdvancedStealth(target)) {
             ci.cancel();
         }

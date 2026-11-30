@@ -2,7 +2,6 @@ package com.sorrowmist.useless.utils;
 
 import com.sorrowmist.useless.api.enums.tool.EnchantMode;
 import com.sorrowmist.useless.api.enums.tool.ToolTypeMode;
-import com.sorrowmist.useless.compat.productivebees.ProductiveBeesCaptureCompat;
 import com.sorrowmist.useless.content.items.EndlessBeafItem;
 import com.sorrowmist.useless.core.component.UComponents;
 import com.sorrowmist.useless.core.config.ConfigManager;
@@ -13,10 +12,12 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.component.ResolvableProfile;
-import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.component.TypedEntityData;
+import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -26,14 +27,15 @@ import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.DefaultAttributes;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.SpawnEggItem;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.Level;
-import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import org.jetbrains.annotations.Nullable;
 
@@ -46,8 +48,7 @@ import java.util.Optional;
 import java.util.Set;
 
 public class UselessItemUtils {
-    private static final String PRODUCTIVE_BEES_MOD_ID = "productivebees";
-    private static final ResourceLocation COGNIZANT_DUST_ID = ResourceLocation.fromNamespaceAndPath(
+    private static final Identifier COGNIZANT_DUST_ID = Identifier.fromNamespaceAndPath(
             "mysticalagriculture", "cognizant_dust");
 
     // 写进刷怪蛋前必须清除的字段，分四类：
@@ -109,11 +110,11 @@ public class UselessItemUtils {
                 return;
             }
 
-            ResourceLocation location = ResourceLocation.tryParse(effectId);
+            Identifier location = Identifier.tryParse(effectId);
             if (location == null) {
                 return;
             }
-            MobEffect effect = BuiltInRegistries.MOB_EFFECT.get(location);
+            MobEffect effect = BuiltInRegistries.MOB_EFFECT.getValue(location);
 
             if (effect == null) {
                 return;
@@ -243,7 +244,8 @@ public class UselessItemUtils {
 
         LivingEntity killedEntity = event.getEntity();
         Level level = killedEntity.level();
-        if (level.isClientSide() || !level.getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT)) {
+        if (!(level instanceof ServerLevel serverLevel)
+                || !serverLevel.getGameRules().get(GameRules.ENTITY_DROPS)) {
             return;
         }
 
@@ -253,7 +255,7 @@ public class UselessItemUtils {
             return;
         }
 
-        Item cognizantDust = BuiltInRegistries.ITEM.get(COGNIZANT_DUST_ID);
+        Item cognizantDust = BuiltInRegistries.ITEM.getValue(COGNIZANT_DUST_ID);
         if (cognizantDust != Items.AIR) {
             event.getDrops().add(new ItemEntity(
                     level,
@@ -273,8 +275,8 @@ public class UselessItemUtils {
 
         LivingEntity killedEntity = event.getEntity();
         Level level = killedEntity.level();
-        if (event.isCanceled() || level.isClientSide()
-                || !level.getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT)) {
+        if (event.isCanceled() || !(level instanceof ServerLevel serverLevel)
+                || !serverLevel.getGameRules().get(GameRules.ENTITY_DROPS)) {
             return;
         }
 
@@ -293,7 +295,7 @@ public class UselessItemUtils {
     private static ItemStack beheadingDrop(LivingEntity entity) {
         if (entity instanceof Player player) {
             ItemStack head = new ItemStack(Items.PLAYER_HEAD);
-            head.set(DataComponents.PROFILE, new ResolvableProfile(player.getGameProfile()));
+            head.set(DataComponents.PROFILE, ResolvableProfile.createResolved(player.getGameProfile()));
             return head;
         }
 
@@ -327,18 +329,15 @@ public class UselessItemUtils {
             return;
         }
 
-        ItemStack spawnEggStack = null;
-        if (ModList.get().isLoaded(PRODUCTIVE_BEES_MOD_ID)) {
-            spawnEggStack = ProductiveBeesCaptureCompat.tryCreateSpawnEgg(killedEntity);
-        }
+        ItemStack spawnEggStack = ProductiveBeesCaptureBridge.tryCreateSpawnEgg(killedEntity);
 
         if (spawnEggStack == null) {
             boolean carrier = false;
-            SpawnEggItem spawnEgg = SpawnEggItem.byId(killedEntity.getType());
+            Item spawnEgg = SpawnEggItem.byId(killedEntity.getType()).map(Holder::value).orElse(null);
             if (spawnEgg == null) {
                 // 无对应原版刷怪蛋的模组生物：猪刷怪蛋当外壳，
                 // 靠 ENTITY_DATA 的 id 让 SpawnEggItem#getType 还原成真正的实体
-                spawnEgg = SpawnEggItem.byId(EntityType.PIG);
+                spawnEgg = SpawnEggItem.byId(EntityType.PIG).map(Holder::value).orElse(null);
                 carrier = true;
             }
             if (spawnEgg == null) {
@@ -378,7 +377,11 @@ public class UselessItemUtils {
         CompoundTag tag = new CompoundTag();
         if (precise) {
             // 精准模式：完整身份 NBT
-            tag = entity.saveWithoutId(new CompoundTag());
+            if (entity.level() instanceof ServerLevel serverLevel) {
+                TagValueOutput out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, serverLevel.registryAccess());
+                entity.saveWithoutId(out);
+                tag = out.buildResult();
+            }
             for (String key : VOLATILE_ENTITY_KEYS) {
                 tag.remove(key);
             }
@@ -388,13 +391,14 @@ public class UselessItemUtils {
         }
         // 决定 SpawnEggItem 生成哪种实体：猪外壳必须靠它还原，精准模式也用它对齐
         if (precise || carrier) {
-            ResourceLocation id = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType());
+            Identifier id = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType());
             if (id != null) {
                 tag.putString("id", id.toString());
             }
         }
         if (!tag.isEmpty()) {
-            eggStack.set(DataComponents.ENTITY_DATA, CustomData.of(tag));
+            // 刷怪蛋的实体数据组件是 TypedEntityData，键 id 由组件自己剥离与还原。
+            eggStack.set(DataComponents.ENTITY_DATA, TypedEntityData.of(entity.getType(), tag));
         }
 
         // 显示名：猪外壳绝不允许露出「猪刷怪蛋」。
@@ -427,27 +431,27 @@ public class UselessItemUtils {
      */
     @SuppressWarnings("unchecked")
     private static void canonicalizeAttributes(CompoundTag tag, EntityType<?> type) {
-        ListTag attributes = tag.getList("attributes", Tag.TAG_COMPOUND);
+        ListTag attributes = tag.getListOrEmpty("attributes");
         if (attributes.isEmpty()) {
             return;
         }
         AttributeSupplier defaults = DefaultAttributes.getSupplier((EntityType<? extends LivingEntity>) type);
         ListTag kept = new ListTag();
         for (int i = 0; i < attributes.size(); i++) {
-            CompoundTag attribute = attributes.getCompound(i);
-            ResourceLocation attributeId = ResourceLocation.tryParse(attribute.getString("id"));
+            CompoundTag attribute = attributes.getCompoundOrEmpty(i);
+            Identifier attributeId = Identifier.tryParse(attribute.getStringOr("id", ""));
             Holder<Attribute> holder = attributeId == null
                     ? null
-                    : BuiltInRegistries.ATTRIBUTE.getHolder(attributeId).orElse(null);
+                    : BuiltInRegistries.ATTRIBUTE.get(attributeId).orElse(null);
             if (holder == null) {
                 continue;
             }
 
-            ListTag modifiers = attribute.getList("modifiers", Tag.TAG_COMPOUND);
+            ListTag modifiers = attribute.getListOrEmpty("modifiers");
             ListTag keptModifiers = new ListTag();
             for (int j = 0; j < modifiers.size(); j++) {
-                CompoundTag modifier = modifiers.getCompound(j);
-                if (!RANDOM_SPAWN_BONUS_ID.equals(modifier.getString("id"))) {
+                CompoundTag modifier = modifiers.getCompoundOrEmpty(j);
+                if (!RANDOM_SPAWN_BONUS_ID.equals(modifier.getStringOr("id", ""))) {
                     keptModifiers.add(modifier);
                 }
             }
@@ -456,7 +460,7 @@ public class UselessItemUtils {
             // （用 Double.compare 而非 ==：NaN 也是「默认值」的一种，== 对 NaN 恒为 false）
             boolean isDefault = defaults != null
                     && keptModifiers.isEmpty()
-                    && Double.compare(attribute.getDouble("base"), defaults.getBaseValue(holder)) == 0;
+                    && Double.compare(attribute.getDoubleOr("base", 0.0D), defaults.getBaseValue(holder)) == 0;
             if (isDefault) {
                 continue;
             }
@@ -474,7 +478,7 @@ public class UselessItemUtils {
             tag.remove("attributes");
             return;
         }
-        kept.sort(Comparator.comparing((Tag entry) -> ((CompoundTag) entry).getString("id")));
+        kept.sort(Comparator.comparing((Tag entry) -> ((CompoundTag) entry).getStringOr("id", "")));
         tag.put("attributes", kept);
     }
 
@@ -496,10 +500,10 @@ public class UselessItemUtils {
             }
             String container = path.substring(0, dot);
             String child = path.substring(dot + 1);
-            if (child.isEmpty() || !tag.contains(container, Tag.TAG_COMPOUND)) {
+            if (child.isEmpty() || !tag.contains(container)) {
                 continue;
             }
-            CompoundTag nested = tag.getCompound(container);
+            CompoundTag nested = tag.getCompoundOrEmpty(container);
             nested.remove(child);
             if (nested.isEmpty()) {
                 tag.remove(container);
@@ -514,13 +518,13 @@ public class UselessItemUtils {
      * 避免误伤其它整合包把「身份」存在附件里。
      */
     private static void stripAttachments(CompoundTag tag) {
-        CompoundTag attachments = tag.getCompound(ATTACHMENTS_KEY);
+        CompoundTag attachments = tag.getCompoundOrEmpty(ATTACHMENTS_KEY);
         if (attachments.isEmpty()) {
             return;
         }
         Set<String> volatileNamespaces =
                 Set.copyOf(ConfigManager.getBeefCaptureStripAttachmentNamespaces());
-        for (String key : new ArrayList<>(attachments.getAllKeys())) {
+        for (String key : new ArrayList<>(attachments.keySet())) {
             int colon = key.indexOf(':');
             String namespace = colon < 0 ? key : key.substring(0, colon);
             if (volatileNamespaces.contains(namespace)) {
@@ -535,7 +539,7 @@ public class UselessItemUtils {
     // 显示触发提示
     private static void sendFestiveMessage(Player player) {
         if (player != null) {
-            player.displayClientMessage(
+            ((ServerPlayer) player).sendSystemMessage(
                     Component.translatable("gui.useless_mod.festive_triggered"),
                     true
             );
@@ -556,7 +560,7 @@ public class UselessItemUtils {
         }
 
         // 检查是否是omnitools扳手且处于正确模式
-        ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(itemStack.getItem());
+        Identifier itemId = BuiltInRegistries.ITEM.getKey(itemStack.getItem());
         return itemId.getNamespace().equals("omnitools")
                 && itemStack.get(UComponents.CurrentToolTypeComponent) == ToolTypeMode.OMNITOOL_MODE;
     }
@@ -593,13 +597,13 @@ public class UselessItemUtils {
 
         return isTargetTool(player.getMainHandItem())
                 || isTargetTool(player.getOffhandItem())
-                || player.getInventory().items.stream().anyMatch(UselessItemUtils::isTargetTool);
+                || player.getInventory().getNonEquipmentItems().stream().anyMatch(UselessItemUtils::isTargetTool);
     }
 
     /**
      * 玩家身上是否带着指定物品（主手 / 副手 / 主背包）。
      * <p>
-     * 注意 {@code player.getInventory().items} 只有主背包那 36 格，<b>不含副手</b>
+     * 注意 {@code player.getInventory().getNonEquipmentItems()} 只有主背包那 36 格，<b>不含副手</b>
      * （副手在 {@code getInventory().offhand} 里）。凡是「玩家是否携带」的判定都必须走这里，
      * 否则造化杖放进副手就会失效。
      */
@@ -610,7 +614,7 @@ public class UselessItemUtils {
 
         return player.getMainHandItem().is(item)
                 || player.getOffhandItem().is(item)
-                || player.getInventory().items.stream().anyMatch(stack -> stack.is(item));
+                || player.getInventory().getNonEquipmentItems().stream().anyMatch(stack -> stack.is(item));
     }
 
     public static boolean hasInvulnerabilityEnabledTargetToolInInventory(Player player) {
@@ -620,7 +624,7 @@ public class UselessItemUtils {
 
         return isInvulnerabilityEnabledTargetTool(player.getMainHandItem())
                 || isInvulnerabilityEnabledTargetTool(player.getOffhandItem())
-                || player.getInventory().items.stream().anyMatch(UselessItemUtils::isInvulnerabilityEnabledTargetTool);
+                || player.getInventory().getNonEquipmentItems().stream().anyMatch(UselessItemUtils::isInvulnerabilityEnabledTargetTool);
     }
 
     public static boolean hasAdvancedStealthEnabledTargetToolInInventory(Player player) {
@@ -630,7 +634,7 @@ public class UselessItemUtils {
 
         return isAdvancedStealthEnabledTargetTool(player.getMainHandItem())
                 || isAdvancedStealthEnabledTargetTool(player.getOffhandItem())
-                || player.getInventory().items.stream().anyMatch(UselessItemUtils::isAdvancedStealthEnabledTargetTool);
+                || player.getInventory().getNonEquipmentItems().stream().anyMatch(UselessItemUtils::isAdvancedStealthEnabledTargetTool);
     }
 
     /**
@@ -669,7 +673,7 @@ public class UselessItemUtils {
         boolean advancedStealthEnabled = false;
         ItemStack killAuraStaff = null;
 
-        var items = player.getInventory().items;
+        var items = player.getInventory().getNonEquipmentItems();
         // i == -2 主手、i == -1 副手、其余为主背包/快捷栏下标
         for (int i = -2, size = items.size(); i < size; i++) {
             ItemStack stack = i == -2 ? player.getMainHandItem()
@@ -706,7 +710,7 @@ public class UselessItemUtils {
         }
 
         ItemStack firstStaff = ItemStack.EMPTY;
-        var items = player.getInventory().items;
+        var items = player.getInventory().getNonEquipmentItems();
         for (int i = -2, size = items.size(); i < size; i++) {
             ItemStack stack = i == -2 ? player.getMainHandItem()
                     : i == -1 ? player.getOffhandItem()
@@ -732,7 +736,7 @@ public class UselessItemUtils {
 
         boolean changed = enableInvulnerabilityForAdvancedStealth(player.getMainHandItem());
         changed |= enableInvulnerabilityForAdvancedStealth(player.getOffhandItem());
-        for (ItemStack itemStack : player.getInventory().items) {
+        for (ItemStack itemStack : player.getInventory().getNonEquipmentItems()) {
             changed |= enableInvulnerabilityForAdvancedStealth(itemStack);
         }
         if (changed) {

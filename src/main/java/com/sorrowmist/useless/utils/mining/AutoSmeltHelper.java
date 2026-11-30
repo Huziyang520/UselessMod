@@ -10,6 +10,7 @@ import net.minecraft.world.level.Level;
 
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.world.item.crafting.RecipeManager;
 
 /**
  * 挖掘时的自动熔炼：将掉落物按熔炉配方再次烧炼。
@@ -75,7 +76,7 @@ public final class AutoSmeltHelper {
 
         // 以单个样本获取产物，避免将整堆作为输入（部分模组配方不读取 count，会吞掉数量）
         ItemStack sample = input.copyWithCount(1);
-        ItemStack result = recipe.assemble(new SingleRecipeInput(sample), level.registryAccess());
+        ItemStack result = recipe.assemble(new SingleRecipeInput(sample));
         if (result.isEmpty()) {
             return input;
         }
@@ -102,7 +103,7 @@ public final class AutoSmeltHelper {
     private static <T extends AbstractCookingRecipe> T findRecipe(
             Level level, RecipeType<T> type, SingleRecipeInput input) {
         try {
-            return level.getRecipeManager()
+            return ((RecipeManager) level.recipeAccess())
                     .getRecipeFor(type, input, level)
                     .map(RecipeHolder::value)
                     .orElse(null);

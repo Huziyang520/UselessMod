@@ -12,7 +12,6 @@ public final class MekanismCompatLoader {
 
     public static void registerCapabilities(RegisterCapabilitiesEvent event) {
         MekanismEnergyCompat.registerCapabilities(event);
-        MekanismChemicalCompat.registerCapabilities(event);
         // 注册温度调节器的 Mekanism 热能力和对应驱动。
         ThermostatHeatCompat.registerCapabilities(event);
         if (ModList.get().isLoaded("appmek")) {

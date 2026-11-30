@@ -15,7 +15,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
@@ -29,6 +29,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import net.minecraft.world.item.crafting.RecipeManager;
 
 /** Converts Apothic Enchanting infusion recipes using configured Flux bookshelves as molds. */
 public final class InfusionRecipeAdapter implements IRecipeAdapter<InfusionRecipe> {
@@ -40,7 +41,7 @@ public final class InfusionRecipeAdapter implements IRecipeAdapter<InfusionRecip
             new ShelfDefinition("flux_stats_bookshelf_tier_3", Tier.TIER_3),
             new ShelfDefinition("flux_stats_bookshelf_tier_4", Tier.TIER_4));
 
-    private static final Map<ResourceLocation, ShelfDefinition> SHELF_BY_ID = SHELVES.stream()
+    private static final Map<Identifier, ShelfDefinition> SHELF_BY_ID = SHELVES.stream()
             .collect(Collectors.toUnmodifiableMap(
                     definition -> definition.id(), definition -> definition));
 
@@ -101,8 +102,8 @@ public final class InfusionRecipeAdapter implements IRecipeAdapter<InfusionRecip
         RecipeHolder<InfusionRecipe> bestMatch = null;
         boolean hasActualInputs = actualInputs != null && actualInputs.stream()
                 .anyMatch(stack -> stack != null && !stack.isEmpty());
-        for (RecipeHolder<InfusionRecipe> holder : level.getRecipeManager()
-                .getAllRecipesFor(Ench.RecipeTypes.INFUSION)) {
+        for (RecipeHolder<InfusionRecipe> holder : ((RecipeManager) level.recipeAccess()).recipeMap()
+                .byType(Ench.RecipeTypes.INFUSION)) {
             InfusionRecipe recipe = holder.value();
             ItemStack input = findMatchingInput(recipe, actualInputs);
             boolean inputMatches;
@@ -150,7 +151,7 @@ public final class InfusionRecipeAdapter implements IRecipeAdapter<InfusionRecip
                     List.of(),
                     AdapterUtils.DEFAULT_ENERGY,
                     AdapterUtils.DEFAULT_PROCESS_TIME,
-                    Ingredient.EMPTY,
+                    Ingredient.of(),
                     0,
                     Ingredient.of(item),
                     AlloyFurnaceMode.NORMAL));
@@ -179,7 +180,7 @@ public final class InfusionRecipeAdapter implements IRecipeAdapter<InfusionRecip
                 continue;
             }
             try {
-                for (ItemStack stack : entry.getKey().getItems()) {
+                for (ItemStack stack : AdapterUtils.itemStacks(entry.getKey())) {
                     if (stack != null && !stack.isEmpty() && recipe.getInput().test(stack)) {
                         return stack;
                     }
@@ -234,10 +235,10 @@ public final class InfusionRecipeAdapter implements IRecipeAdapter<InfusionRecip
     @Nullable
     private static Float readStat(@Nullable CompoundTag tag, String key) {
         if (tag == null) return null;
-        if (tag.contains(key, Tag.TAG_INT)) return (float) tag.getInt(key);
-        if (tag.contains(key, Tag.TAG_FLOAT)) return tag.getFloat(key);
-        if (tag.contains(key, Tag.TAG_DOUBLE)) return (float) tag.getDouble(key);
-        if (tag.contains(key, Tag.TAG_LONG)) return (float) tag.getLong(key);
+        if (tag.contains(key)) return (float) tag.getIntOr(key, 0);
+        if (tag.contains(key)) return tag.getFloatOr(key, 0.0F);
+        if (tag.contains(key)) return (float) tag.getDoubleOr(key, 0.0D);
+        if (tag.contains(key)) return (float) tag.getLongOr(key, 0L);
         return null;
     }
 
@@ -246,9 +247,9 @@ public final class InfusionRecipeAdapter implements IRecipeAdapter<InfusionRecip
         return Math.max(min, Math.min(max, value));
     }
 
-    private record ShelfDefinition(ResourceLocation id, float maxEterna, float maxQuanta, float maxArcana) {
+    private record ShelfDefinition(Identifier id, float maxEterna, float maxQuanta, float maxArcana) {
         private ShelfDefinition(String path, Tier tier) {
-            this(ResourceLocation.fromNamespaceAndPath("apothic_flux", path),
+            this(Identifier.fromNamespaceAndPath("apothic_flux", path),
                     tier.getMaxEterna(), tier.getMaxQuanta(), tier.getMaxArcana());
         }
     }
@@ -256,8 +257,8 @@ public final class InfusionRecipeAdapter implements IRecipeAdapter<InfusionRecip
     private record ShelfStats(float eterna, float quanta, float arcana) {
     }
 
-    private static ResourceLocation variantId(ResourceLocation source, ShelfDefinition shelf) {
-        return ResourceLocation.fromNamespaceAndPath(
+    private static Identifier variantId(Identifier source, ShelfDefinition shelf) {
+        return Identifier.fromNamespaceAndPath(
                 source.getNamespace(),
                 source.getPath() + "_converted_" + shelf.id().getPath());
     }

@@ -14,7 +14,7 @@ import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.*;
 import net.minecraft.world.level.Level;
@@ -27,7 +27,7 @@ import java.util.List;
 import java.util.Optional;
 
 public record AdvancedAlloyFurnaceRecipe(
-        ResourceLocation id,
+        Identifier id,
         List<CountedIngredient> inputs,
         List<LongSizedFluidIngredient> inputFluids,
         List<GenericStack> keyInputs,
@@ -76,7 +76,7 @@ public record AdvancedAlloyFurnaceRecipe(
     // 网络同步 StreamCodec
     public static final StreamCodec<RegistryFriendlyByteBuf, AdvancedAlloyFurnaceRecipe> STREAM_CODEC = StreamCodec.of(
             (buf, r) -> {
-                ResourceLocation.STREAM_CODEC.encode(buf, r.id());
+                Identifier.STREAM_CODEC.encode(buf, r.id());
                 CountedIngredient.STREAM_CODEC.apply(ByteBufCodecs.list()).encode(buf, r.inputs());
                 boolean fitsLegacyFormat = r.inputFluids().stream().allMatch(LongSizedFluidIngredient::fitsInt);
                 buf.writeVarInt(fitsLegacyFormat
@@ -102,7 +102,7 @@ public record AdvancedAlloyFurnaceRecipe(
                 ByteBufCodecs.VAR_INT.encode(buf, r.tier());
             },
             buf -> {
-                ResourceLocation id = ResourceLocation.STREAM_CODEC.decode(buf);
+                Identifier id = Identifier.STREAM_CODEC.decode(buf);
                 List<CountedIngredient> inputs = CountedIngredient.STREAM_CODEC.apply(ByteBufCodecs.list()).decode(buf);
                 int fluidFormat = buf.readVarInt();
                 List<LongSizedFluidIngredient> inputFluids = new ArrayList<>();
@@ -150,18 +150,13 @@ public record AdvancedAlloyFurnaceRecipe(
                 );
             }
     );
-    // Keep the legacy id/count shape while retaining persistent item components in JSON.
-    private static final Codec<ItemStack> ITEM_STACK_CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            ItemStack.ITEM_NON_AIR_CODEC.fieldOf("id").forGetter(ItemStack::getItemHolder),
-            Codec.INT.optionalFieldOf("count", 1).forGetter(ItemStack::getCount),
-            DataComponentPatch.CODEC.optionalFieldOf("components", DataComponentPatch.EMPTY)
-                    .forGetter(ItemStack::getComponentsPatch)
-    ).apply(instance, ItemStack::new));
+    // JSON 里的物品沿用 id / count / components 三段结构，与 ItemStack.CODEC 一致。
+    private static final Codec<ItemStack> ITEM_STACK_CODEC = ItemStack.CODEC;
 
     // 主 Codec（JSON / datapack）
     public static final MapCodec<AdvancedAlloyFurnaceRecipe> CODEC = RecordCodecBuilder.mapCodec(
             instance -> instance.group(
-                    ResourceLocation.CODEC.fieldOf("id").forGetter(AdvancedAlloyFurnaceRecipe::id),
+                    Identifier.CODEC.fieldOf("id").forGetter(AdvancedAlloyFurnaceRecipe::id),
                     CountedIngredient.CODEC.codec().listOf().fieldOf("ingredients")
                                            .forGetter(AdvancedAlloyFurnaceRecipe::inputs),
                     INPUT_FLUIDS_CODEC.optionalFieldOf("input_fluids", List.of())
@@ -176,7 +171,7 @@ public record AdvancedAlloyFurnaceRecipe(
                                     .forGetter(AdvancedAlloyFurnaceRecipe::keyOutputs),
                     Codec.LONG.optionalFieldOf("energy", 2000L).forGetter(AdvancedAlloyFurnaceRecipe::energy),
                     Codec.INT.optionalFieldOf("process_time", 200).forGetter(AdvancedAlloyFurnaceRecipe::processTime),
-                    Ingredient.CODEC.optionalFieldOf("catalyst", Ingredient.EMPTY)
+                    Ingredient.CODEC.optionalFieldOf("catalyst", Ingredient.of())
                                     .forGetter(AdvancedAlloyFurnaceRecipe::catalyst),
                     Codec.INT.optionalFieldOf("catalyst_uses", 0).forGetter(AdvancedAlloyFurnaceRecipe::catalystUses),
                     Ingredient.CODEC.optionalFieldOf("mold")
@@ -199,7 +194,7 @@ public record AdvancedAlloyFurnaceRecipe(
     }
 
     private static AdvancedAlloyFurnaceRecipe fromCodec(
-            ResourceLocation id,
+            Identifier id,
             List<CountedIngredient> inputs,
             List<LongSizedFluidIngredient> inputFluids,
             List<GenericStack> keyInputs,
@@ -224,7 +219,7 @@ public record AdvancedAlloyFurnaceRecipe(
                 energy, processTime, catalyst, catalystUses, molds, mode, tier);
     }
 
-    public AdvancedAlloyFurnaceRecipe(ResourceLocation id,
+    public AdvancedAlloyFurnaceRecipe(Identifier id,
                                       List<CountedIngredient> inputs,
                                       Iterable<?> inputFluids,
                                       List<GenericStack> keyInputs,
@@ -241,7 +236,7 @@ public record AdvancedAlloyFurnaceRecipe(
                 energy, processTime, catalyst, catalystUses, molds, mode, NO_EXPLICIT_TIER);
     }
 
-    public AdvancedAlloyFurnaceRecipe(ResourceLocation id,
+    public AdvancedAlloyFurnaceRecipe(Identifier id,
                                       List<CountedIngredient> inputs,
                                       Iterable<?> inputFluids,
                                       List<ItemStack> outputs,
@@ -256,7 +251,7 @@ public record AdvancedAlloyFurnaceRecipe(
                 mold == null ? List.of() : List.of(mold), mode, NO_EXPLICIT_TIER);
     }
 
-    public AdvancedAlloyFurnaceRecipe(ResourceLocation id,
+    public AdvancedAlloyFurnaceRecipe(Identifier id,
                                       List<CountedIngredient> inputs,
                                       Iterable<?> inputFluids,
                                       List<GenericStack> keyInputs,
@@ -280,12 +275,12 @@ public record AdvancedAlloyFurnaceRecipe(
         for (Object value : fluids) {
             if (value instanceof LongSizedFluidIngredient ingredient
                     && ingredient.ingredient() != null
-                    && !ingredient.ingredient().isEmpty()
+                    && !ingredient.ingredient().fluids().isEmpty()
                     && ingredient.amount() > 0) {
                 result.add(ingredient);
             } else if (value instanceof SizedFluidIngredient ingredient
                     && ingredient.ingredient() != null
-                    && !ingredient.ingredient().isEmpty()
+                    && !ingredient.ingredient().fluids().isEmpty()
                     && ingredient.amount() > 0) {
                 result.add(LongSizedFluidIngredient.from(ingredient));
             } else if (value instanceof FluidStack fluid
@@ -300,7 +295,7 @@ public record AdvancedAlloyFurnaceRecipe(
         if (fluids == null || fluids.isEmpty()) return List.of();
         List<LongSizedFluidIngredient> normalized = new ArrayList<>();
         for (LongSizedFluidIngredient fluid : fluids) {
-            if (fluid == null || fluid.ingredient() == null || fluid.ingredient().isEmpty()
+            if (fluid == null || fluid.ingredient() == null || fluid.ingredient().fluids().isEmpty()
                     || fluid.amount() <= 0) continue;
             int existing = -1;
             for (int i = 0; i < normalized.size(); i++) {
@@ -326,7 +321,7 @@ public record AdvancedAlloyFurnaceRecipe(
 
     /** Compatibility accessor for the historical single-mold API. */
     public Ingredient mold() {
-        return this.molds.isEmpty() ? Ingredient.EMPTY : this.molds.getFirst();
+        return this.molds.isEmpty() ? Ingredient.of() : this.molds.getFirst();
     }
 
     // ────────────── 以下是 Recipe 接口的占位实现 ──────────────
@@ -335,34 +330,39 @@ public record AdvancedAlloyFurnaceRecipe(
         return false;   // 机器自己匹配，不走原版系统
     }
 
-    @Override public ItemStack assemble(RecipeInput recipeInput, HolderLookup.Provider provider) {
+    @Override public ItemStack assemble(RecipeInput recipeInput) {
         return this.outputs.isEmpty() ? ItemStack.EMPTY : this.outputs.getFirst().copy();
     }
 
     @Override
-    public boolean canCraftInDimensions(int width, int height) {
-        return true;
-    }
-
-    @Override
-    public ItemStack getResultItem(HolderLookup.Provider registries) {
-        return this.assemble(null, registries);
-    }
-
-    @Override
-    public NonNullList<Ingredient> getIngredients() {
-        NonNullList<Ingredient> list = NonNullList.create();
+    public PlacementInfo placementInfo() {
+        List<Ingredient> list = new ArrayList<>(this.inputs.size());
         this.inputs.forEach(ci -> list.add(ci.ingredient()));
-        return list;
+        return PlacementInfo.create(list);
     }
 
     @Override
-    public @NotNull RecipeSerializer<?> getSerializer() {
-        return ModRecipeSerializers.ADVANCED_ALLOY_FURNACE_SERIALIZER.get(); // 替换成你实际的注册对象
+    public String group() {
+        return "";
     }
 
     @Override
-    public RecipeType<?> getType() {
-        return ModRecipeTypes.ADVANCED_ALLOY_FURNACE_TYPE.get(); // 替换成你实际的注册对象
+    public boolean showNotification() {
+        return false;
+    }
+
+    @Override
+    public RecipeBookCategory recipeBookCategory() {
+        return ModRecipeTypes.ADVANCED_ALLOY_FURNACE_CATEGORY;
+    }
+
+    @Override
+    public @NotNull RecipeSerializer<? extends Recipe<RecipeInput>> getSerializer() {
+        return ModRecipeSerializers.ADVANCED_ALLOY_FURNACE_SERIALIZER.get();
+    }
+
+    @Override
+    public @NotNull RecipeType<AdvancedAlloyFurnaceRecipe> getType() {
+        return ModRecipeTypes.ADVANCED_ALLOY_FURNACE_TYPE.get();
     }
 }

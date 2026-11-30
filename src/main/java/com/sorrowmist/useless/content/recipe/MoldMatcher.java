@@ -13,6 +13,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import com.sorrowmist.useless.content.recipe.AdapterUtils;
 
 /** 将模具需求按物品数量与枢纽库存进行匹配。 */
 public final class MoldMatcher {
@@ -115,7 +116,7 @@ public final class MoldMatcher {
 
             ItemStack[] representatives;
             try {
-                representatives = requirement.getItems();
+                representatives = AdapterUtils.itemStacks(requirement);
             } catch (RuntimeException ignored) {
                 return scanAll(requirement);
             }

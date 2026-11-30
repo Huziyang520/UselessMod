@@ -13,7 +13,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -67,8 +67,8 @@ public final class StaffLinkStressState {
     /** 判定两个转速是否相等的容差。 */
     private static final float SPEED_EPSILON = 0.001F;
     /** 视为「无限动力源」的方块。 */
-    private static final ResourceLocation INFINITE_SOURCE_BLOCK =
-            ResourceLocation.fromNamespaceAndPath("create", "creative_motor");
+    private static final Identifier INFINITE_SOURCE_BLOCK =
+            Identifier.fromNamespaceAndPath("create", "creative_motor");
 
     // ------------------------------------------------------------------ 状态码
     // 空串表示一切正常；其余都是给界面取翻译键用的固定标识。
@@ -480,13 +480,13 @@ public final class StaffLinkStressState {
         if (level == null) {
             return;
         }
-        ClaimKey key = new ClaimKey(level.dimension().location(), entity.getBlockPos().asLong());
+        ClaimKey key = new ClaimKey(level.dimension().identifier(), entity.getBlockPos().asLong());
         if (claims.containsKey(key)) {
             return;
         }
         MinecraftServer server = level.getServer();
         long now = server == null ? 0L : server.getTickCount();
-        claims.put(key, new Claim(null, -1, null, level.dimension().location(),
+        claims.put(key, new Claim(null, -1, null, level.dimension().identifier(),
                 entity.getBlockPos(), entity.getTheoreticalSpeed(), now, true));
     }
 
@@ -522,7 +522,7 @@ public final class StaffLinkStressState {
         if (level == null) {
             return Optional.empty();
         }
-        Claim claim = claims.get(new ClaimKey(level.dimension().location(), entity.getBlockPos().asLong()));
+        Claim claim = claims.get(new ClaimKey(level.dimension().identifier(), entity.getBlockPos().asLong()));
         if (claim == null || claim.released) {
             return Optional.empty();
         }
@@ -576,11 +576,11 @@ public final class StaffLinkStressState {
         if (level == null) {
             return;
         }
-        ClaimKey key = new ClaimKey(level.dimension().location(), entity.getBlockPos().asLong());
+        ClaimKey key = new ClaimKey(level.dimension().identifier(), entity.getBlockPos().asLong());
         Claim claim = claims.get(key);
         if (claim == null || claim.restored) {
             // 临时认领（重启后补的）没有真正的归属，第一次被驱动时直接换成正式的。
-            claims.put(key, new Claim(networkId, routeIndex, anchor, level.dimension().location(),
+            claims.put(key, new Claim(networkId, routeIndex, anchor, level.dimension().identifier(),
                     entity.getBlockPos(), signedSpeed, tick));
         } else {
             claim.speed = signedSpeed;
@@ -588,7 +588,7 @@ public final class StaffLinkStressState {
             claim.released = false;
         }
 
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             return;
         }
         float previous = entity.getTheoreticalSpeed();
@@ -649,7 +649,7 @@ public final class StaffLinkStressState {
     }
 
     private void stopDriving(Level level, KineticBlockEntity entity) {
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             return;
         }
         if (entity.hasNetwork()) {
@@ -658,7 +658,7 @@ public final class StaffLinkStressState {
             for (KineticBlockEntity source : entity.getOrCreateNetwork().sources.keySet()) {
                 if (source != entity && isPresent(source)
                         && !claims.containsKey(new ClaimKey(
-                                source.getLevel().dimension().location(), source.getBlockPos().asLong()))) {
+                                source.getLevel().dimension().identifier(), source.getBlockPos().asLong()))) {
                     return;
                 }
             }
@@ -695,7 +695,7 @@ public final class StaffLinkStressState {
         if (level == null) {
             return STATE_NOT_KINETIC;
         }
-        Claim own = claims.get(new ClaimKey(level.dimension().location(), entity.getBlockPos().asLong()));
+        Claim own = claims.get(new ClaimKey(level.dimension().identifier(), entity.getBlockPos().asLong()));
         if (own != null && !own.owns(networkId, routeIndex, anchor)) {
             return STATE_SHARED;
         }
@@ -712,7 +712,7 @@ public final class StaffLinkStressState {
                 continue;
             }
             Claim claim = claims.get(new ClaimKey(
-                    sourceLevel.dimension().location(), source.getBlockPos().asLong()));
+                    sourceLevel.dimension().identifier(), source.getBlockPos().asLong()));
             if (claim == null) {
                 if (!isInfiniteSource(source)) {
                     return STATE_REAL_SOURCE;
@@ -744,7 +744,7 @@ public final class StaffLinkStressState {
         };
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             if (StaffLinkManager.canAccess(server, player, networkId)) {
-                player.displayClientMessage(Component.translatable(messageKey), true);
+                player.sendSystemMessage(Component.translatable(messageKey), true);
             }
         }
     }
@@ -952,7 +952,7 @@ public final class StaffLinkStressState {
     // ------------------------------------------------------------------ 内部：数据结构
 
     /** 认领的键：维度 + 坐标。光用坐标会让不同维度的同一格互相顶掉。 */
-    private record ClaimKey(ResourceLocation dimension, long pos) {
+    private record ClaimKey(Identifier dimension, long pos) {
     }
 
     private record StatusKey(UUID networkId, GlobalPos anchor, int route) {
@@ -982,7 +982,7 @@ public final class StaffLinkStressState {
         private final UUID networkId;
         private final int routeIndex;
         private final GlobalPos anchor;
-        private final ResourceLocation dimension;
+        private final Identifier dimension;
         private final BlockPos pos;
         private float speed;
         private long lastSeen;
@@ -996,12 +996,12 @@ public final class StaffLinkStressState {
          */
         private boolean restored;
 
-        private Claim(UUID networkId, int routeIndex, GlobalPos anchor, ResourceLocation dimension,
+        private Claim(UUID networkId, int routeIndex, GlobalPos anchor, Identifier dimension,
                       BlockPos pos, float speed, long lastSeen) {
             this(networkId, routeIndex, anchor, dimension, pos, speed, lastSeen, false);
         }
 
-        private Claim(UUID networkId, int routeIndex, GlobalPos anchor, ResourceLocation dimension,
+        private Claim(UUID networkId, int routeIndex, GlobalPos anchor, Identifier dimension,
                       BlockPos pos, float speed, long lastSeen, boolean restored) {
             this.networkId = networkId;
             this.routeIndex = routeIndex;

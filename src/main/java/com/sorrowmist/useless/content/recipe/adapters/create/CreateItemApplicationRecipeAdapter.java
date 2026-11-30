@@ -10,7 +10,7 @@ import com.sorrowmist.useless.content.recipe.AdvancedAlloyFurnaceRecipe;
 import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.ExpectedOutputScaler;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalLong;
+import net.minecraft.world.item.crafting.RecipeManager;
 
 /**
  * 将 Create 的「物品应用」配方自动适配为合金炉配方。
@@ -65,7 +66,7 @@ public final class CreateItemApplicationRecipeAdapter
 
     @Nullable
     static AdvancedAlloyFurnaceRecipe convert(
-            ResourceLocation originalId, ItemApplicationRecipe source, Level level) {
+            Identifier originalId, ItemApplicationRecipe source, Level level) {
         if (originalId == null || source == null) return null;
         try {
             return build(originalId, source, level);
@@ -78,7 +79,7 @@ public final class CreateItemApplicationRecipeAdapter
 
     @Nullable
     private static AdvancedAlloyFurnaceRecipe build(
-            ResourceLocation originalId, ItemApplicationRecipe source, Level level) {
+            Identifier originalId, ItemApplicationRecipe source, Level level) {
         Ingredient processedItem = source.getProcessedItem();
         Ingredient requiredHeldItem = source.getRequiredHeldItem();
         if (processedItem == null || processedItem.isEmpty()
@@ -113,7 +114,7 @@ public final class CreateItemApplicationRecipeAdapter
         if (source.getFluidIngredients() != null) {
             for (SizedFluidIngredient ingredient : source.getFluidIngredients()) {
                 if (ingredient == null || ingredient.ingredient() == null
-                        || ingredient.ingredient().isEmpty() || ingredient.amount() <= 0) {
+                        || ingredient.ingredient().fluids().isEmpty() || ingredient.amount() <= 0) {
                     LOGGER.warn("Skipping empty Create fluid input declaration in {}", originalId);
                     continue;
                 }
@@ -174,7 +175,7 @@ public final class CreateItemApplicationRecipeAdapter
                 List.of(),
                 energy.getAsLong(),
                 (int) processTime.getAsLong(),
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 molds,
                 AlloyFurnaceMode.NORMAL);
@@ -182,7 +183,7 @@ public final class CreateItemApplicationRecipeAdapter
 
     private static void collectOutput(
             List<ExpectedOutputScaler.WeightedItemOutput> weightedOutputs,
-            @Nullable ProcessingOutput output, ResourceLocation originalId) {
+            @Nullable ProcessingOutput output, Identifier originalId) {
         if (output == null) return;
         ItemStack stack = output.getStack();
         float chance = output.getChance();
@@ -201,7 +202,7 @@ public final class CreateItemApplicationRecipeAdapter
             Map<FluidStack, Long> mergedFluids, @Nullable ItemStack mold) {
         if (level == null || !matchesMold(mold)) return List.of();
         List<RecipeHolder<ItemApplicationRecipe>> result = new ArrayList<>();
-        for (RecipeHolder<?> holder : level.getRecipeManager().getRecipes()) {
+        for (RecipeHolder<?> holder : (RecipeManager) level.recipeAccess().getRecipes()) {
             if (!(holder.value() instanceof ItemApplicationRecipe source)) continue;
             AdvancedAlloyFurnaceRecipe converted = convert(holder.id(), source, level);
             if (converted != null && CreateRecipeAdapterUtils.matchesConverted(

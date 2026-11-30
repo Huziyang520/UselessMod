@@ -25,6 +25,7 @@ import snownee.lychee.RecipeTypes;
 import snownee.lychee.contextual.Chance;
 import snownee.lychee.recipes.BlockCrushingRecipe;
 import snownee.lychee.util.IngredientCollection;
+import net.minecraft.world.item.crafting.display.SlotDisplay;
 import snownee.lychee.util.action.PostAction;
 import snownee.lychee.util.contextual.ContextualCondition;
 import snownee.lychee.util.predicates.BlockPredicateExtensions;
@@ -34,6 +35,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import net.minecraft.world.item.crafting.RecipeManager;
 
 /**
  * 将 Lychee 的 {@code lychee:block_crushing} 配方转换为高级合金炉配方。
@@ -81,8 +83,8 @@ public final class LycheeBlockCrushingRecipeAdapter
         }
 
         List<RecipeHolder<BlockCrushingRecipe>> matches = new ArrayList<>();
-        for (RecipeHolder<BlockCrushingRecipe> holder : level.getRecipeManager()
-                .getAllRecipesFor(RecipeTypes.BLOCK_CRUSHING)) {
+        for (RecipeHolder<BlockCrushingRecipe> holder : ((RecipeManager) level.recipeAccess()).recipeMap()
+                .byType(RecipeTypes.BLOCK_CRUSHING)) {
             AdvancedAlloyFurnaceRecipe converted = convertRecipe(holder);
             if (converted == null) {
                 continue;
@@ -178,7 +180,7 @@ public final class LycheeBlockCrushingRecipeAdapter
                 List.of(),
                 energy,
                 processTime,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 AdapterUtils.toMoldIngredient(mold),
                 AlloyFurnaceMode.NORMAL);
@@ -210,6 +212,18 @@ public final class LycheeBlockCrushingRecipeAdapter
      * <p>概率为 1 的产出进入确定性列表，其余进入带权列表交由 {@link ExpectedOutputScaler}
      * 折算；概率为 0 的产出直接丢弃。</p>
      */
+    /** 产出在 26.1.2 是 {@code SlotDisplay}，展开成具体堆叠才能参与概率折算。 */
+    private static List<ItemStack> resolveOutputs(PostAction action) {
+        List<ItemStack> stacks = new ArrayList<>();
+        for (SlotDisplay display : action.getOutputItems()) {
+            if (display == null) {
+                continue;
+            }
+            stacks.addAll(display.resolveForStacks(net.minecraft.util.context.ContextMap.EMPTY));
+        }
+        return stacks;
+    }
+
     private static void collectOutputs(
             BlockCrushingRecipe recipe,
             List<ItemStack> deterministic,
@@ -222,7 +236,7 @@ public final class LycheeBlockCrushingRecipeAdapter
             if (chance <= 0.0d) {
                 continue;
             }
-            for (ItemStack stack : action.getOutputItems()) {
+            for (ItemStack stack : resolveOutputs(action)) {
                 if (stack == null || stack.isEmpty()) {
                     continue;
                 }

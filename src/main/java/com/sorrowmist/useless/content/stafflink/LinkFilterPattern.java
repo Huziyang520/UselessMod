@@ -3,7 +3,7 @@ package com.sorrowmist.useless.content.stafflink;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -108,7 +108,7 @@ public record LinkFilterPattern(Kind kind, String text, @Nullable TagKey<Item> i
         if (body.isEmpty() || body.length() > MAX_LENGTH) {
             return null;
         }
-        ResourceLocation id = parseId(body);
+        Identifier id = parseId(body);
         if (id == null) {
             return null;
         }
@@ -121,16 +121,16 @@ public record LinkFilterPattern(Kind kind, String text, @Nullable TagKey<Item> i
     /**
      * 宽松解析一个资源 id：没写 namespace 时补 {@code minecraft}。
      *
-     * <p>{@code ResourceLocation.tryParse} 本身要求写全 {@code namespace:path}，而玩家输入
+     * <p>{@code Identifier.tryParse} 本身要求写全 {@code namespace:path}，而玩家输入
      * {@code #c:ingots} 时那条 {@code c} 路径也是常见的（通用标签约定），所以两条都试一遍。</p>
      */
     @Nullable
-    private static ResourceLocation parseId(String body) {
-        ResourceLocation withNamespace = ResourceLocation.tryParse(body);
+    private static Identifier parseId(String body) {
+        Identifier withNamespace = Identifier.tryParse(body);
         if (withNamespace != null) {
             return withNamespace;
         }
-        return ResourceLocation.tryParse("minecraft:" + body);
+        return Identifier.tryParse("minecraft:" + body);
     }
 
     // ------------------------------------------------------------------ 匹配
@@ -150,7 +150,7 @@ public record LinkFilterPattern(Kind kind, String text, @Nullable TagKey<Item> i
         if (kind == Kind.TAG) {
             return matchesTag(BuiltInRegistries.ITEM, itemTag, stack.getItem());
         }
-        ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        Identifier id = BuiltInRegistries.ITEM.getKey(stack.getItem());
         if (matchesGlob(id == null ? "" : id.toString())) {
             return true;
         }
@@ -166,7 +166,7 @@ public record LinkFilterPattern(Kind kind, String text, @Nullable TagKey<Item> i
         if (kind == Kind.TAG) {
             return matchesTag(BuiltInRegistries.FLUID, fluidTag, stack.getFluid());
         }
-        ResourceLocation id = BuiltInRegistries.FLUID.getKey(stack.getFluid());
+        Identifier id = BuiltInRegistries.FLUID.getKey(stack.getFluid());
         if (matchesGlob(id == null ? "" : id.toString())) {
             return true;
         }
@@ -185,7 +185,7 @@ public record LinkFilterPattern(Kind kind, String text, @Nullable TagKey<Item> i
      * 恒 {@code false}，{@link Kind#GLOB} 也恒 {@code false}——宁可「匹配不上」（可观察、
      * 可修正），也不要在拿不到 id 时放行一切。</p>
      */
-    public boolean matchesChemicalId(@Nullable ResourceLocation chemicalId) {
+    public boolean matchesChemicalId(@Nullable Identifier chemicalId) {
         if (kind == Kind.TAG || chemicalId == null) {
             return false;
         }
@@ -202,10 +202,10 @@ public record LinkFilterPattern(Kind kind, String text, @Nullable TagKey<Item> i
         if (kind == Kind.GLOB) {
             return true;
         }
-        if (itemTag != null && BuiltInRegistries.ITEM.getTag(itemTag).isPresent()) {
+        if (itemTag != null && BuiltInRegistries.ITEM.getTagOrEmpty(itemTag).iterator().hasNext()) {
             return true;
         }
-        return fluidTag != null && BuiltInRegistries.FLUID.getTag(fluidTag).isPresent();
+        return fluidTag != null && BuiltInRegistries.FLUID.getTagOrEmpty(fluidTag).iterator().hasNext();
     }
 
     /** 这一格是 {@code #tag} 形式。*/
@@ -286,13 +286,13 @@ public record LinkFilterPattern(Kind kind, String text, @Nullable TagKey<Item> i
     }
 
     /** 供界面列举「这一格大概匹配什么」用：把所有候选 id 里命中的挑出来（上限 {@code max}）。 */
-    public List<ResourceLocation> sampleItemIds(int max) {
-        List<ResourceLocation> result = new ArrayList<>();
+    public List<Identifier> sampleItemIds(int max) {
+        List<Identifier> result = new ArrayList<>();
         if (max <= 0) {
             return result;
         }
         for (Item item : BuiltInRegistries.ITEM) {
-            ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
+            Identifier id = BuiltInRegistries.ITEM.getKey(item);
             if (id == null) {
                 continue;
             }

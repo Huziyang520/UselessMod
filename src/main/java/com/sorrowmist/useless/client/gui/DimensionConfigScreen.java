@@ -5,7 +5,9 @@ import com.sorrowmist.useless.network.DimensionConfigSubmitPacket;
 import com.sorrowmist.useless.world.dimension.DimensionGenerationConfig;
 import com.sorrowmist.useless.world.dimension.PlatformStyle;
 import com.sorrowmist.useless.world.dimension.UselessDimensions;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
@@ -18,6 +20,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 import java.nio.charset.StandardCharsets;
 import java.util.function.IntConsumer;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 public final class DimensionConfigScreen extends AbstractContainerScreen<DimensionConfigMenu> {
     private static final int PANEL_WIDTH = 420;
@@ -87,9 +90,7 @@ public final class DimensionConfigScreen extends AbstractContainerScreen<Dimensi
     private int statusTicks;
 
     public DimensionConfigScreen(DimensionConfigMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title);
-        imageWidth = PANEL_WIDTH;
-        imageHeight = PANEL_HEIGHT;
+        super(menu, inventory, title, PANEL_WIDTH, PANEL_HEIGHT);
         inventoryLabelX = 16;
         inventoryLabelY = 242;
         titleLabelX = 8;
@@ -325,12 +326,12 @@ public final class DimensionConfigScreen extends AbstractContainerScreen<Dimensi
     private void submit(boolean teleport) {
         if (!menu.isCompleteConfiguration()) {
             if (minecraft != null && minecraft.player != null) {
-                minecraft.player.displayClientMessage(
-                        Component.translatable("gui.useless_mod.dimension_config.invalid"), true);
+                minecraft.gui.setOverlayMessage(
+                        Component.translatable("gui.useless_mod.dimension_config.invalid"), false);
             }
             return;
         }
-        menu.createConfiguration().ifPresent(config -> PacketDistributor.sendToServer(
+        menu.createConfiguration().ifPresent(config -> ClientPacketDistributor.sendToServer(
                 new DimensionConfigSubmitPacket(menu.containerId, config, teleport)));
     }
 
@@ -439,22 +440,20 @@ public final class DimensionConfigScreen extends AbstractContainerScreen<Dimensi
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         // 预览以全屏覆盖层呈现，此时不渲染底层界面。底层槽位中的预设方块与玩家背包物品
         // 在提交时进入 RenderBuffers 的固定缓冲，无法被随后绘制的覆盖层遮挡，因此只能从
         // 绘制阶段跳过；缺少该分支时两者会显示在预览内容之上。
         if (previewOpen) {
             graphics.fill(0, 0, width, height, PREVIEW_BACKDROP_COLOR);
-            graphics.flush();
             renderPreviewPopup(graphics, mouseX, mouseY, partialTick);
             return;
         }
-        super.render(graphics, mouseX, mouseY, partialTick);
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
         if (pendingImport != null) {
             // 必须先 flush：底层 UI 里的方块物品走的是 RenderBuffers 的固定缓冲
             // （solid / cutout / translucent），不主动提交的话它们会在帧末才绘制，
             // 结果盖在覆盖层上面。
-            graphics.flush();
             renderImportConfirm(graphics, mouseX, mouseY, partialTick);
         }
     }
@@ -484,11 +483,11 @@ public final class DimensionConfigScreen extends AbstractContainerScreen<Dimensi
     }
 
     /** 居中显示俯视示意图与侧视剖面；全屏底板由 {@link #render} 绘制。 */
-    private void renderPreviewPopup(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    private void renderPreviewPopup(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         int x = popupX();
         int y = popupY();
         MachineScreenStyle.drawPanel(graphics, x, y, POPUP_WIDTH, POPUP_HEIGHT);
-        graphics.drawString(font, Component.translatable("gui.useless_mod.dimension_config.preview"),
+        graphics.text(font, Component.translatable("gui.useless_mod.dimension_config.preview"),
                 x + POPUP_PAD, y + 7, MachineScreenStyle.TEXT_COLOR, false);
 
         int viewX = x + POPUP_PAD;
@@ -500,20 +499,18 @@ public final class DimensionConfigScreen extends AbstractContainerScreen<Dimensi
             drawPopupLine(graphics, Component.translatable(
                             "gui.useless_mod.dimension_config.preview.empty"),
                     viewX, topY + 4, MachineScreenStyle.MUTED_TEXT_COLOR);
-            graphics.flush();
-            closePreviewButton.render(graphics, mouseX, mouseY, partialTick);
+            closePreviewButton.extractRenderState(graphics, mouseX, mouseY, partialTick);
             return;
         }
 
         drawPopupLabel(graphics, "gui.useless_mod.dimension_config.preview.top", viewX, topY - 10);
         drawPopupLabel(graphics, "gui.useless_mod.dimension_config.preview.side", viewX, sideY - 10);
-        graphics.renderOutline(viewX - 1, topY - 1, VIEW_W + 2, TOP_VIEW_H + 2,
+        graphics.outline(viewX - 1, topY - 1, VIEW_W + 2, TOP_VIEW_H + 2,
                 MachineScreenStyle.SLOT_SHADOW_COLOR);
-        graphics.renderOutline(viewX - 1, sideY - 1, VIEW_W + 2, SIDE_VIEW_H + 2,
+        graphics.outline(viewX - 1, sideY - 1, VIEW_W + 2, SIDE_VIEW_H + 2,
                 MachineScreenStyle.SLOT_SHADOW_COLOR);
-        // 预览贴图走的是立即绘制（GuiGraphics 的 blit 内部直接 drawWithShader），
+        // 预览贴图走的是立即绘制（GuiGraphicsExtractor 的 blit 内部直接 drawWithShader），
         // 先把上面这些排队的内容提交掉，否则它们会在帧末提交时压住预览。
-        graphics.flush();
         preview.renderTop(graphics, viewX, topY);
         preview.renderSide(graphics, viewX, sideY);
 
@@ -533,22 +530,21 @@ public final class DimensionConfigScreen extends AbstractContainerScreen<Dimensi
                             "gui.useless_mod.dimension_config.preview.bedrock", preview.bedrockY()),
                     viewX, infoY + line * INFO_LINE_HEIGHT, MachineScreenStyle.SUBTLE_TEXT_COLOR);
         }
-        graphics.flush();
-        closePreviewButton.render(graphics, mouseX, mouseY, partialTick);
+        closePreviewButton.extractRenderState(graphics, mouseX, mouseY, partialTick);
         renderPreviewTooltip(graphics, mouseX, mouseY, viewX, topY);
     }
 
-    private void drawPopupLabel(GuiGraphics graphics, String key, int x, int y) {
-        graphics.drawString(font, Component.translatable(key), x, y,
+    private void drawPopupLabel(GuiGraphicsExtractor graphics, String key, int x, int y) {
+        graphics.text(font, Component.translatable(key), x, y,
                 MachineScreenStyle.MUTED_TEXT_COLOR, false);
     }
 
-    private void drawPopupLine(GuiGraphics graphics, Component text, int x, int y, int color) {
+    private void drawPopupLine(GuiGraphicsExtractor graphics, Component text, int x, int y, int color) {
         String value = text.getString();
         if (font.width(value) > VIEW_W) {
             value = font.plainSubstrByWidth(value, VIEW_W - 3) + "...";
         }
-        graphics.drawString(font, value, x, y, color, false);
+        graphics.text(font, value, x, y, color, false);
     }
 
     /** 说明当前是真实材质还是降级成了色块；色块时顺便给出一个像素代表多少格。 */
@@ -565,7 +561,7 @@ public final class DimensionConfigScreen extends AbstractContainerScreen<Dimensi
     }
 
     /** 悬停俯视图时提示所指格子的坐标、方块与角色。 */
-    private void renderPreviewTooltip(GuiGraphics graphics, int mouseX, int mouseY,
+    private void renderPreviewTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY,
                                       int viewX, int viewY) {
         if (!preview.isValid()) return;
         int localX = mouseX - viewX;
@@ -585,30 +581,28 @@ public final class DimensionConfigScreen extends AbstractContainerScreen<Dimensi
                     .append(Component.translatable(
                             "gui.useless_mod.dimension_config.preview.role." + role));
         }
-        graphics.renderTooltip(font, tooltip, mouseX, mouseY);
+        graphics.setTooltipForNextFrame(font, tooltip, mouseX, mouseY);
     }
 
     /** 底部状态提示，导入导出后短暂显示结果；画在标签层以免盖住物品提示。 */
-    private void renderStatus(GuiGraphics graphics) {
+    private void renderStatus(GuiGraphicsExtractor graphics) {
         if (statusTicks <= 0 || statusKey == null) return;
         String text = Component.translatable(statusKey).getString();
         if (font.width(text) > 404) text = font.plainSubstrByWidth(text, 401) + "...";
-        graphics.drawString(font, text, 8, 336, MachineScreenStyle.TEXT_COLOR, false);
+        graphics.text(font, text, 8, 336, MachineScreenStyle.TEXT_COLOR, false);
     }
 
     /** 导入二次确认层：遮住整个界面，底板与按钮都用本模组统一的面板与按钮样式。 */
-    private void renderImportConfirm(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    private void renderImportConfirm(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         graphics.fill(0, 0, width, height, 0x99000000);
-        graphics.flush();
         int boxLeft = leftPos + 90;
         int boxTop = topPos + 140;
         MachineScreenStyle.drawPanel(graphics, boxLeft, boxTop, imageWidth - 180, 60);
-        graphics.drawCenteredString(font, Component.translatable(
+        graphics.centeredText(font, Component.translatable(
                         "gui.useless_mod.dimension_config.import_confirm"),
                 leftPos + imageWidth / 2, boxTop + 12, MachineScreenStyle.TEXT_COLOR);
-        graphics.flush();
-        confirmImportButton.render(graphics, mouseX, mouseY, partialTick);
-        cancelImportButton.render(graphics, mouseX, mouseY, partialTick);
+        confirmImportButton.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        cancelImportButton.extractRenderState(graphics, mouseX, mouseY, partialTick);
     }
 
     private int confirmX() {
@@ -628,7 +622,7 @@ public final class DimensionConfigScreen extends AbstractContainerScreen<Dimensi
     }
 
     @Override
-    protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
+    public void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         MachineScreenStyle.drawPanel(graphics, leftPos, topPos, imageWidth, imageHeight);
         MachineScreenStyle.drawInset(graphics, leftPos + 4, topPos + 18, leftPos + 94, topPos + 230);
         MachineScreenStyle.drawInset(graphics, leftPos + 98, topPos + 18, leftPos + imageWidth - 4, topPos + 230);
@@ -659,14 +653,14 @@ public final class DimensionConfigScreen extends AbstractContainerScreen<Dimensi
     }
 
     @Override
-    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
+    public void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         String titleText = title.getString();
         if (font.width(titleText) > 84) titleText = font.plainSubstrByWidth(titleText, 81) + "...";
-        graphics.drawString(font, titleText, titleLabelX, titleLabelY,
+        graphics.text(font, titleText, titleLabelX, titleLabelY,
                 MachineScreenStyle.TEXT_COLOR, false);
-        String target = menu.getTargetDimension().location().toString();
+        String target = menu.getTargetDimension().identifier().toString();
         if (font.width(target) > 86) target = font.plainSubstrByWidth(target, 83) + "...";
-        graphics.drawString(font, target, 8, 19, MachineScreenStyle.MUTED_TEXT_COLOR, false);
+        graphics.text(font, target, 8, 19, MachineScreenStyle.MUTED_TEXT_COLOR, false);
 
         drawLeftLabel(graphics, "gui.useless_mod.dimension_config.border_block", 36);
         drawLeftLabel(graphics, "gui.useless_mod.dimension_config.fill_block", 54);
@@ -698,21 +692,21 @@ public final class DimensionConfigScreen extends AbstractContainerScreen<Dimensi
         if (centerMarkerVisible) {
             drawLabel(graphics, "gui.useless_mod.dimension_config.center_options", 106, 166);
         }
-        graphics.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY,
+        graphics.text(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY,
                 MachineScreenStyle.TEXT_COLOR, false);
         renderStatus(graphics);
     }
 
-    private void drawLabel(GuiGraphics graphics, String key, int x, int y) {
-        graphics.drawString(font, Component.translatable(key), x, y,
+    private void drawLabel(GuiGraphicsExtractor graphics, String key, int x, int y) {
+        graphics.text(font, Component.translatable(key), x, y,
                 MachineScreenStyle.MUTED_TEXT_COLOR, false);
     }
 
-    private void drawLeftLabel(GuiGraphics graphics, String key, int y) {
+    private void drawLeftLabel(GuiGraphicsExtractor graphics, String key, int y) {
         Component label = Component.translatable(key);
         String text = label.getString();
         if (font.width(text) > 58) text = font.plainSubstrByWidth(text, 58);
-        graphics.drawString(font, text, 34, y, MachineScreenStyle.MUTED_TEXT_COLOR, false);
+        graphics.text(font, text, 34, y, MachineScreenStyle.MUTED_TEXT_COLOR, false);
     }
 
     private boolean isRoadSlot(Slot slot) {
@@ -761,15 +755,18 @@ public final class DimensionConfigScreen extends AbstractContainerScreen<Dimensi
     }
 
     @Override
-    protected void renderSlot(GuiGraphics graphics, Slot slot) {
-        super.renderSlot(graphics, slot);
+    public void extractSlot(GuiGraphicsExtractor graphics, Slot slot, int mouseX, int mouseY) {
+        super.extractSlot(graphics, slot, mouseX, mouseY);
         if (isRoadSlot(slot) && !isRoadSlotActive(slot)) {
             graphics.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, 0x66000000);
         }
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+    public boolean keyPressed(KeyEvent event) {
+        int keyCode = event.key();
+        int scanCode = event.scancode();
+        int modifiers = event.modifiers();
         // 确认层存在时，ESC 只取消导入，不关闭整个界面。
         if (pendingImport != null && keyCode == GLFW.GLFW_KEY_ESCAPE) {
             confirmImport(false);
@@ -786,46 +783,52 @@ public final class DimensionConfigScreen extends AbstractContainerScreen<Dimensi
             EditBox[] fields = {layersField, startYField,
                     boundaryXField, boundaryZField, roadWidthField};
             for (EditBox field : fields) {
-                if (field != null && (field.keyPressed(keyCode, scanCode, modifiers)
+                if (field != null && (field.keyPressed(event)
                         || field.canConsumeInput())) return true;
             }
         }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return super.keyPressed(event);
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double mouseX = event.x();
+        double mouseY = event.y();
+        int button = event.button();
         // 覆盖层独占点击：只转发给覆盖层自己的按钮，避免穿透到底下的槽位与控件。
         if (pendingImport != null) {
-            confirmImportButton.mouseClicked(mouseX, mouseY, button);
-            cancelImportButton.mouseClicked(mouseX, mouseY, button);
+            confirmImportButton.mouseClicked(event, false);
+            cancelImportButton.mouseClicked(event, false);
             return true;
         }
         if (previewOpen) {
-            closePreviewButton.mouseClicked(mouseX, mouseY, button);
+            closePreviewButton.mouseClicked(event, false);
             return true;
         }
         Slot slot = slotAt(mouseX, mouseY);
-        if (slot == null || !slot.isActive()) return super.mouseClicked(mouseX, mouseY, button);
+        if (slot == null || !slot.isActive()) return super.mouseClicked(event, doubleClick);
         if (isRoadSlot(slot) && !isRoadSlotActive(slot)) return true;
         pressedSlot = isRoadSlot(slot) && isRoadSlotActive(slot) ? slot : null;
-        boolean handled = super.mouseClicked(mouseX, mouseY, button);
+        boolean handled = super.mouseClicked(event, doubleClick);
         if (!handled) pressedSlot = null;
         return handled;
     }
 
     @Override
-    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+    public boolean mouseReleased(MouseButtonEvent event) {
+        double mouseX = event.x();
+        double mouseY = event.y();
+        int button = event.button();
         // 覆盖层按钮不在 renderables 里，事件也要手动转发，否则按下后松手不会触发。
         if (pendingImport != null) {
-            confirmImportButton.mouseReleased(mouseX, mouseY, button);
+            confirmImportButton.mouseReleased(event);
             confirmImportButton.releaseVisualState();
-            cancelImportButton.mouseReleased(mouseX, mouseY, button);
+            cancelImportButton.mouseReleased(event);
             cancelImportButton.releaseVisualState();
             return true;
         }
         if (previewOpen) {
-            closePreviewButton.mouseReleased(mouseX, mouseY, button);
+            closePreviewButton.mouseReleased(event);
             closePreviewButton.releaseVisualState();
             return true;
         }
@@ -850,6 +853,6 @@ public final class DimensionConfigScreen extends AbstractContainerScreen<Dimensi
         cancelButton.releaseVisualState();
         exportButton.releaseVisualState();
         importButton.releaseVisualState();
-        return super.mouseReleased(mouseX, mouseY, button);
+        return super.mouseReleased(event);
     }
 }

@@ -30,7 +30,7 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -53,6 +53,7 @@ import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 @EventBusSubscriber(modid = UselessMod.MODID, value = Dist.CLIENT)
 public class ClientEventBusSubscriber {
@@ -102,7 +103,7 @@ public class ClientEventBusSubscriber {
         if (KeyBindings.OPEN_WIRELESS_LOGISTICS_KEY.get().consumeClick()) {
             ItemStack mainHandItem = player.getMainHandItem();
             if (mainHandItem.getItem() instanceof EndlessBeafItem) {
-                PacketDistributor.sendToServer(new StaffLinkOpenPacket());
+                ClientPacketDistributor.sendToServer(new StaffLinkOpenPacket());
             }
         }
 
@@ -110,14 +111,14 @@ public class ClientEventBusSubscriber {
         // 后者直接读取 FTB 自己的绑定，不在此处另行注册。
         boolean currentTabPressed = KeyBindings.isChainMiningKeyDown();
         if (currentTabPressed != lastTabPressed) {
-            PacketDistributor.sendToServer(new TabKeyPressedPacket(currentTabPressed));
+            ClientPacketDistributor.sendToServer(new TabKeyPressedPacket(currentTabPressed));
             lastTabPressed = currentTabPressed;
         }
 
         if (KeyBindings.SWITCH_FORTUNE_KEY.get().consumeClick()) {
             ItemStack mainHandItem = player.getMainHandItem();
             if (mainHandItem.getItem() instanceof EndlessBeafItem) {
-                PacketDistributor.sendToServer(
+                ClientPacketDistributor.sendToServer(
                         new EnchantmentSwitchPacket(EnchantMode.FORTUNE));
             }
         }
@@ -125,7 +126,7 @@ public class ClientEventBusSubscriber {
         if (KeyBindings.SWITCH_SILK_TOUCH_KEY.get().consumeClick()) {
             ItemStack mainHandItem = player.getMainHandItem();
             if (mainHandItem.getItem() instanceof EndlessBeafItem) {
-                PacketDistributor.sendToServer(
+                ClientPacketDistributor.sendToServer(
                         new EnchantmentSwitchPacket(EnchantMode.SILK_TOUCH));
             }
         }
@@ -137,7 +138,7 @@ public class ClientEventBusSubscriber {
                 boolean currentEnabled = mainHandItem.getOrDefault(UComponents.EnhancedChainMiningComponent.get(),
                                                                    false
                 );
-                PacketDistributor.sendToServer(
+                ClientPacketDistributor.sendToServer(
                         new ModeTogglePacket(ModeTogglePacket.ModeType.CHAIN_MINING, !currentEnabled));
             }
         }
@@ -147,7 +148,7 @@ public class ClientEventBusSubscriber {
             if (mainHandItem.getItem() instanceof EndlessBeafItem) {
                 // 切换强制挖掘模式
                 boolean currentEnabled = mainHandItem.getOrDefault(UComponents.ForceMiningComponent.get(), false);
-                PacketDistributor.sendToServer(
+                ClientPacketDistributor.sendToServer(
                         new ModeTogglePacket(ModeTogglePacket.ModeType.FORCE_MINING, !currentEnabled));
             }
         }
@@ -157,7 +158,7 @@ public class ClientEventBusSubscriber {
             if (mainHandItem.getItem() instanceof EndlessBeafItem) {
                 // 切换右键泥土的结果：草径(铲子) <-> 耕地(锄头)
                 boolean currentFarmland = EndlessBeafItem.isFarmlandMode(mainHandItem);
-                PacketDistributor.sendToServer(
+                ClientPacketDistributor.sendToServer(
                         new ModeTogglePacket(ModeTogglePacket.ModeType.BEEF_FARMLAND_MODE, !currentFarmland));
             }
         }
@@ -167,7 +168,7 @@ public class ClientEventBusSubscriber {
             if (mainHandItem.getItem() instanceof EndlessBeafItem) {
                 // 切换「顺手收菜」（右键成熟作物：收获并保留种子于耕地）
                 boolean currentHarvest = EndlessBeafItem.isCropHarvestEnabled(mainHandItem);
-                PacketDistributor.sendToServer(
+                ClientPacketDistributor.sendToServer(
                         new ModeTogglePacket(ModeTogglePacket.ModeType.BEEF_CROP_HARVEST, !currentHarvest));
             }
         }
@@ -177,7 +178,7 @@ public class ClientEventBusSubscriber {
             if (mainHandItem.getItem() instanceof EndlessBeafItem) {
                 // 切换剪刀功能（剪羊毛 / 剪掉落，并对外声明剪刀能力）
                 boolean currentShears = EndlessBeafItem.isShearsEnabled(mainHandItem);
-                PacketDistributor.sendToServer(
+                ClientPacketDistributor.sendToServer(
                         new ModeTogglePacket(ModeTogglePacket.ModeType.BEEF_SHEARS, !currentShears));
             }
         }
@@ -187,7 +188,7 @@ public class ClientEventBusSubscriber {
             if (mainHandItem.getItem() instanceof EndlessBeafItem) {
                 // 切换打火石功能（点亮营火/蜡烛，或在点击面点火）
                 boolean currentFlintAndSteel = EndlessBeafItem.isFlintAndSteelEnabled(mainHandItem);
-                PacketDistributor.sendToServer(
+                ClientPacketDistributor.sendToServer(
                         new ModeTogglePacket(ModeTogglePacket.ModeType.BEEF_FLINT_AND_STEEL,
                                 !currentFlintAndSteel));
             }
@@ -204,7 +205,7 @@ public class ClientEventBusSubscriber {
             ItemStack staff = UselessItemUtils.findKillAuraToggleTarget(player);
             if (!staff.isEmpty()) {
                 boolean currentAura = EndlessBeafItem.isKillAuraEnabled(staff);
-                PacketDistributor.sendToServer(
+                ClientPacketDistributor.sendToServer(
                         new ModeTogglePacket(ModeTogglePacket.ModeType.BEEF_KILL_AURA, !currentAura));
             }
         }
@@ -216,7 +217,7 @@ public class ClientEventBusSubscriber {
                     && mainHandItem.getOrDefault(UComponents.ForceMiningComponent.get(), false)) {
                 // R键按下，发送强制破坏请求，同时传入当前Tab键状态
                 boolean tabPressed = KeyBindings.isChainMiningKeyDown();
-                PacketDistributor.sendToServer(new ForceBreakKeyPacket(tabPressed));
+                ClientPacketDistributor.sendToServer(new ForceBreakKeyPacket(tabPressed));
             }
         }
 
@@ -255,7 +256,7 @@ public class ClientEventBusSubscriber {
         // 两者虽然共用 Shift + 滚轮，但触发前提互斥（连锁键按下 / 未按下），不会同时命中。
         if (KeyBindings.isChainMiningKeyDown()) {
             event.setCanceled(true);
-            PacketDistributor.sendToServer(new ShapeSwitchPacket(delta));
+            ClientPacketDistributor.sendToServer(new ShapeSwitchPacket(delta));
             return;
         }
 
@@ -265,7 +266,7 @@ public class ClientEventBusSubscriber {
         if (!EndlessBeafItem.isStaffLinkEnabled(mainHandItem)) return;
 
         event.setCanceled(true);
-        PacketDistributor.sendToServer(new StaffLinkCyclePacket(delta));
+        ClientPacketDistributor.sendToServer(new StaffLinkCyclePacket(delta));
     }
 
     /**
@@ -342,7 +343,7 @@ public class ClientEventBusSubscriber {
             if (isBlockInteractionPriority(mc)) return false;
         }
 
-        PacketDistributor.sendToServer(new TeleportKeyPacket());
+        ClientPacketDistributor.sendToServer(new TeleportKeyPacket());
         return true;
     }
 
@@ -388,14 +389,14 @@ public class ClientEventBusSubscriber {
         if (byEntity && EndlessBeafItem.isEntityTimeAccelerationEnabled(staff)) return false;
 
         // 用当前帧重算准星命中，避免用到上一 tick 的旧 hitResult
-        mc.gameRenderer.pick(1.0F);
-        if (!(mc.hitResult instanceof EntityHitResult hit)) return false;
+        HitResult pick = player.raycastHitResult(1.0F, player);
+        if (!(pick instanceof EntityHitResult hit)) return false;
 
         Entity target = EndlessBeafItem.unwrapPartEntity(hit.getEntity());
         if (!(target instanceof LivingEntity) || target == player) return false;
 
         event.setCanceled(true);
-        PacketDistributor.sendToServer(new ProtectEntityPacket(target.getId(), byType));
+        ClientPacketDistributor.sendToServer(new ProtectEntityPacket(target.getId(), byType));
         return true;
     }
 
@@ -428,8 +429,8 @@ public class ClientEventBusSubscriber {
         }
 
         // 用当前帧重算准星命中，避免用到上一 tick 的旧 hitResult。
-        mc.gameRenderer.pick(1.0F);
-        if (!(mc.hitResult instanceof BlockHitResult hit)) return false;
+        HitResult pick = player.raycastHitResult(1.0F, player);
+        if (!(pick instanceof BlockHitResult hit)) return false;
         if (!(mc.level.getBlockState(hit.getBlockPos()).getBlock() instanceof TemperatureRegulatorBlock)) return false;
 
         event.setCanceled(true);
@@ -467,7 +468,7 @@ public class ClientEventBusSubscriber {
     public static void registerGuiLayers(RegisterGuiLayersEvent event) {
         event.registerAbove(
                 VanillaGuiLayers.HOTBAR,
-                ResourceLocation.fromNamespaceAndPath(UselessMod.MODID, "chain_mining_status"),
+                Identifier.fromNamespaceAndPath(UselessMod.MODID, "chain_mining_status"),
                 MiningStatusGui::render
         );
     }

@@ -71,7 +71,7 @@ public abstract class AbstractDimensionTeleporter {
         ResourceKey<Level> targetKey = targetDimensionFor(from.dimension());
 
         if (UselessDimensions.isUselessDimension(targetKey)
-                && !UselessDimensionConfigManager.isConfigured(player.server, targetKey)) {
+                && !UselessDimensionConfigManager.isConfigured(player.level().getServer(), targetKey)) {
             DimensionConfigMenu.openForTeleport(player, this, sourcePos);
             return;
         }
@@ -86,18 +86,17 @@ public abstract class AbstractDimensionTeleporter {
         if (!player.level().getBlockState(sourcePos).is(getTeleportBlock().get())) return;
         ResourceKey<Level> targetKey = targetDimensionFor(sourceDimension);
 
-        ServerLevel target = player.server.getLevel(targetKey);
+        ServerLevel target = player.level().getServer().getLevel(targetKey);
         if (target == null) return;
 
         BlockPos targetBlock = findSafeExit(target, sourcePos);
         if (targetBlock == null) return;
 
         // 轻量级区块票证
-        target.getChunkSource().addRegionTicket(
+        target.getChunkSource().addTicketWithRadius(
                 TicketType.PORTAL,
-                new ChunkPos(targetBlock),
-                1,
-                targetBlock
+                ChunkPos.containing(targetBlock),
+                1
         );
 
         teleport(player, target, targetBlock);
@@ -141,7 +140,7 @@ public abstract class AbstractDimensionTeleporter {
 
     // 在天花板维度（如下界）中查找安全的Y坐标
     private int findSafeY(ServerLevel level, int x, int y, int z, BlockPos.MutableBlockPos pos) {
-        int minY = level.getMinBuildHeight();
+        int minY = level.getMinY();
         pos.set(x, y - 1, z);
         pos.move(Direction.DOWN);
 
@@ -201,8 +200,10 @@ public abstract class AbstractDimensionTeleporter {
                 targetPos.getX() + 0.5D,
                 targetPos.getY() + 1.25D,
                 targetPos.getZ() + 0.5D,
+                java.util.Set.of(),
                 player.getYRot(),
-                player.getXRot()
+                player.getXRot(),
+                false
         );
     }
 }

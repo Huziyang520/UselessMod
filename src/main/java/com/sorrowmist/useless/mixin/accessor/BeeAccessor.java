@@ -1,7 +1,7 @@
 package com.sorrowmist.useless.mixin.accessor;
 
 import com.sorrowmist.useless.api.entity.BeeTimerAccess;
-import net.minecraft.world.entity.animal.Bee;
+import net.minecraft.world.entity.animal.bee.Bee;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Invoker;
 

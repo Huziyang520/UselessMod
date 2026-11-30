@@ -12,7 +12,7 @@ import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -50,7 +50,7 @@ public class SoulJarRecipeAdapter implements IRecipeAdapter<SoulJarRecipeAdapter
         for (MobSoulType soulType : MobSoulTypeRegistry.getInstance().getMobSoulTypes()) {
             if (!soulType.isEnabled() || soulType.getSoulRequirement() <= 0D) continue;
 
-            for (ResourceLocation entityId : soulType.getEntityIds()) {
+            for (Identifier entityId : soulType.getEntityIds()) {
                 EntityType<?> entityType = BuiltInRegistries.ENTITY_TYPE.getOptional(entityId).orElse(null);
                 if (entityType == null) continue;
 
@@ -59,7 +59,7 @@ public class SoulJarRecipeAdapter implements IRecipeAdapter<SoulJarRecipeAdapter
 
                 ItemStack mold = new ItemStack(spawnEgg);
                 ItemStack output = MobSoulUtils.getFilledSoulJar(soulType, soulJar);
-                ResourceLocation recipeId = recipeId(soulType.getId(), entityId);
+                Identifier recipeId = recipeId(soulType.getId(), entityId);
                 AdvancedAlloyFurnaceRecipe converted = new AdvancedAlloyFurnaceRecipe(
                         recipeId,
                         List.of(new CountedIngredient(emptySoulJar, 1L)),
@@ -68,7 +68,7 @@ public class SoulJarRecipeAdapter implements IRecipeAdapter<SoulJarRecipeAdapter
                         List.of(),
                         AdapterUtils.DEFAULT_ENERGY,
                         AdapterUtils.DEFAULT_PROCESS_TIME,
-                        Ingredient.EMPTY,
+                        Ingredient.of(),
                         0,
                         AdapterUtils.toMoldIngredient(mold),
                         AlloyFurnaceMode.NORMAL);
@@ -81,13 +81,13 @@ public class SoulJarRecipeAdapter implements IRecipeAdapter<SoulJarRecipeAdapter
         }
     }
 
-    private static ResourceLocation recipeId(ResourceLocation soulTypeId, ResourceLocation entityId) {
-        return ResourceLocation.fromNamespaceAndPath(
+    private static Identifier recipeId(Identifier soulTypeId, Identifier entityId) {
+        return Identifier.fromNamespaceAndPath(
                 "mysticalagriculture",
                 "soul_jar_" + idPart(soulTypeId) + "_" + idPart(entityId));
     }
 
-    private static String idPart(ResourceLocation id) {
+    private static String idPart(Identifier id) {
         return (id.getNamespace() + "_" + id.getPath()).replace('/', '_');
     }
 

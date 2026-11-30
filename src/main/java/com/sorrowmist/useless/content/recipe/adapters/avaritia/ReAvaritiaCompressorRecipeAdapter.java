@@ -7,12 +7,12 @@ import com.sorrowmist.useless.content.recipe.AdvancedAlloyFurnaceRecipe;
 import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.RecipeSourceIds;
-import com.sorrowmist.useless.content.recipe.adapters.extendedcrafting.ExtendedCraftingAdapterUtils;
+import com.sorrowmist.useless.content.recipe.adapters.ExtendedCraftingAdapterUtils;
 import committee.nova.mods.avaritia.api.common.crafting.ICompressorRecipe;
 import committee.nova.mods.avaritia.init.registry.ModBlocks;
 import committee.nova.mods.avaritia.init.registry.ModRecipeTypes;
 import committee.nova.mods.avaritia.init.registry.enums.CompressorTier;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -83,7 +83,7 @@ public final class ReAvaritiaCompressorRecipeAdapter
                     List.of(),
                     AdapterUtils.DEFAULT_ENERGY,
                     data.processTime(),
-                    Ingredient.EMPTY,
+                    Ingredient.of(),
                     0,
                     AdapterUtils.toMoldIngredient(compressorMold(tier)),
                     AlloyFurnaceMode.NORMAL
@@ -109,8 +109,8 @@ public final class ReAvaritiaCompressorRecipeAdapter
         }
 
         List<RecipeHolder<ICompressorRecipe>> matches = new ArrayList<>();
-        RecipeManager recipeManager = level.getRecipeManager();
-        for (RecipeHolder<ICompressorRecipe> holder : recipeManager.getAllRecipesFor(
+        RecipeManager recipeManager = (RecipeManager) level.recipeAccess();
+        for (RecipeHolder<ICompressorRecipe> holder : recipeManager.recipeMap().byType(
                 ModRecipeTypes.COMPRESSOR_RECIPE.get())) {
             Converted converted = convertData(holder.value(), tier);
             if (converted != null && AdapterUtils.matchesRequired(mergedInputs, converted.requirements())) {
@@ -161,11 +161,12 @@ public final class ReAvaritiaCompressorRecipeAdapter
                 processTime);
     }
 
-    private static ResourceLocation variantId(
+    private static Identifier variantId(
             RecipeHolder<ICompressorRecipe> holder, CompressorTier tier) {
-        return ResourceLocation.fromNamespaceAndPath(
-                holder.id().getNamespace(),
-                holder.id().getPath() + "_" + tier.name + "_converted");
+        Identifier source = holder.id().identifier();
+        return Identifier.fromNamespaceAndPath(
+                source.getNamespace(),
+                source.getPath() + "_" + tier.name + "_converted");
     }
 
     private static long scaleCeiling(long value, float multiplier) {

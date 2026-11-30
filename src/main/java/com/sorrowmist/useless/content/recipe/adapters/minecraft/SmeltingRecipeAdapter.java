@@ -5,12 +5,12 @@ import com.sorrowmist.useless.content.recipe.AdapterUtils;
 import com.sorrowmist.useless.content.recipe.AdvancedAlloyFurnaceRecipe;
 import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
-import net.minecraft.core.NonNullList;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.AbstractCookingRecipe;
+import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
@@ -56,10 +56,10 @@ public class SmeltingRecipeAdapter implements IRecipeAdapter<AbstractCookingReci
 
         AbstractCookingRecipe originalRecipe = holder.value();
         if (originalRecipe.getType() != recipeType) return null;
-        ResourceLocation originalId = holder.id();
+        Identifier originalId = holder.id().identifier();
 
         // 获取输入材料
-        NonNullList<Ingredient> ingredients = originalRecipe.getIngredients();
+        List<Ingredient> ingredients = originalRecipe.placementInfo().ingredients();
         List<CountedIngredient> countedIngredients = AdapterUtils.mergeIngredients(ingredients);
 
         if (countedIngredients.isEmpty()) {
@@ -67,14 +67,14 @@ public class SmeltingRecipeAdapter implements IRecipeAdapter<AbstractCookingReci
         }
 
         // 获取输出物品
-        ItemStack result = originalRecipe.getResultItem(level.registryAccess());
+        ItemStack result = originalRecipe.assemble(new SingleRecipeInput(ItemStack.EMPTY));
         if (result.isEmpty()) {
             return null;
         }
         List<ItemStack> outputs = List.of(result.copy());
 
         // 计算能量和处理时间
-        int cookingTime = originalRecipe.getCookingTime();
+        int cookingTime = originalRecipe.cookingTime();
         int processTime = cookingTime > 0 ? cookingTime : BASE_PROCESS_TIME;
 
         // 能量消耗根据处理时间比例调整
@@ -90,7 +90,7 @@ public class SmeltingRecipeAdapter implements IRecipeAdapter<AbstractCookingReci
                 List.of(),
                 energy,
                 processTime,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 cookingMold,
                 AlloyFurnaceMode.NORMAL
@@ -109,7 +109,7 @@ public class SmeltingRecipeAdapter implements IRecipeAdapter<AbstractCookingReci
             return List.of();
         }
 
-        RecipeManager recipeManager = level.getRecipeManager();
+        RecipeManager recipeManager = (RecipeManager) level.recipeAccess();
 
         return castHolders(findCookingRecipes(recipeManager, recipeType, mergedInputs));
     }
@@ -122,11 +122,11 @@ public class SmeltingRecipeAdapter implements IRecipeAdapter<AbstractCookingReci
             RecipeType<T> recipeType,
             Map<Ingredient, Long> mergedInputs
     ) {
-        List<RecipeHolder<T>> recipes = recipeManager.getAllRecipesFor(recipeType);
+        List<RecipeHolder<T>> recipes = List.copyOf(recipeManager.recipeMap().byType(recipeType));
         List<RecipeHolder<T>> matches = new ArrayList<>();
         for (RecipeHolder<T> holder : recipes) {
             T recipe = holder.value();
-            NonNullList<Ingredient> ingredients = recipe.getIngredients();
+            List<Ingredient> ingredients = recipe.placementInfo().ingredients();
 
             if (ingredients.isEmpty()) continue;
 

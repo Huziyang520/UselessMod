@@ -6,14 +6,13 @@ import com.sorrowmist.useless.command.OmniversalPatternRepairService.RepairRepor
 import com.sorrowmist.useless.command.OmniversalPatternRepairService.RepairResult;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.server.permissions.Permissions;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
 /** 本模组的 Brigadier 命令树。 */
 public final class UselessCommands {
-    /** 批量改写机器内容是破坏性操作，需权限等级 4。 */
-    private static final int REPAIR_PERMISSION_LEVEL = 4;
-
+    /** 批量改写机器内容是破坏性操作，仅 OP 可用。 */
     private UselessCommands() {
     }
 
@@ -21,7 +20,7 @@ public final class UselessCommands {
         dispatcher.register(Commands.literal("uselessmod")
                 .then(Commands.literal("patterns")
                         .then(Commands.literal("repair")
-                                .requires(source -> source.hasPermission(REPAIR_PERMISSION_LEVEL))
+                                .requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_OWNER))
                                 .executes(context -> run(context.getSource(), false))
                                 .then(Commands.literal("preview")
                                         .executes(context -> run(context.getSource(), true))))));

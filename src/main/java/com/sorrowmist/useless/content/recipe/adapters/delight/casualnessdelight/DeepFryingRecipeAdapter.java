@@ -50,8 +50,8 @@ public final class DeepFryingRecipeAdapter implements IRecipeAdapter<DeepFryingR
         }
 
         DeepFryingRecipe source = holder.value();
-        Ingredient input = source.getIngredients().isEmpty()
-                ? Ingredient.EMPTY : source.getIngredients().getFirst();
+        Ingredient input = source.placementInfo().ingredients().isEmpty()
+                ? Ingredient.of() : source.placementInfo().ingredients().getFirst();
         ItemStack output = source.getResultItem(level == null ? null : level.registryAccess());
         if (input == null || input.isEmpty() || output == null || output.isEmpty()
                 || output.getCount() <= 0) {
@@ -71,7 +71,7 @@ public final class DeepFryingRecipeAdapter implements IRecipeAdapter<DeepFryingR
                 List.of(),
                 energy,
                 processTime,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 List.of(AdapterUtils.toMoldIngredient(getMoldItem())),
                 AlloyFurnaceMode.NORMAL
@@ -88,12 +88,12 @@ public final class DeepFryingRecipeAdapter implements IRecipeAdapter<DeepFryingR
             return List.of();
         }
 
-        RecipeManager recipeManager = level.getRecipeManager();
+        RecipeManager recipeManager = (RecipeManager) level.recipeAccess();
         List<RecipeHolder<DeepFryingRecipe>> matches = new ArrayList<>();
-        for (RecipeHolder<DeepFryingRecipe> holder : recipeManager.getAllRecipesFor(
+        for (RecipeHolder<DeepFryingRecipe> holder : recipeManager.recipeMap().byType(
                 ModRecipeTypes.DEEP_FRYING.get())) {
-            Ingredient ingredient = holder.value().getIngredients().isEmpty()
-                    ? Ingredient.EMPTY : holder.value().getIngredients().getFirst();
+            Ingredient ingredient = holder.value().placementInfo().ingredients().isEmpty()
+                    ? Ingredient.of() : holder.value().placementInfo().ingredients().getFirst();
             if (ingredient != null && !ingredient.isEmpty()) {
                 Map<Ingredient, Long> requirements = new LinkedHashMap<>();
                 AdapterUtils.mergeIngredient(requirements, ingredient, 1L);

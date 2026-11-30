@@ -106,10 +106,9 @@ public final class ExDeorumCompat {
             return original;
         }
 
-        var caches = RecipeUtil.getCaches(level);
         HammerRecipe recipe = compressed
-                ? caches.getCompressedHammerRecipe(itemForm)
-                : caches.getHammerRecipe(itemForm);
+                ? RecipeUtil.getCompressedHammerRecipe(itemForm)
+                : RecipeUtil.getHammerRecipe(itemForm);
         if (recipe == null) {
             return original;
         }
@@ -143,7 +142,7 @@ public final class ExDeorumCompat {
         }
 
         List<ItemStack> result = new ArrayList<>(1);
-        result.add(recipe.result.copyWithCount(amount));
+        result.add(recipe.result().create().copyWithCount(amount));
         return result;
     }
 
@@ -166,7 +165,7 @@ public final class ExDeorumCompat {
      */
     private static List<ItemStack> applyCrook(ServerLevel level, BlockState state, List<ItemStack> original,
                                               ItemStack tool, BlockPos pos, Player player) {
-        List<CrookRecipe> recipes = RecipeUtil.getCaches(level).getCrookRecipes(state);
+        List<CrookRecipe> recipes = RecipeUtil.getCrookRecipes(state);
         boolean leaves = state.is(BlockTags.LEAVES);
         if (recipes.isEmpty() && !leaves) {
             return original;
@@ -180,7 +179,7 @@ public final class ExDeorumCompat {
         for (CrookRecipe recipe : recipes) {
             for (int i = 0; i < rolls; i++) {
                 if (random.nextFloat() < recipe.chance()) {
-                    result.add(recipe.result().copy());
+                    result.add(recipe.result().create());
                 }
             }
         }

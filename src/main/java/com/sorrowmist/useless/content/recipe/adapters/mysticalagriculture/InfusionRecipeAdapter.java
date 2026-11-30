@@ -8,7 +8,7 @@ import com.sorrowmist.useless.content.recipe.AdvancedAlloyFurnaceRecipe;
 import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -43,15 +43,15 @@ public class InfusionRecipeAdapter implements IRecipeAdapter<IInfusionRecipe> {
     @Override
     public ItemStack getMoldItem() {
         return new ItemStack(
-                BuiltInRegistries.ITEM.get(
-                        ResourceLocation.fromNamespaceAndPath("mysticalagriculture", "infusion_altar")));
+                BuiltInRegistries.ITEM.getValue(
+                        Identifier.fromNamespaceAndPath("mysticalagriculture", "infusion_altar")));
     }
 
     @Override
     public boolean matchesMold(@Nullable ItemStack mold) {
         return mold != null
                 && BuiltInRegistries.ITEM.getKey(mold.getItem()).equals(
-                        ResourceLocation.fromNamespaceAndPath("mysticalagriculture", "infusion_altar"));
+                        Identifier.fromNamespaceAndPath("mysticalagriculture", "infusion_altar"));
     }
 
     @Override
@@ -59,10 +59,10 @@ public class InfusionRecipeAdapter implements IRecipeAdapter<IInfusionRecipe> {
         if (holder == null) return List.of();
 
         IInfusionRecipe recipe = holder.value();
-        ResourceLocation originalId = holder.id();
+        Identifier originalId = holder.id();
 
         Ingredient altarIngredient = recipe.getAltarIngredient();
-        List<Ingredient> pedestalItems = recipe.getIngredients();
+        List<Ingredient> pedestalItems = recipe.placementInfo().ingredients();
         ItemStack output = recipe.getResultItem(null);
 
         if (output.isEmpty()) {
@@ -92,7 +92,7 @@ public class InfusionRecipeAdapter implements IRecipeAdapter<IInfusionRecipe> {
                 List.of(),
                 2000,
                 processTime,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 AdapterUtils.toMoldIngredient(getMoldItem()),
                 AlloyFurnaceMode.NORMAL
@@ -113,8 +113,8 @@ public class InfusionRecipeAdapter implements IRecipeAdapter<IInfusionRecipe> {
             return List.of();
         }
 
-        RecipeManager recipeManager = level.getRecipeManager();
-        List<RecipeHolder<IInfusionRecipe>> recipes = (List<RecipeHolder<IInfusionRecipe>>) (List<?>) recipeManager.getAllRecipesFor(
+        RecipeManager recipeManager = (RecipeManager) level.recipeAccess();
+        List<RecipeHolder<IInfusionRecipe>> recipes = (List<RecipeHolder<IInfusionRecipe>>) (List<?>) recipeManager.recipeMap().byType(
                 ModRecipeTypes.INFUSION.get()
         );
 
@@ -123,7 +123,7 @@ public class InfusionRecipeAdapter implements IRecipeAdapter<IInfusionRecipe> {
             IInfusionRecipe recipe = holder.value();
 
             Ingredient altarIngredient = recipe.getAltarIngredient();
-            List<Ingredient> pedestalItems = recipe.getIngredients();
+            List<Ingredient> pedestalItems = recipe.placementInfo().ingredients();
             ItemStack output = recipe.getResultItem(null);
 
             if (output.isEmpty()) continue;

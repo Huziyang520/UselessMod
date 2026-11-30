@@ -54,8 +54,7 @@ public abstract class AbstractPlasticPlatformGenerator extends ChunkGenerator {
     @Override
     public void applyCarvers(@NotNull WorldGenRegion region, long seed,
                              @NotNull RandomState randomState, @NotNull BiomeManager biomeManager,
-                             @NotNull StructureManager structureManager, @NotNull ChunkAccess chunk,
-                             @NotNull GenerationStep.Carving step) {
+                             @NotNull StructureManager structureManager, @NotNull ChunkAccess chunk) {
         // This dimension deliberately has no caves or other terrain carving.
     }
 
@@ -69,8 +68,8 @@ public abstract class AbstractPlasticPlatformGenerator extends ChunkGenerator {
         Heightmap motionBlockingNoLeaves = chunk.getOrCreateHeightmapUnprimed(
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES);
 
-        int minY = region.getMinBuildHeight();
-        int maxY = region.getMaxBuildHeight();
+        int minY = region.getMinY();
+        int maxY = region.getMaxY();
         DimensionGenerationConfig config = configuration;
         PlatformStyle style = style();
         int bottomY = PlatformLayout.clampY(PlatformLayout.bottomY(config), minY, maxY);
@@ -82,30 +81,30 @@ public abstract class AbstractPlasticPlatformGenerator extends ChunkGenerator {
             for (int localZ = 0; localZ < 16; localZ++) {
                 if (config.generateBedrock()) {
                     chunk.setBlockState(pos.set(localX, bedrockY, localZ),
-                            Blocks.BEDROCK.defaultBlockState(), false);
+                            Blocks.BEDROCK.defaultBlockState());
                 }
 
                 for (int y = bottomY + 1; y <= topY; y++) {
                     chunk.setBlockState(pos.set(localX, y, localZ),
-                            PlatformLayout.platformState(style, config, chunkPos.x, chunkPos.z,
-                                    localX, localZ), false);
+                            PlatformLayout.platformState(style, config, chunkPos.x(), chunkPos.z(),
+                                    localX, localZ));
                 }
                 for (int y = topY + 1; y < maxY; y++) {
-                    chunk.setBlockState(pos.set(localX, y, localZ), Blocks.AIR.defaultBlockState(), false);
+                    chunk.setBlockState(pos.set(localX, y, localZ), Blocks.AIR.defaultBlockState());
                 }
 
                 List<Integer> surfaces = PlatformLayout.surfaceLevels(style, config,
-                        chunkPos.x, chunkPos.z, localX, localZ, minY, maxY);
+                        chunkPos.x(), chunkPos.z(), localX, localZ, minY, maxY);
                 for (int surfaceY : surfaces) {
                     BlockState decoration = PlatformLayout.surfaceDecoration(style, config,
-                            chunkPos.x, chunkPos.z, localX, localZ);
+                            chunkPos.x(), chunkPos.z(), localX, localZ);
                     if (decoration != null) {
-                        chunk.setBlockState(pos.set(localX, surfaceY, localZ), decoration, false);
+                        chunk.setBlockState(pos.set(localX, surfaceY, localZ), decoration);
                     }
                 }
 
                 int highest = PlatformLayout.highestSurface(style, config,
-                        chunkPos.x, chunkPos.z, localX, localZ, minY, maxY);
+                        chunkPos.x(), chunkPos.z(), localX, localZ, minY, maxY);
                 if (highest >= minY && highest < maxY) {
                     BlockState state = chunk.getBlockState(pos.set(localX, highest, localZ));
                     worldSurface.update(localX, highest, localZ, state);
@@ -150,16 +149,16 @@ public abstract class AbstractPlasticPlatformGenerator extends ChunkGenerator {
                              @NotNull LevelHeightAccessor level, @NotNull RandomState randomState) {
         DimensionGenerationConfig config = configuration;
         int surface = PlatformLayout.highestSurface(style(), config, x >> 4, z >> 4, x & 15, z & 15,
-                level.getMinBuildHeight(), level.getMaxBuildHeight());
-        if (surface < level.getMinBuildHeight()) return level.getMinBuildHeight();
-        return Math.min(level.getMaxBuildHeight(), surface + 1);
+                level.getMinY(), level.getMaxY());
+        if (surface < level.getMinY()) return level.getMinY();
+        return Math.min(level.getMaxY(), surface + 1);
     }
 
     @Override
     public @NotNull NoiseColumn getBaseColumn(int x, int z, @NotNull LevelHeightAccessor level,
                                               @NotNull RandomState randomState) {
-        int minBuild = level.getMinBuildHeight();
-        int maxBuild = level.getMaxBuildHeight();
+        int minBuild = level.getMinY();
+        int maxBuild = level.getMaxY();
         BlockState[] column = new BlockState[level.getHeight()];
         Arrays.fill(column, Blocks.AIR.defaultBlockState());
         DimensionGenerationConfig config = configuration;

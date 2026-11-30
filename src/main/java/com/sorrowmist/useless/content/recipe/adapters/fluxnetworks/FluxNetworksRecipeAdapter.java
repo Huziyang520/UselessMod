@@ -9,7 +9,7 @@ import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.ItemIngredientAllocator;
 import com.sorrowmist.useless.content.recipe.RecipeSourceIds;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -42,7 +42,7 @@ public final class FluxNetworksRecipeAdapter
     /** 模具槽中的黑曜石只用于判定，不参与消耗。 */
     private static final ItemStack MOLD = new ItemStack(Blocks.OBSIDIAN);
 
-    private static final ResourceLocation RECIPE_ID = ResourceLocation.fromNamespaceAndPath(
+    private static final Identifier RECIPE_ID = Identifier.fromNamespaceAndPath(
             RecipeSourceIds.FLUX_NETWORKS, "compat/flux_dust");
 
     @Override
@@ -131,7 +131,7 @@ public final class FluxNetworksRecipeAdapter
                 List.of(),
                 AdapterUtils.DEFAULT_ENERGY,
                 AdapterUtils.DEFAULT_PROCESS_TIME,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 List.of(AdapterUtils.toMoldIngredient(MOLD)),
                 AlloyFurnaceMode.NORMAL);

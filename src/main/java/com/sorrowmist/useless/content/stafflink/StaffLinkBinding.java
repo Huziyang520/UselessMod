@@ -118,7 +118,7 @@ public final class StaffLinkBinding {
         }
 
         data.markDirty();
-        player.displayClientMessage(Component.translatable(unbinding
+        player.sendSystemMessage(Component.translatable(unbinding
                         ? "gui.useless_mod.wireless_logistics.batch_unbound"
                         : "gui.useless_mod.wireless_logistics.batch_bound", changed)
                 .withStyle(ChatFormatting.GREEN), true);
@@ -210,17 +210,17 @@ public final class StaffLinkBinding {
     }
 
     private static void display(ServerPlayer player, String key, GlobalPos anchor, ChatFormatting style) {
-        player.displayClientMessage(
+        player.sendSystemMessage(
                 Component.translatable(key, describe(anchor)).withStyle(style), true);
     }
 
     private static void notify(ServerPlayer player, String key, ChatFormatting style) {
-        player.displayClientMessage(Component.translatable(key).withStyle(style), true);
+        player.sendSystemMessage(Component.translatable(key).withStyle(style), true);
     }
 
     /** 「维度:坐标」的可读描述。 */
     public static String describe(GlobalPos anchor) {
-        return anchor.dimension().location() + " " + anchor.pos().toShortString();
+        return anchor.dimension().identifier() + " " + anchor.pos().toShortString();
     }
 
     private static void chime(ServerLevel level, BlockPos pos, boolean bound) {

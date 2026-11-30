@@ -4,7 +4,7 @@ import com.buuz135.industrial.recipe.data.EntityData;
 import com.buuz135.industrial.recipe.data.EntityIngredient;
 import com.hrznstudio.titanium._impl.TagConfig;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SpawnEggItem;
@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import com.sorrowmist.useless.content.recipe.AdapterUtils;
 
 /**
  * Helpers for the Industrial Foregoing ore laser drill adapter.
@@ -34,9 +35,9 @@ final class LaserDrillAdapterSupport {
     static String ingredientKey(@Nullable Ingredient ingredient) {
         if (ingredient == null || ingredient.isEmpty()) return "";
         List<String> ids = new ArrayList<>();
-        for (ItemStack stack : ingredient.getItems()) {
+        for (ItemStack stack : AdapterUtils.itemStacks(ingredient)) {
             if (stack.isEmpty()) continue;
-            ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
+            Identifier id = BuiltInRegistries.ITEM.getKey(stack.getItem());
             if (id != null) ids.add(id.toString());
         }
         if (ids.isEmpty()) return "";
@@ -44,7 +45,7 @@ final class LaserDrillAdapterSupport {
         return String.join("+", ids);
     }
 
-    /** Turns a group key into a path usable inside a {@link ResourceLocation}. */
+    /** Turns a group key into a path usable inside a {@link Identifier}. */
     static String sanitize(String key) {
         StringBuilder builder = new StringBuilder(key.length());
         for (int i = 0; i < key.length(); i++) {
@@ -69,9 +70,9 @@ final class LaserDrillAdapterSupport {
 
     /** Returns the spawn egg mold for an entity, or an empty ingredient when it has no spawn egg. */
     static Ingredient spawnEggMold(@Nullable EntityType<?> entityType) {
-        if (entityType == null) return Ingredient.EMPTY;
+        if (entityType == null) return Ingredient.of();
         SpawnEggItem egg = SpawnEggItem.byId(entityType);
-        return egg == null ? Ingredient.EMPTY : Ingredient.of(egg);
+        return egg == null ? Ingredient.of() : Ingredient.of(egg);
     }
 
     /**
@@ -81,7 +82,7 @@ final class LaserDrillAdapterSupport {
      */
     static ItemStack representativeOutput(@Nullable SizedIngredient output) {
         if (output == null) return ItemStack.EMPTY;
-        ItemStack[] items = output.getItems();
+        ItemStack[] items = AdapterUtils.itemStacks(output);
         if (items == null || items.length == 0) return ItemStack.EMPTY;
 
         ItemStack chosen = preferredStack(items);
@@ -105,7 +106,7 @@ final class LaserDrillAdapterSupport {
             for (String modid : TagConfig.ITEM_PREFERENCE) {
                 for (ItemStack stack : items) {
                     if (stack.isEmpty()) continue;
-                    ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
+                    Identifier id = BuiltInRegistries.ITEM.getKey(stack.getItem());
                     if (id != null && id.getNamespace().equals(modid)) {
                         return stack;
                     }

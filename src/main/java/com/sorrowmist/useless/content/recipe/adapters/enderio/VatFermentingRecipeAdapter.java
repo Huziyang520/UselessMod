@@ -9,7 +9,7 @@ import com.sorrowmist.useless.content.recipe.AdapterUtils;
 import com.sorrowmist.useless.content.recipe.AdvancedAlloyFurnaceRecipe;
 import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 import net.neoforged.neoforge.common.crafting.DataComponentIngredient;
 import net.minecraft.tags.TagKey;
@@ -92,8 +92,8 @@ public final class VatFermentingRecipeAdapter implements IRecipeAdapter<Fermenti
             return List.of();
         }
         List<RecipeHolder<FermentingRecipe>> result = new ArrayList<>();
-        RecipeManager manager = level.getRecipeManager();
-        for (RecipeHolder<FermentingRecipe> holder : manager.getAllRecipesFor(
+        RecipeManager manager = (RecipeManager) level.recipeAccess();
+        for (RecipeHolder<FermentingRecipe> holder : manager.recipeMap().byType(
                 EIORecipes.VAT_FERMENTING.type().get())) {
             FermentingRecipe source = holder.value();
             if (!valid(source) || !EnderIOAdapterUtils.matchesFluid(mergedFluids, source.input())) {
@@ -125,25 +125,25 @@ public final class VatFermentingRecipeAdapter implements IRecipeAdapter<Fermenti
             return List.of();
         }
         return EnderIOAdapterUtils.distinctStacks(
-                Arrays.asList(Ingredient.of(tag).getItems()));
+                Arrays.asList(AdapterUtils.itemStacks(Ingredient.of(tag))));
     }
 
     private static AdvancedAlloyFurnaceRecipe createRecipe(
-            ResourceLocation id, FermentingRecipe source,
+            Identifier id, FermentingRecipe source,
             CountedIngredient first, CountedIngredient second, FluidStack inputFluid,
-            FluidStack output, ResourceLocation recipeId) {
+            FluidStack output, Identifier recipeId) {
         return createRecipe(id, source, first, second,
                 SizedFluidIngredient.of(inputFluid.copy()), output, recipeId);
     }
 
     private static AdvancedAlloyFurnaceRecipe createRecipe(
-            ResourceLocation id, FermentingRecipe source,
+            Identifier id, FermentingRecipe source,
             CountedIngredient first, CountedIngredient second, SizedFluidIngredient inputFluid,
-            FluidStack output, ResourceLocation recipeId) {
+            FluidStack output, Identifier recipeId) {
         return new AdvancedAlloyFurnaceRecipe(
                 recipeId, List.of(first, second), List.of(inputFluid), List.of(),
                 List.of(), List.of(output.copy()), List.of(), 0L,
-                Math.max(1, source.ticks()), Ingredient.EMPTY, 0,
+                Math.max(1, source.ticks()), Ingredient.of(), 0,
                 List.of(AdapterUtils.toMoldIngredient(new ItemStack(EIOBlocks.VAT.get()))), AlloyFurnaceMode.NORMAL);
     }
 
@@ -152,7 +152,7 @@ public final class VatFermentingRecipeAdapter implements IRecipeAdapter<Fermenti
                 && source.firstReagent() != null && source.secondReagent() != null
                 && source.output() != null && !source.output().isEmpty()
                 && source.output().getAmount() > 0 && source.ticks() > 0
-                && source.input().ingredient() != null && !source.input().ingredient().isEmpty();
+                && source.input().ingredient() != null && !source.input().ingredient().fluids().isEmpty();
     }
 
     /**
@@ -201,18 +201,18 @@ public final class VatFermentingRecipeAdapter implements IRecipeAdapter<Fermenti
         return DataComponentIngredient.of(true, stack.copyWithCount(1));
     }
 
-    private static ResourceLocation variantId(
-            ResourceLocation original, int fluidIndex, int variantIndex) {
+    private static Identifier variantId(
+            Identifier original, int fluidIndex, int variantIndex) {
         if (fluidIndex == 0 && variantIndex == 0) {
             return AdapterUtils.convertedId(original);
         }
-        return ResourceLocation.fromNamespaceAndPath(
+        return Identifier.fromNamespaceAndPath(
                 original.getNamespace(), original.getPath() + "_fluid_" + fluidIndex
                         + "_multiplier_" + variantIndex + "_converted");
     }
 
     private static String stackFingerprint(ItemStack stack) {
-        return stack.getItemHolder().unwrapKey().map(key -> key.location().toString()).orElse("unknown")
+        return stack.getItemHolder().unwrapKey().map(key -> key.identifier().toString()).orElse("unknown")
                 + "|" + stack.getComponents();
     }
 

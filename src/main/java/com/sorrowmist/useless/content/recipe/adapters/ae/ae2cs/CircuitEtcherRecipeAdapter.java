@@ -8,7 +8,7 @@ import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import io.github.lounode.ae2cs.common.init.AECSRecipeTypes;
 import io.github.lounode.ae2cs.common.recipe.circuit_etcher.CircuitEtcherRecipe;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -37,8 +37,8 @@ public class CircuitEtcherRecipeAdapter implements IRecipeAdapter<CircuitEtcherR
     @Nullable
     public ItemStack getMoldItem() {
         return new ItemStack(
-                BuiltInRegistries.ITEM.get(
-                        ResourceLocation.fromNamespaceAndPath("ae2cs", "circuit_etcher")));
+                BuiltInRegistries.ITEM.getValue(
+                        Identifier.fromNamespaceAndPath("ae2cs", "circuit_etcher")));
     }
 
     @Override
@@ -48,7 +48,7 @@ public class CircuitEtcherRecipeAdapter implements IRecipeAdapter<CircuitEtcherR
         if (holder == null) return result;
 
         CircuitEtcherRecipe recipe = holder.value();
-        ResourceLocation originalId = holder.id();
+        Identifier originalId = holder.id();
 
         ItemStack output = recipe.result();
         if (output.isEmpty()) return result;
@@ -70,7 +70,7 @@ public class CircuitEtcherRecipeAdapter implements IRecipeAdapter<CircuitEtcherR
                 countedIngredients, List.of(),
                 List.of(output.copy()), List.of(),
                 AdapterUtils.ae2csEnergyCost(recipe.energyCost()), 100,
-                Ingredient.EMPTY, 0,
+                Ingredient.of(), 0,
                 makeMold("circuit_etcher"),
                 AlloyFurnaceMode.NORMAL
         );
@@ -93,10 +93,10 @@ public class CircuitEtcherRecipeAdapter implements IRecipeAdapter<CircuitEtcherR
         if (level == null) return List.of();
         if (!checkMold(mold, "circuit_etcher")) return List.of();
 
-        RecipeManager recipeManager = level.getRecipeManager();
+        RecipeManager recipeManager = (RecipeManager) level.recipeAccess();
         List<RecipeHolder<CircuitEtcherRecipe>> matches = new ArrayList<>();
         for (RecipeHolder<CircuitEtcherRecipe> holder : (List<RecipeHolder<CircuitEtcherRecipe>>) (List<?>)
-                recipeManager.getAllRecipesFor(AECSRecipeTypes.CIRCUIT_ETCHER.get())) {
+                recipeManager.recipeMap().byType(AECSRecipeTypes.CIRCUIT_ETCHER.get())) {
             CircuitEtcherRecipe recipe = holder.value();
             if (recipe.result().isEmpty()) continue;
 
@@ -145,13 +145,13 @@ public class CircuitEtcherRecipeAdapter implements IRecipeAdapter<CircuitEtcherR
 
     static boolean checkMold(@Nullable ItemStack mold, String machineName) {
         if (mold == null || mold.isEmpty()) return false;
-        ResourceLocation id = BuiltInRegistries.ITEM.getKey(mold.getItem());
+        Identifier id = BuiltInRegistries.ITEM.getKey(mold.getItem());
         return "ae2cs".equals(id.getNamespace()) && machineName.equals(id.getPath());
     }
 
     static Ingredient makeMold(String machineName) {
         return Ingredient.of(new ItemStack(
-                BuiltInRegistries.ITEM.get(
-                        ResourceLocation.fromNamespaceAndPath("ae2cs", machineName))));
+                BuiltInRegistries.ITEM.getValue(
+                        Identifier.fromNamespaceAndPath("ae2cs", machineName))));
     }
 }

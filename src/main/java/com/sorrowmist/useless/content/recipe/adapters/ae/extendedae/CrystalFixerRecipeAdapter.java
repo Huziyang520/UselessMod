@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.world.item.crafting.RecipeManager;
 
 /** Converts ExtendedAE crystal fixer recipes into alloy-furnace recipes. */
 public final class CrystalFixerRecipeAdapter implements IRecipeAdapter<CrystalFixerRecipe> {
@@ -69,7 +70,7 @@ public final class CrystalFixerRecipeAdapter implements IRecipeAdapter<CrystalFi
                 List.of(),
                 ENERGY,
                 PROCESS_TIME,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 AdapterUtils.toMoldIngredient(getMoldItem()),
                 AlloyFurnaceMode.NORMAL));
@@ -85,8 +86,8 @@ public final class CrystalFixerRecipeAdapter implements IRecipeAdapter<CrystalFi
         }
 
         List<RecipeHolder<CrystalFixerRecipe>> matches = new ArrayList<>();
-        for (RecipeHolder<CrystalFixerRecipe> holder : level.getRecipeManager()
-                .getAllRecipesFor(CrystalFixerRecipe.TYPE)) {
+        for (RecipeHolder<CrystalFixerRecipe> holder : ((RecipeManager) level.recipeAccess()).recipeMap()
+                .byType(CrystalFixerRecipe.TYPE)) {
             CrystalFixerRecipe source = holder.value();
             IngredientStack.Item fuel = source.getFuel();
             if (fuel == null || fuel.isEmpty() || source.getInput() == null || source.getOutput() == null) {

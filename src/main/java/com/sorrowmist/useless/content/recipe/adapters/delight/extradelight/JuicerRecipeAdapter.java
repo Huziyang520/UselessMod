@@ -8,11 +8,11 @@ import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.ExpectedOutputScaler;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.RecipeSourceIds;
-import com.sorrowmist.useless.content.recipe.adapters.delight.DelightRecipeAdapterUtils;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.fluids.FluidStack;
 import org.jetbrains.annotations.Nullable;
@@ -24,8 +24,8 @@ import java.util.Optional;
 
 /** Converts Extra Delight juicer recipes into deterministic input batches. */
 public final class JuicerRecipeAdapter implements IRecipeAdapter<JuicerRecipe> {
-    private static final ResourceLocation MOLD_ID =
-            ResourceLocation.fromNamespaceAndPath("extradelight", "juicer");
+    private static final Identifier MOLD_ID =
+            Identifier.fromNamespaceAndPath("extradelight", "juicer");
 
     @Override
     public String sourceId() {
@@ -85,7 +85,7 @@ public final class JuicerRecipeAdapter implements IRecipeAdapter<JuicerRecipe> {
         return List.of(new AdvancedAlloyFurnaceRecipe(
                 AdapterUtils.convertedId(holder.id()), inputs, List.of(), List.of(),
                 scaled.get().outputs(), scaledFluid == null ? List.of() : List.of(scaledFluid), List.of(),
-                energy.getAsInt(), processTime.getAsInt(), Ingredient.EMPTY, 0,
+                energy.getAsInt(), processTime.getAsInt(), Ingredient.of(), 0,
                 List.of(AdapterUtils.toMoldIngredient(getMoldItem())), AlloyFurnaceMode.NORMAL));
     }
 
@@ -97,11 +97,9 @@ public final class JuicerRecipeAdapter implements IRecipeAdapter<JuicerRecipe> {
             return List.of();
         }
         List<RecipeHolder<JuicerRecipe>> matches = new ArrayList<>();
-        for (RecipeHolder<JuicerRecipe> holder : DelightRecipeAdapterUtils.allOf(
-                level.getRecipeManager(), JuicerRecipe.class)) {
+                (RecipeManager) level.recipeAccess(), JuicerRecipe.class)) {
             JuicerRecipe source = holder.value();
             if (source.getInput() != null && !source.getInput().isEmpty()
-                    && DelightRecipeAdapterUtils.matchesItems(
                     List.of(new CountedIngredient(source.getInput(), 1L)), mergedInputs, List.of())
                     && (mergedFluids == null || mergedFluids.isEmpty())) {
                 matches.add(holder);

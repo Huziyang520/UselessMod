@@ -8,7 +8,7 @@ import com.sorrowmist.useless.api.enums.AlloyFurnaceMode;
 import com.sorrowmist.useless.content.recipe.AdvancedAlloyFurnaceRecipe;
 import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -19,6 +19,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.world.item.crafting.RecipeManager;
 
 /** Converts Ara Vitae recipes and preserves copied input components at runtime. */
 public final class AraVitaeRecipeAdapter implements IRecipeAdapter<AraVitaeRecipe> {
@@ -41,7 +42,7 @@ public final class AraVitaeRecipeAdapter implements IRecipeAdapter<AraVitaeRecip
         AraVitaeRecipe source = holder.value();
         if (source.getResult().isEmpty() || source.getCraftSpeed() <= 0
                 || source.getTotalBlood() < 0) return List.of();
-        return List.of(convert(holder.id(), source, source.getResult()));
+        return List.of(convert(holder.id().identifier(), source, source.getResult()));
     }
 
     @Override
@@ -55,13 +56,12 @@ public final class AraVitaeRecipeAdapter implements IRecipeAdapter<AraVitaeRecip
         for (ItemStack input : NeoVitaeAdapterUtils.distinctMatches(actualInputs, source.getInput())) {
             ItemStack output;
             try {
-                output = source.assemble(new AraVitaeInput(input, 0),
-                        level == null ? null : level.registryAccess()).copy();
+                output = source.assemble(new AraVitaeInput(input, 0)).copy();
             } catch (RuntimeException exception) {
                 continue;
             }
             if (!output.isEmpty()) {
-                result.add(convert(holder.id(), source, output, input));
+                result.add(convert(holder.id().identifier(), source, output, input));
             }
         }
         return result;
@@ -73,8 +73,8 @@ public final class AraVitaeRecipeAdapter implements IRecipeAdapter<AraVitaeRecip
             Map<FluidStack, Long> mergedFluids, @Nullable ItemStack mold) {
         if (level == null || !matchesMold(mold)) return List.of();
         List<RecipeHolder<AraVitaeRecipe>> matches = new ArrayList<>();
-        for (RecipeHolder<AraVitaeRecipe> holder : level.getRecipeManager()
-                .getAllRecipesFor(NVRecipes.ARA_VITAE_TYPE.get())) {
+        for (RecipeHolder<AraVitaeRecipe> holder : ((RecipeManager) level.recipeAccess()).recipeMap()
+                .byType(NVRecipes.ARA_VITAE_TYPE.get())) {
             AraVitaeRecipe source = holder.value();
             if (source != null && NeoVitaeAdapterUtils.matchesItems(
                     mergedInputs, List.of(new CountedIngredient(source.getInput(), 1L)))) {
@@ -85,13 +85,13 @@ public final class AraVitaeRecipeAdapter implements IRecipeAdapter<AraVitaeRecip
     }
 
     private static AdvancedAlloyFurnaceRecipe convert(
-            ResourceLocation id, AraVitaeRecipe source,
+            Identifier id, AraVitaeRecipe source,
             ItemStack output) {
         return convert(id, source, output, null);
     }
 
     private static AdvancedAlloyFurnaceRecipe convert(
-            ResourceLocation id, AraVitaeRecipe source,
+            Identifier id, AraVitaeRecipe source,
             ItemStack output, @Nullable ItemStack actualInput) {
         List<CountedIngredient> inputs = actualInput == null
                 ? List.of(new CountedIngredient(source.getInput(), 1L))
@@ -106,9 +106,9 @@ public final class AraVitaeRecipeAdapter implements IRecipeAdapter<AraVitaeRecip
                 List.of(),
                 NeoVitaeAdapterUtils.energyFor(source.getTotalBlood()),
                 NeoVitaeAdapterUtils.ceilDivide(source.getTotalBlood(), source.getCraftSpeed()),
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
-                List.of(Ingredient.of(MOLD)),
+                List.of(Ingredient.of(NVBlocks.ARA_VITAE.asItem())),
                 AlloyFurnaceMode.NORMAL);
     }
 }

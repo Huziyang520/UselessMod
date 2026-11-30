@@ -4,7 +4,7 @@ import appeng.api.crafting.IPatternDetails;
 import appeng.api.networking.IGrid;
 import appeng.api.stacks.KeyCounter;
 import com.sorrowmist.useless.api.crafting.bigint.cpu.AlloyFurnaceBigIntegerCpuBinding;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -37,7 +37,7 @@ public interface AlloyFurnaceBigIntegerTarget {
     @Nullable IGrid grid();
 
     /** @return 本机接受的样板种类（AE2 样板物品 id），用于调用方预先过滤 */
-    @NotNull Set<ResourceLocation> acceptedPatternKinds();
+    @NotNull Set<Identifier> acceptedPatternKinds();
 
     /**
      * 查询容量：本机此刻最多能接受多少份「单次推送的原型」。

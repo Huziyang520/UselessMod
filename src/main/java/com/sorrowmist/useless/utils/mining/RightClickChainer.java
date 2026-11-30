@@ -102,7 +102,7 @@ public final class RightClickChainer {
                 level.levelEvent(ctx.getPlayer(), levelEvent, targetPos, 0);
             }
 
-            if (!level.isClientSide) {
+            if (!level.isClientSide()) {
                 level.setBlock(targetPos, modified, 11);
                 if (ctx.getPlayer() instanceof ServerPlayer serverPlayer) {
                     CriteriaTriggers.ITEM_USED_ON_BLOCK.trigger(serverPlayer, targetPos, ctx.getItemInHand());
@@ -114,7 +114,7 @@ public final class RightClickChainer {
         if (applied == 0) {
             return InteractionResult.PASS;
         }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return (level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER);
     }
 
     /**

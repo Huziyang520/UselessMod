@@ -6,6 +6,7 @@ import com.sorrowmist.useless.content.machines.advanced_alloy_furnace.chemical.C
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidUtil;
 import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
 import org.jetbrains.annotations.Nullable;
 
@@ -86,7 +87,7 @@ public final class StaffLinkFilters {
         if (stack == null || stack.isEmpty()) {
             return FluidStack.EMPTY;
         }
-        IFluidHandlerItem handler = stack.getCapability(Capabilities.FluidHandler.ITEM);
+        IFluidHandlerItem handler = FluidUtil.getFluidHandler(stack).orElse(null);
         if (handler == null) {
             return FluidStack.EMPTY;
         }

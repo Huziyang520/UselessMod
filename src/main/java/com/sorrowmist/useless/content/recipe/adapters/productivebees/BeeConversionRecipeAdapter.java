@@ -93,7 +93,7 @@ public final class BeeConversionRecipeAdapter implements IRecipeAdapter<BeeConve
                 List.of(),
                 energy.getAsInt(),
                 processTime.getAsInt(),
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 List.of(),
                 AlloyFurnaceMode.NORMAL,
@@ -106,9 +106,9 @@ public final class BeeConversionRecipeAdapter implements IRecipeAdapter<BeeConve
             Map<FluidStack, Long> mergedFluids, @Nullable ItemStack mold) {
         if (level == null || mergedInputs == null || mergedInputs.isEmpty()) return List.of();
 
-        RecipeManager recipeManager = level.getRecipeManager();
+        RecipeManager recipeManager = (RecipeManager) level.recipeAccess();
         List<RecipeHolder<BeeConversionRecipe>> matches = new ArrayList<>();
-        for (RecipeHolder<BeeConversionRecipe> holder : recipeManager.getAllRecipesFor(
+        for (RecipeHolder<BeeConversionRecipe> holder : recipeManager.recipeMap().byType(
                 ModRecipeTypes.BEE_CONVERSION_TYPE.get())) {
             List<AdvancedAlloyFurnaceRecipe> converted = convertAll(holder, level);
             if (!converted.isEmpty() && matchesInputs(converted.getFirst(), mergedInputs)) {

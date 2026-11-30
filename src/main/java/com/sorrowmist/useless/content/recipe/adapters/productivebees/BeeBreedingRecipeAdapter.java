@@ -17,7 +17,7 @@ import cy.jdkdigital.productivebees.common.recipe.BeeBreedingRecipe;
 import cy.jdkdigital.productivebees.init.ModBlocks;
 import cy.jdkdigital.productivebees.init.ModRecipeTypes;
 import cy.jdkdigital.productivebees.setup.BeeReloadListener;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -51,8 +51,8 @@ public final class BeeBreedingRecipeAdapter implements IRecipeAdapter<BeeBreedin
             if (bee == null || !canSelfBreed(entry.getKey(), bee, level)) continue;
 
             try {
-                ResourceLocation beeId = ResourceLocation.parse(entry.getKey());
-                ResourceLocation recipeId = ResourceLocation.fromNamespaceAndPath(
+                Identifier beeId = Identifier.parse(entry.getKey());
+                Identifier recipeId = Identifier.fromNamespaceAndPath(
                         ProductiveBees.MODID, "bee_breeding_" + beeId.getPath() + "_self");
                 generated.add(new RecipeHolder<>(recipeId,
                         new BeeBreedingRecipe(() -> bee, () -> bee, () -> bee, 0f)));
@@ -132,7 +132,7 @@ public final class BeeBreedingRecipeAdapter implements IRecipeAdapter<BeeBreedin
                 List.of(),
                 AdapterUtils.DEFAULT_ENERGY,
                 processTime,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 molds,
                 AlloyFurnaceMode.NORMAL,
@@ -148,9 +148,9 @@ public final class BeeBreedingRecipeAdapter implements IRecipeAdapter<BeeBreedin
             return List.of();
         }
 
-        RecipeManager recipeManager = level.getRecipeManager();
+        RecipeManager recipeManager = (RecipeManager) level.recipeAccess();
         List<RecipeHolder<BeeBreedingRecipe>> matches = new ArrayList<>();
-        List<RecipeHolder<BeeBreedingRecipe>> recipes = new ArrayList<>(recipeManager.getAllRecipesFor(
+        List<RecipeHolder<BeeBreedingRecipe>> recipes = new ArrayList<>(recipeManager.recipeMap().byType(
                 ModRecipeTypes.BEE_BREEDING_TYPE.get()));
         recipes.addAll(getGeneratedRecipes(level));
         for (RecipeHolder<BeeBreedingRecipe> holder : recipes) {
@@ -172,9 +172,9 @@ public final class BeeBreedingRecipeAdapter implements IRecipeAdapter<BeeBreedin
     }
 
     private static boolean canSelfBreed(String identifier, BeeIngredient bee, Level level) {
-        ResourceLocation beeId;
+        Identifier beeId;
         try {
-            beeId = ResourceLocation.parse(identifier);
+            beeId = Identifier.parse(identifier);
         } catch (RuntimeException exception) {
             return false;
         }
@@ -182,7 +182,7 @@ public final class BeeBreedingRecipeAdapter implements IRecipeAdapter<BeeBreedin
         var data = BeeReloadListener.INSTANCE.getData(beeId);
         boolean canSelfBreed = !ProductiveBees.MODID.equals(beeId.getNamespace())
                 || data == null
-                || data.getBoolean("selfbreed");
+                || data.getBooleanOr("selfbreed", false);
         if (canSelfBreed && data == null) {
             var entity = bee.getCachedEntity(level);
             canSelfBreed = !(entity instanceof ProductiveBee productiveBee)

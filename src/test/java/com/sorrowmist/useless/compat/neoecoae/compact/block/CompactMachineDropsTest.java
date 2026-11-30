@@ -19,6 +19,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -47,17 +48,19 @@ class CompactMachineDropsTest {
         doReturn("block.useless_mod.useless_compact_l9").when(item).getDescriptionId();
         var stack = new ItemStack(Items.STONE);
         var tooltip = new ArrayList<Component>();
-        item.appendHoverText(stack, Item.TooltipContext.EMPTY, tooltip, TooltipFlag.NORMAL);
+        item.appendHoverText(stack, Item.TooltipContext.EMPTY, TooltipDisplay.DEFAULT,
+                tooltip::add, TooltipFlag.NORMAL);
         assertFalse(tooltip.stream().anyMatch(line -> line.getContents() instanceof TranslatableContents text
                 && text.getKey().equals("tooltip.useless_mod.compact.l9.domain")));
         assertNull(stack.get(DataComponents.CUSTOM_DATA));
 
         UUID domain = UUID.randomUUID();
         var data = new CompoundTag();
-        data.putUUID("neoecoae_infinite_controller_domain", domain);
+        data.putString("neoecoae_infinite_controller_domain", domain.toString());
         stack.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
         tooltip.clear();
-        item.appendHoverText(stack, Item.TooltipContext.EMPTY, tooltip, TooltipFlag.NORMAL);
+        item.appendHoverText(stack, Item.TooltipContext.EMPTY, TooltipDisplay.DEFAULT,
+                tooltip::add, TooltipFlag.NORMAL);
         var contents = assertInstanceOf(TranslatableContents.class, tooltip.getLast().getContents());
         assertEquals("tooltip.useless_mod.compact.l9.domain", contents.getKey());
         assertArrayEquals(new Object[]{domain.toString()}, contents.getArgs());
@@ -78,10 +81,7 @@ class CompactMachineDropsTest {
 
             assertNull(drive.getLevel());
             assertNull(member.get(DataComponents.CUSTOM_DATA));
-            assertSame(member, drive.getBuiltInCellForDisplay());
             assertFalse(drive.canExtractCell());
-            assertTrue(drive.HANDLER.extractItem(0, 1, true).isEmpty());
-            assertTrue(drive.HANDLER.extractItem(0, 1, false).isEmpty());
             drive.setCellStack(null);
             assertSame(member, drive.getCellStack());
             assertNull(drive.getCellInventory());

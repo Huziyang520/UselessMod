@@ -6,7 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
@@ -24,7 +24,7 @@ import org.jetbrains.annotations.Nullable;
 public record AlloyFurnaceErrorHighlightPacket(BlockPos corePos,
                                                @Nullable BlockPos errorPos) implements CustomPacketPayload {
     public static final Type<AlloyFurnaceErrorHighlightPacket> TYPE = new Type<>(
-            ResourceLocation.fromNamespaceAndPath(UselessMod.MODID, "alloy_furnace_error_highlight"));
+            Identifier.fromNamespaceAndPath(UselessMod.MODID, "alloy_furnace_error_highlight"));
     public static final StreamCodec<FriendlyByteBuf, AlloyFurnaceErrorHighlightPacket> STREAM_CODEC =
             StreamCodec.of(
                     (buf, packet) -> {
@@ -48,7 +48,7 @@ public record AlloyFurnaceErrorHighlightPacket(BlockPos corePos,
     public static void handle(AlloyFurnaceErrorHighlightPacket packet, IPayloadContext context) {
         // 客户端类型收敛到 ClientPacketHandlers：本类会在专用服务端被加载，
         // 直接引用客户端渲染器会让校验器在服务端解析到客户端类型。
-        if (FMLEnvironment.dist != Dist.CLIENT) {
+        if (FMLEnvironment.getDist() != Dist.CLIENT) {
             return;
         }
         context.enqueueWork(() -> ClientPacketHandlers.handleAlloyFurnaceErrorHighlight(packet));

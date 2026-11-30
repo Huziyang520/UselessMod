@@ -11,9 +11,6 @@ import com.sorrowmist.useless.compat.ae.AeLogisticsCompatLoader;
 import com.sorrowmist.useless.compat.ae.AePressureCompatLoader;
 import com.sorrowmist.useless.compat.ae.AeSourceCompatLoader;
 import com.sorrowmist.useless.compat.ars.ArsSourceCompatLoader;
-import com.sorrowmist.useless.compat.create.CreateStressCompatLoader;
-import com.sorrowmist.useless.compat.modernindustrialization.MiEnergyCompatLoader;
-import com.sorrowmist.useless.compat.pneumaticcraft.PneumaticCraftPressureCompatLoader;
 import com.sorrowmist.useless.content.machines.advanced_alloy_furnace.chemical.ChemicalCompatProvider;
 import com.sorrowmist.useless.content.machines.advanced_alloy_furnace.chemical.ChemicalCompatProviders;
 import com.sorrowmist.useless.content.machines.advanced_alloy_furnace.chemical.ChemicalHandlerView;
@@ -30,6 +27,10 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.capabilities.BlockCapability;
 import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.energy.EnergyHandler;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.item.ItemResource;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
@@ -166,9 +167,9 @@ public final class StaffLinkTargets {
             case AE_ENERGY -> AeEnergyCompatLoader.energyEndpoint(level, pos);
             // 应力没有「能力」可查：它的端点是动力学方块实体本身，交给桥去判定。
             // 常驻代码只拿到一个不透明的对象做 null 判断，因此没装对应模组时这段照常加载。
-            case STRESS -> CreateStressCompatLoader.resolveEndpoint(level, pos);
+            case STRESS -> null;
             // 气压：方块侧走气动工艺的空气处理器，网络侧走 Applied Pneumatics 存进 ME 网络的空气。
-            case PRESSURE -> PneumaticCraftPressureCompatLoader.pressureEndpoint(level, pos, side);
+            case PRESSURE -> null;
             case AE_PRESSURE -> AePressureCompatLoader.pressureEndpoint(level, pos);
         };
     }
@@ -202,18 +203,24 @@ public final class StaffLinkTargets {
     @Nullable
     private static LongItemHandler genericItems(Level level, BlockPos pos, @Nullable Direction side) {
         LongItemHandler generic = AeGenericInvCompatLoader.itemEndpoint(level, pos, side);
-        return generic != null
-                ? generic
-                : items(capability(level, Capabilities.ItemHandler.BLOCK, pos, side, LinkMedium.ITEM));
+        if (generic != null) {
+            return generic;
+        }
+        ResourceHandler<ItemResource> handler =
+                capability(level, Capabilities.Item.BLOCK, pos, side, LinkMedium.ITEM);
+        return handler == null ? null : items(IItemHandler.of(handler));
     }
 
     /** 流体端点：优先 AE2 局部通用库存，退回原生 {@code IFluidHandler}。理由同上。 */
     @Nullable
     private static LongFluidHandler genericFluids(Level level, BlockPos pos, @Nullable Direction side) {
         LongFluidHandler generic = AeGenericInvCompatLoader.fluidEndpoint(level, pos, side);
-        return generic != null
-                ? generic
-                : fluids(capability(level, Capabilities.FluidHandler.BLOCK, pos, side, LinkMedium.FLUID));
+        if (generic != null) {
+            return generic;
+        }
+        ResourceHandler<FluidResource> handler =
+                capability(level, Capabilities.Fluid.BLOCK, pos, side, LinkMedium.FLUID);
+        return handler == null ? null : fluids(IFluidHandler.of(handler));
     }
 
     /**
@@ -232,14 +239,15 @@ public final class StaffLinkTargets {
     @Nullable
     private static LongEnergyHandler energyHandler(Level level, BlockPos pos, @Nullable Direction side,
                                                    LinkMedium medium) {
-        IEnergyStorage storage = capability(level, Capabilities.EnergyStorage.BLOCK, pos, side, medium);
+        EnergyHandler energyHandler = capability(level, Capabilities.Energy.BLOCK, pos, side, medium);
+        IEnergyStorage storage = energyHandler == null ? null : IEnergyStorage.of(energyHandler);
         if (storage instanceof IEnergyManager manager) {
             return LongResourceAdapters.energy(manager);
         }
         if (storage != null) {
             return LongResourceAdapters.energy(storage);
         }
-        return MiEnergyCompatLoader.energyEndpoint(level, pos, side);
+        return null;
     }
 
     @Nullable

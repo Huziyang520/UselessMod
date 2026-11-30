@@ -3,6 +3,7 @@ package com.sorrowmist.useless.init;
 import com.sorrowmist.useless.UselessMod;
 import com.sorrowmist.useless.content.recipe.AdvancedAlloyFurnaceRecipe;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.world.item.crafting.RecipeBookCategory;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -19,4 +20,7 @@ public class ModRecipeTypes {
                     return "useless_mod:advanced_alloy_furnace";
                 }
             });
+
+    /** 合金炉配方不进原版配方书，只需要一个稳定的分类对象。 */
+    public static final RecipeBookCategory ADVANCED_ALLOY_FURNACE_CATEGORY = new RecipeBookCategory();
 }

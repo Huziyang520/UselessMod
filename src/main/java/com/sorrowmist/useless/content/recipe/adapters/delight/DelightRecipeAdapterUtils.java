@@ -7,7 +7,7 @@ import com.sorrowmist.useless.content.recipe.ItemIngredientAllocator;
 import com.sorrowmist.useless.content.recipe.LongSizedFluidIngredient;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -29,7 +29,7 @@ import java.util.Map;
 public final class DelightRecipeAdapterUtils {
     private static final TagKey<Item> EXTRA_DELIGHT_BAKING_TRAYS = TagKey.create(
             Registries.ITEM,
-            ResourceLocation.fromNamespaceAndPath("extradelight", "baking_trays"));
+            Identifier.fromNamespaceAndPath("extradelight", "baking_trays"));
 
     private DelightRecipeAdapterUtils() {
     }
@@ -55,7 +55,7 @@ public final class DelightRecipeAdapterUtils {
             return List.of();
         }
 
-        List<Ingredient> ingredients = new ArrayList<>(recipe.getIngredients());
+        List<Ingredient> ingredients = new ArrayList<>(recipe.placementInfo().ingredients());
         ItemStack container = recipe.getOutputContainer();
         if (!isBakingTray(container) && container != null && !container.isEmpty()
                 && container.getCount() > 0) {
@@ -134,7 +134,7 @@ public final class DelightRecipeAdapterUtils {
     }
 
     @Nullable
-    public static Item registeredItem(ResourceLocation id) {
+    public static Item registeredItem(Identifier id) {
         return BuiltInRegistries.ITEM.getOptional(id).orElse(null);
     }
 

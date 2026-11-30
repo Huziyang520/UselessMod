@@ -57,8 +57,8 @@ public final class SpiritFocusingRecipeAdapter implements IRecipeAdapter<SpiritF
         }
 
         List<RecipeHolder<SpiritFocusingRecipe>> matches = new ArrayList<>();
-        RecipeManager recipeManager = level.getRecipeManager();
-        for (RecipeHolder<SpiritFocusingRecipe> holder : recipeManager.getAllRecipesFor(
+        RecipeManager recipeManager = (RecipeManager) level.recipeAccess();
+        for (RecipeHolder<SpiritFocusingRecipe> holder : recipeManager.recipeMap().byType(
                 MalumRecipeTypes.SPIRIT_FOCUSING.get())) {
             Converted converted = convertData(holder.value());
             if (converted != null && AdapterUtils.matchesRequired(mergedInputs, converted.requirements())) {
@@ -101,7 +101,7 @@ public final class SpiritFocusingRecipeAdapter implements IRecipeAdapter<SpiritF
                 List.of(),
                 AdapterUtils.DEFAULT_ENERGY,
                 converted.processTime(),
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 AdapterUtils.toMoldIngredient(getMoldItem()),
                 AlloyFurnaceMode.NORMAL

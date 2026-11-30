@@ -68,7 +68,7 @@ public class ExtendedCraftingCompressorRecipeAdapter implements IRecipeAdapter<I
                 List.of(),
                 converted.energy(),
                 converted.processTime(),
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 converted.molds(),
                 AlloyFurnaceMode.NORMAL
@@ -85,8 +85,8 @@ public class ExtendedCraftingCompressorRecipeAdapter implements IRecipeAdapter<I
             return List.of();
         }
         List<RecipeHolder<ICompressorRecipe>> matches = new ArrayList<>();
-        RecipeManager recipeManager = level.getRecipeManager();
-        for (RecipeHolder<ICompressorRecipe> holder : recipeManager.getAllRecipesFor(ModRecipeTypes.COMPRESSOR.get())) {
+        RecipeManager recipeManager = (RecipeManager) level.recipeAccess();
+        for (RecipeHolder<ICompressorRecipe> holder : recipeManager.recipeMap().byType(ModRecipeTypes.COMPRESSOR.get())) {
             Converted converted = convertData(holder.value());
             if (converted != null && AdapterUtils.matchesRequired(mergedInputs, converted.requirements())) {
                 matches.add(holder);
@@ -100,7 +100,7 @@ public class ExtendedCraftingCompressorRecipeAdapter implements IRecipeAdapter<I
         if (source == null) {
             return null;
         }
-        List<Ingredient> sourceIngredients = source.getIngredients();
+        List<Ingredient> sourceIngredients = source.placementInfo().ingredients();
         if (sourceIngredients == null || sourceIngredients.isEmpty()) {
             return null;
         }
@@ -182,7 +182,7 @@ public class ExtendedCraftingCompressorRecipeAdapter implements IRecipeAdapter<I
         if (!(custom instanceof IngredientWithCount withCount)) {
             return ingredient;
         }
-        ItemStack[] candidates = withCount.getItems()
+        ItemStack[] candidates = AdapterUtils.itemStacks(withCount)
                 .map(stack -> stack.copyWithCount(1))
                 .filter(stack -> !stack.isEmpty())
                 .toArray(ItemStack[]::new);

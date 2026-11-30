@@ -28,7 +28,7 @@ import it.zerono.mods.zerocore.lib.recipe.ingredient.ItemStackRecipeIngredient;
 import it.zerono.mods.zerocore.lib.recipe.result.FluidStackRecipeResult;
 import it.zerono.mods.zerocore.lib.recipe.result.ItemStackRecipeResult;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -47,6 +47,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.world.item.crafting.RecipeManager;
 
 /** Converts Extreme Reactors recipes and fuel reactions to alloy-furnace recipes. */
 public final class ExtremeReactorsRecipeAdapter implements IRecipeAdapter<ModRecipe> {
@@ -142,7 +143,7 @@ public final class ExtremeReactorsRecipeAdapter implements IRecipeAdapter<ModRec
         if (level == null || !matchesMold(mold)) return List.of();
 
         List<RecipeHolder<ModRecipe>> matches = new ArrayList<>();
-        for (RecipeHolder<?> rawHolder : level.getRecipeManager().getRecipes()) {
+        for (RecipeHolder<?> rawHolder : (RecipeManager) level.recipeAccess().getRecipes()) {
             if (!(rawHolder.value() instanceof ModRecipe source)
                     || source instanceof ExtremeReactorsSyntheticRecipe
                     || !isSupportedSource(source)) {
@@ -248,7 +249,7 @@ public final class ExtremeReactorsRecipeAdapter implements IRecipeAdapter<ModRec
     }
 
     private static AdvancedAlloyFurnaceRecipe createRecipe(
-            ResourceLocation sourceId,
+            Identifier sourceId,
             List<CountedIngredient> inputs,
             List<SizedFluidIngredient> inputFluids,
             List<ItemStack> outputs,
@@ -260,7 +261,7 @@ public final class ExtremeReactorsRecipeAdapter implements IRecipeAdapter<ModRec
         if (mold == null || mold.isEmpty() || energy < 0 || processTime <= 0) return null;
         return new AdvancedAlloyFurnaceRecipe(
                 AdapterUtils.convertedId(sourceId), inputs, inputFluids, List.of(), outputs,
-                outputFluids, List.of(), energy, processTime, Ingredient.EMPTY, 0,
+                outputFluids, List.of(), energy, processTime, Ingredient.of(), 0,
                 List.of(mold), AlloyFurnaceMode.NORMAL);
     }
 
@@ -314,7 +315,7 @@ public final class ExtremeReactorsRecipeAdapter implements IRecipeAdapter<ModRec
             Item item = registeredItem(id);
             if (item != null) stacks.add(item.getDefaultInstance());
         }
-        return stacks.isEmpty() ? Ingredient.EMPTY : Ingredient.of(stacks.toArray(ItemStack[]::new));
+        return stacks.isEmpty() ? Ingredient.of() : Ingredient.of(stacks.toArray(ItemStack[]::new));
     }
 
     @Nullable
@@ -322,8 +323,8 @@ public final class ExtremeReactorsRecipeAdapter implements IRecipeAdapter<ModRec
         return BuiltInRegistries.ITEM.getOptional(id(path)).orElse(null);
     }
 
-    private static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath(MOD_ID, path);
+    private static Identifier id(String path) {
+        return Identifier.fromNamespaceAndPath(MOD_ID, path);
     }
 
     private List<RecipeHolder<ModRecipe>> createGeneratedRecipes() {
@@ -349,7 +350,7 @@ public final class ExtremeReactorsRecipeAdapter implements IRecipeAdapter<ModRec
             List<PhysicalMapping> outputs = physicalMappings(waste);
             for (int inputIndex = 0; inputIndex < inputs.size(); inputIndex++) {
                 for (int outputIndex = 0; outputIndex < outputs.size(); outputIndex++) {
-                    ResourceLocation recipeId = ResourceLocation.fromNamespaceAndPath(
+                    Identifier recipeId = Identifier.fromNamespaceAndPath(
                             MOD_ID, "reactor/" + slug(fuel.getName()) + "_to_"
                                     + slug(waste.getName()) + "/" + inputIndex + "_" + outputIndex
                                     + "_" + reactionIndex);
@@ -387,7 +388,7 @@ public final class ExtremeReactorsRecipeAdapter implements IRecipeAdapter<ModRec
 
     @Nullable
     private static AdvancedAlloyFurnaceRecipe convertReaction(
-            ResourceLocation recipeId, Reaction reaction,
+            Identifier recipeId, Reaction reaction,
             PhysicalMapping input, PhysicalMapping output) {
         Batch batch = calculateBatch(reaction, input, output);
         if (batch == null) return null;
@@ -421,7 +422,7 @@ public final class ExtremeReactorsRecipeAdapter implements IRecipeAdapter<ModRec
         return new AdvancedAlloyFurnaceRecipe(
                 recipeId, itemInputs, fluidInputs, List.of(), itemOutputs, fluidOutputs, List.of(),
                 AdapterUtils.DEFAULT_ENERGY, AdapterUtils.DEFAULT_PROCESS_TIME,
-                Ingredient.EMPTY, 0, List.of(mold), AlloyFurnaceMode.NORMAL);
+                Ingredient.of(), 0, List.of(mold), AlloyFurnaceMode.NORMAL);
     }
 
     @Nullable
@@ -505,7 +506,7 @@ public final class ExtremeReactorsRecipeAdapter implements IRecipeAdapter<ModRec
         /** 排序键：只依赖固/液类型与 tag 位置，与数据包注册顺序无关。 */
         private String sortKey() {
             Object product = mapping == null ? null : mapping.getProduct();
-            String location = product instanceof TagKey<?> tag ? tag.location().toString() : "";
+            String location = product instanceof TagKey<?> tag ? tag.identifier().toString() : "";
             return (fluid ? "1" : "0") + location;
         }
     }

@@ -7,7 +7,7 @@ import com.sorrowmist.useless.world.stafflink.StaffLinkNetwork;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.loading.FMLEnvironment;
@@ -27,7 +27,7 @@ public record StaffLinkSyncPacket(StaffLinkNetwork network, int index, int count
         implements CustomPacketPayload {
 
     public static final Type<StaffLinkSyncPacket> TYPE = new Type<>(
-            ResourceLocation.fromNamespaceAndPath(UselessMod.MODID, "staff_link_sync"));
+            Identifier.fromNamespaceAndPath(UselessMod.MODID, "staff_link_sync"));
     public static final StreamCodec<RegistryFriendlyByteBuf, StaffLinkSyncPacket> STREAM_CODEC =
             StreamCodec.of(
                     (buffer, packet) -> {
@@ -48,7 +48,7 @@ public record StaffLinkSyncPacket(StaffLinkNetwork network, int index, int count
 
     public static void handle(StaffLinkSyncPacket packet, IPayloadContext context) {
         // 客户端类型统一收敛到 ClientPacketHandlers，避免专用服务器加载类时解析到客户端类。
-        if (FMLEnvironment.dist != Dist.CLIENT) {
+        if (FMLEnvironment.getDist() != Dist.CLIENT) {
             return;
         }
         context.enqueueWork(() -> ClientPacketHandlers.handleStaffLinkSync(packet));

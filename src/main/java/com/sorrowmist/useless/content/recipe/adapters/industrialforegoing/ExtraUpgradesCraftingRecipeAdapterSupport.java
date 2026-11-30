@@ -7,7 +7,7 @@ import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.ExpectedOutputScaler;
 import com.sorrowmist.useless.content.recipe.FluidIngredientAllocator;
 import com.sorrowmist.useless.content.recipe.LongSizedFluidIngredient;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -30,7 +30,7 @@ final class ExtraUpgradesCraftingRecipeAdapterSupport {
 
     @Nullable
     static AdvancedAlloyFurnaceRecipe precisionRecipe(
-            ResourceLocation id, List<Ingredient> sourceInputs,
+            Identifier id, List<Ingredient> sourceInputs,
             ItemStack sourceOutput, float chance, ItemStack table) {
         if (sourceInputs == null || sourceOutput == null || sourceOutput.isEmpty()
                 || sourceOutput.getCount() <= 0 || !Float.isFinite(chance) || chance <= 0.0F) {
@@ -66,7 +66,7 @@ final class ExtraUpgradesCraftingRecipeAdapterSupport {
                 List.of(),
                 energy,
                 processTime.intValue(),
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 List.of(AdapterUtils.toMoldIngredient(table)),
                 AlloyFurnaceMode.NORMAL);
@@ -74,7 +74,7 @@ final class ExtraUpgradesCraftingRecipeAdapterSupport {
 
     @Nullable
     static AdvancedAlloyFurnaceRecipe fluidRecipe(
-            ResourceLocation id, List<Ingredient> sourceInputs,
+            Identifier id, List<Ingredient> sourceInputs,
             FluidStack sourceFluid, ItemStack sourceOutput, ItemStack table) {
         if (sourceFluid == null || sourceFluid.isEmpty() || sourceFluid.getAmount() <= 0
                 || sourceOutput == null || sourceOutput.isEmpty() || sourceOutput.getCount() <= 0) {
@@ -91,7 +91,7 @@ final class ExtraUpgradesCraftingRecipeAdapterSupport {
                 List.of(),
                 0L,
                 1,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 List.of(AdapterUtils.toMoldIngredient(table)),
                 AlloyFurnaceMode.NORMAL);
@@ -105,7 +105,7 @@ final class ExtraUpgradesCraftingRecipeAdapterSupport {
 
         Map<Ingredient, Long> requirements = new LinkedHashMap<>();
         for (CountedIngredient input : recipe.inputs()) {
-            if (input != null && input.ingredient() != null && !input.ingredient().isEmpty()
+            if (input != null && input.ingredient() != null && !input.ingredient().fluids().isEmpty()
                     && input.count() > 0L) {
                 AdapterUtils.mergeIngredient(requirements, input.ingredient(), input.count());
             }
@@ -134,7 +134,7 @@ final class ExtraUpgradesCraftingRecipeAdapterSupport {
     }
 
     private static boolean isAirPlaceholder(Ingredient ingredient) {
-        ItemStack[] items = ingredient.getItems();
+        ItemStack[] items = AdapterUtils.itemStacks(ingredient);
         if (items.length == 0) return false;
         for (ItemStack item : items) {
             if (item == null || item.isEmpty() || !item.is(IFEUContents.AIR.get())) {

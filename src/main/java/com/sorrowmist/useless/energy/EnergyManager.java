@@ -204,13 +204,13 @@ public class EnergyManager implements IEnergyManager {
 
     @Override
     public void deserializeNBT(CompoundTag tag) {
-        long loadedCapacity = tag.contains("Capacity") ? tag.getLong("Capacity") : this.capacity;
+        long loadedCapacity = tag.contains("Capacity") ? tag.getLongOr("Capacity", 0L) : this.capacity;
         this.capacity = Math.max(0L, loadedCapacity);
-        this.maxReceive = clamp(tag.contains("MaxReceive") ? tag.getLong("MaxReceive") : this.maxReceive,
+        this.maxReceive = clamp(tag.contains("MaxReceive") ? tag.getLongOr("MaxReceive", 0L) : this.maxReceive,
                 0L, this.capacity);
-        this.maxExtract = clamp(tag.contains("MaxExtract") ? tag.getLong("MaxExtract") : this.maxExtract,
+        this.maxExtract = clamp(tag.contains("MaxExtract") ? tag.getLongOr("MaxExtract", 0L) : this.maxExtract,
                 0L, this.capacity);
-        this.energy.set(clamp(tag.contains("Energy") ? tag.getLong("Energy") : this.energy.get(),
+        this.energy.set(clamp(tag.contains("Energy") ? tag.getLongOr("Energy", 0L) : this.energy.get(),
                 0L, this.capacity));
         this.notifyChange();
     }

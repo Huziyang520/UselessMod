@@ -8,7 +8,7 @@ import com.sorrowmist.useless.content.recipe.AdvancedAlloyFurnaceRecipe;
 import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.FluidIngredientAllocator;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -48,7 +48,7 @@ public class ReactionChamberRecipeAdapter implements IRecipeAdapter<ReactionCham
         if (holder == null) return null;
 
         ReactionChamberRecipe originalRecipe = holder.value();
-        ResourceLocation originalId = holder.id();
+        Identifier originalId = holder.id();
 
         // 获取输入材料 - 使用全类名避免与 glodium 的 IngredientStack 冲突
         List<CountedIngredient> countedIngredients = new ArrayList<>();
@@ -109,7 +109,7 @@ public class ReactionChamberRecipeAdapter implements IRecipeAdapter<ReactionCham
                 outputFluids,
                 energyCost,
                 processTime,
-                Ingredient.EMPTY,    // 无催化剂
+                Ingredient.of(),    // 无催化剂
                 0,
                 moldIngredient,      // 反应仓作为模具
                 AlloyFurnaceMode.NORMAL
@@ -123,8 +123,8 @@ public class ReactionChamberRecipeAdapter implements IRecipeAdapter<ReactionCham
             return List.of();
         }
 
-        RecipeManager recipeManager = level.getRecipeManager();
-        List<RecipeHolder<ReactionChamberRecipe>> recipes = recipeManager.getAllRecipesFor(ReactionChamberRecipe.TYPE);
+        RecipeManager recipeManager = (RecipeManager) level.recipeAccess();
+        List<RecipeHolder<ReactionChamberRecipe>> recipes = recipeManager.recipeMap().byType(ReactionChamberRecipe.TYPE);
 
         List<RecipeHolder<ReactionChamberRecipe>> matches = new ArrayList<>();
         for (RecipeHolder<ReactionChamberRecipe> holder : recipes) {

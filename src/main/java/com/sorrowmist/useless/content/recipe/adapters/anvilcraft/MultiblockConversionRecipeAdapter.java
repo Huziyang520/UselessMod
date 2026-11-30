@@ -105,7 +105,7 @@ public final class MultiblockConversionRecipeAdapter implements IRecipeAdapter<M
                 List.of(), List.of(), results.entrySet().stream()
                         .map(entry -> new ItemStack(entry.getKey(), entry.getValue())).toList(), List.of(), List.of(),
                 AdapterUtils.energyForProcessTime(AdapterUtils.DEFAULT_PROCESS_TIME),
-                AdapterUtils.DEFAULT_PROCESS_TIME, Ingredient.EMPTY, 0,
+                AdapterUtils.DEFAULT_PROCESS_TIME, Ingredient.of(), 0,
                 molds, AlloyFurnaceMode.NORMAL));
     }
 

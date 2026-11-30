@@ -10,22 +10,21 @@ import dev.latvian.mods.kubejs.recipe.component.RecipeComponentType;
 import dev.latvian.mods.kubejs.recipe.filter.RecipeMatchContext;
 import dev.latvian.mods.kubejs.util.JsonUtils;
 import dev.latvian.mods.rhino.type.TypeInfo;
+import net.minecraft.resources.ResourceKey;
 import java.util.Map;
 
 /** Converts a KubeJS object into an AE2 GenericStack using its registry-aware codec. */
 public final class GenericStackRecipeComponent implements RecipeComponent<GenericStack> {
-    public static final RecipeComponentType<GenericStack> GENERIC_STACK =
-            RecipeComponentType.unit(KubeJS.id("generic_stack"), GenericStackRecipeComponent::new);
+    public static final ResourceKey<RecipeComponentType<?>> TYPE =
+            RecipeComponentType.key(KubeJS.id("generic_stack"));
+    public static final GenericStackRecipeComponent GENERIC_STACK = new GenericStackRecipeComponent();
 
-    private final RecipeComponentType<?> type;
-
-    private GenericStackRecipeComponent(RecipeComponentType<?> type) {
-        this.type = type;
+    private GenericStackRecipeComponent() {
     }
 
     @Override
-    public RecipeComponentType<?> type() {
-        return type;
+    public ResourceKey<RecipeComponentType<?>> type() {
+        return TYPE;
     }
 
     @Override
@@ -60,6 +59,6 @@ public final class GenericStackRecipeComponent implements RecipeComponent<Generi
 
     @Override
     public String toString() {
-        return type.toString();
+        return TYPE.toString();
     }
 }

@@ -8,14 +8,14 @@ import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.LongSizedFluidIngredient;
 import com.sorrowmist.useless.content.recipe.RecipeSourceIds;
-import com.sorrowmist.useless.content.recipe.adapters.delight.DelightRecipeAdapterUtils;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -30,10 +30,10 @@ import java.util.Map;
 abstract class AbstractCookeryRecipeAdapter<T extends Recipe<?>> implements IRecipeAdapter<T> {
     private static final int BASE_PROCESS_TIME = 200;
 
-    protected abstract ResourceLocation moldId();
+    protected abstract Identifier moldId();
 
     protected abstract AdvancedAlloyFurnaceRecipe convertSource(
-            ResourceLocation recipeId, T source, Level level);
+            Identifier recipeId, T source, Level level);
 
     @Override
     public final String sourceId() {
@@ -74,14 +74,11 @@ abstract class AbstractCookeryRecipeAdapter<T extends Recipe<?>> implements IRec
         }
 
         List<RecipeHolder<T>> matches = new ArrayList<>();
-        for (RecipeHolder<T> holder : DelightRecipeAdapterUtils.allOf(
-                level.getRecipeManager(), getRecipeClass())) {
+                (RecipeManager) level.recipeAccess(), getRecipeClass())) {
             AdvancedAlloyFurnaceRecipe converted = convertSource(
                     holder.id(), holder.value(), level);
             if (converted != null
-                    && DelightRecipeAdapterUtils.matchesItems(
                     converted.inputs(), mergedInputs, actualInputs)
-                    && DelightRecipeAdapterUtils.matchesFluids(
                     converted.inputFluids(), mergedFluids)) {
                 matches.add(holder);
             }
@@ -95,7 +92,7 @@ abstract class AbstractCookeryRecipeAdapter<T extends Recipe<?>> implements IRec
     }
 
     protected AdvancedAlloyFurnaceRecipe createItemRecipe(
-            ResourceLocation recipeId, List<Ingredient> ingredients, Ingredient carrier,
+            Identifier recipeId, List<Ingredient> ingredients, Ingredient carrier,
             ItemStack output, int processTime) {
         if (output == null || output.isEmpty() || output.getCount() <= 0) {
             return null;
@@ -118,7 +115,7 @@ abstract class AbstractCookeryRecipeAdapter<T extends Recipe<?>> implements IRec
                 List.of(),
                 energyFor(time),
                 time,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 moldIngredients(),
                 AlloyFurnaceMode.NORMAL
@@ -126,13 +123,13 @@ abstract class AbstractCookeryRecipeAdapter<T extends Recipe<?>> implements IRec
     }
 
     protected AdvancedAlloyFurnaceRecipe createItemRecipe(
-            ResourceLocation recipeId, List<Ingredient> ingredients, ItemStack output,
+            Identifier recipeId, List<Ingredient> ingredients, ItemStack output,
             int processTime) {
-        return createItemRecipe(recipeId, ingredients, Ingredient.EMPTY, output, processTime);
+        return createItemRecipe(recipeId, ingredients, Ingredient.of(), output, processTime);
     }
 
     protected AdvancedAlloyFurnaceRecipe createMultiOutputItemRecipe(
-            ResourceLocation recipeId, List<Ingredient> ingredients,
+            Identifier recipeId, List<Ingredient> ingredients,
             List<ItemStack> outputs, int processTime) {
         if (outputs == null || outputs.isEmpty()) {
             return null;
@@ -146,7 +143,7 @@ abstract class AbstractCookeryRecipeAdapter<T extends Recipe<?>> implements IRec
             return null;
         }
 
-        List<CountedIngredient> inputs = countedInputs(ingredients, Ingredient.EMPTY, 0);
+        List<CountedIngredient> inputs = countedInputs(ingredients, Ingredient.of(), 0);
         if (inputs.isEmpty()) {
             return null;
         }
@@ -162,7 +159,7 @@ abstract class AbstractCookeryRecipeAdapter<T extends Recipe<?>> implements IRec
                 List.of(),
                 energyFor(time),
                 time,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 moldIngredients(),
                 AlloyFurnaceMode.NORMAL
@@ -170,7 +167,7 @@ abstract class AbstractCookeryRecipeAdapter<T extends Recipe<?>> implements IRec
     }
 
     protected AdvancedAlloyFurnaceRecipe createStockpotRecipe(
-            ResourceLocation recipeId, List<Ingredient> ingredients, ResourceLocation soupBase,
+            Identifier recipeId, List<Ingredient> ingredients, Identifier soupBase,
             ItemStack output, int processTime, Ingredient carrier) {
         if (output == null || output.isEmpty() || output.getCount() <= 0
                 || soupBase == null) {
@@ -213,7 +210,7 @@ abstract class AbstractCookeryRecipeAdapter<T extends Recipe<?>> implements IRec
                 List.of(),
                 energyFor(time),
                 time,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 moldIngredients(),
                 AlloyFurnaceMode.NORMAL

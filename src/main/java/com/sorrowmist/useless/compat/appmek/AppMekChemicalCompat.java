@@ -2,8 +2,6 @@ package com.sorrowmist.useless.compat.appmek;
 
 import appeng.api.stacks.AEKey;
 import appeng.api.stacks.GenericStack;
-import com.sorrowmist.useless.compat.mekanism.MekanismChemicalCompat;
-import com.sorrowmist.useless.compat.mekanism.MekanismChemicalStackView;
 import com.sorrowmist.useless.content.machines.advanced_alloy_furnace.chemical.ChemicalKeyProvider;
 import com.sorrowmist.useless.content.machines.advanced_alloy_furnace.chemical.ChemicalKeyProviders;
 import com.sorrowmist.useless.content.machines.advanced_alloy_furnace.chemical.ChemicalStackView;

@@ -32,6 +32,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.UnaryOperator;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 /**
  * 无线物流的配置界面容器。
@@ -265,7 +266,7 @@ public final class StaffLinkMenu extends AbstractContainerMenu {
             snapshot.setName(safe);
         }
         if (clientSide) {
-            PacketDistributor.sendToServer(
+            ClientPacketDistributor.sendToServer(
                     new StaffLinkNetworkPacket(StaffLinkNetworkPacket.Action.RENAME, safe));
         }
     }
@@ -273,7 +274,7 @@ public final class StaffLinkMenu extends AbstractContainerMenu {
     /** 新建一张网络并切过去；服务端会回发新网络的快照。 */
     public void createNetwork() {
         if (clientSide) {
-            PacketDistributor.sendToServer(
+            ClientPacketDistributor.sendToServer(
                     new StaffLinkNetworkPacket(StaffLinkNetworkPacket.Action.NEW, ""));
         }
     }
@@ -281,14 +282,14 @@ public final class StaffLinkMenu extends AbstractContainerMenu {
     /** 切换当前网络（界面上的 &lt; / &gt; 按钮）；服务端会回发新网络的快照。 */
     public void cycleNetwork(int delta) {
         if (clientSide) {
-            PacketDistributor.sendToServer(new StaffLinkCyclePacket(delta));
+            ClientPacketDistributor.sendToServer(new StaffLinkCyclePacket(delta));
         }
     }
 
     /** 解散当前网络；服务端会切到相邻的一张并回发快照，一张不剩时会关掉界面。 */
     public void dissolveNetwork() {
         if (clientSide) {
-            PacketDistributor.sendToServer(
+            ClientPacketDistributor.sendToServer(
                     new StaffLinkNetworkPacket(StaffLinkNetworkPacket.Action.DISSOLVE, ""));
         }
     }
@@ -326,7 +327,7 @@ public final class StaffLinkMenu extends AbstractContainerMenu {
                 snapshot.putRoute(written);
             }
             if (clientSide) {
-                PacketDistributor.sendToServer(new StaffLinkConfigurePacket(
+                ClientPacketDistributor.sendToServer(new StaffLinkConfigurePacket(
                         target, written.route(), written));
             }
         }
@@ -371,7 +372,7 @@ public final class StaffLinkMenu extends AbstractContainerMenu {
             snapshot.putRoute(route);
         }
         if (clientSide) {
-            PacketDistributor.sendToServer(new StaffLinkConfigurePacket(anchor, route.route(), route));
+            ClientPacketDistributor.sendToServer(new StaffLinkConfigurePacket(anchor, route.route(), route));
         }
     }
 
@@ -532,7 +533,7 @@ public final class StaffLinkMenu extends AbstractContainerMenu {
             snapshot.setAnchorName(anchor, name);
         }
         if (clientSide) {
-            PacketDistributor.sendToServer(new StaffLinkRenamePacket(anchor, name == null ? "" : name));
+            ClientPacketDistributor.sendToServer(new StaffLinkRenamePacket(anchor, name == null ? "" : name));
         }
     }
 
@@ -548,7 +549,7 @@ public final class StaffLinkMenu extends AbstractContainerMenu {
             refreshFilterMirror();
         }
         if (clientSide) {
-            PacketDistributor.sendToServer(new StaffLinkDetachPacket(anchor));
+            ClientPacketDistributor.sendToServer(new StaffLinkDetachPacket(anchor));
         }
     }
 
@@ -561,7 +562,7 @@ public final class StaffLinkMenu extends AbstractContainerMenu {
      */
     public void moveAnchorTo(GlobalPos anchor, int targetIndex) {
         if (clientSide) {
-            PacketDistributor.sendToServer(new StaffLinkReorderPacket(anchor, targetIndex));
+            ClientPacketDistributor.sendToServer(new StaffLinkReorderPacket(anchor, targetIndex));
         }
     }
 

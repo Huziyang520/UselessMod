@@ -11,7 +11,7 @@ import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.FluidIngredientAllocator;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -50,8 +50,8 @@ public class OverloadProcessingRecipeAdapter implements IRecipeAdapter<OverloadP
     @Nullable
     public ItemStack getMoldItem() {
         return new ItemStack(
-                BuiltInRegistries.ITEM.get(
-                        ResourceLocation.fromNamespaceAndPath("ae2lt", "overload_processing_factory")));
+                BuiltInRegistries.ITEM.getValue(
+                        Identifier.fromNamespaceAndPath("ae2lt", "overload_processing_factory")));
     }
 
     @Override
@@ -61,7 +61,7 @@ public class OverloadProcessingRecipeAdapter implements IRecipeAdapter<OverloadP
         if (holder == null) return result;
 
         OverloadProcessingRecipe recipe = holder.value();
-        ResourceLocation originalId = holder.id();
+        Identifier originalId = holder.id();
 
         List<OverloadProcessingIngredient> itemInputs = recipe.itemInputs();
         FluidStack fluidInput = recipe.fluidInput();
@@ -102,8 +102,8 @@ public class OverloadProcessingRecipeAdapter implements IRecipeAdapter<OverloadP
         int scaledEnergy = energy > Integer.MAX_VALUE ? 10000 : (int) energy;
 
         Ingredient moldIngredient = Ingredient.of(new ItemStack(
-                BuiltInRegistries.ITEM.get(
-                        ResourceLocation.fromNamespaceAndPath("ae2lt", "overload_processing_factory")
+                BuiltInRegistries.ITEM.getValue(
+                        Identifier.fromNamespaceAndPath("ae2lt", "overload_processing_factory")
                 )
         ));
 
@@ -117,7 +117,7 @@ public class OverloadProcessingRecipeAdapter implements IRecipeAdapter<OverloadP
                 List.of(),
                 scaledEnergy,
                 processTime,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 moldIngredient,
                 AlloyFurnaceMode.NORMAL
@@ -134,13 +134,13 @@ public class OverloadProcessingRecipeAdapter implements IRecipeAdapter<OverloadP
         if (level == null) return List.of();
 
         if (mold != null && !mold.isEmpty()) {
-            ResourceLocation moldId = BuiltInRegistries.ITEM.getKey(mold.getItem());
+            Identifier moldId = BuiltInRegistries.ITEM.getKey(mold.getItem());
             if (!"ae2lt".equals(moldId.getNamespace()) || !"overload_processing_factory".equals(moldId.getPath())) return List.of();
         }
 
-        RecipeManager recipeManager = level.getRecipeManager();
+        RecipeManager recipeManager = (RecipeManager) level.recipeAccess();
         List<RecipeHolder<OverloadProcessingRecipe>> matches = new ArrayList<>();
-        for (RecipeHolder<OverloadProcessingRecipe> holder : recipeManager.getAllRecipesFor(ModRecipeTypes.OVERLOAD_PROCESSING_TYPE.get())) {
+        for (RecipeHolder<OverloadProcessingRecipe> holder : recipeManager.recipeMap().byType(ModRecipeTypes.OVERLOAD_PROCESSING_TYPE.get())) {
             OverloadProcessingRecipe recipe = holder.value();
 
             List<OverloadProcessingIngredient> recipeItemInputs = recipe.itemInputs();

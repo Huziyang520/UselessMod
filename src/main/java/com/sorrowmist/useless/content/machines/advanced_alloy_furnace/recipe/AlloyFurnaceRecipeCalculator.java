@@ -31,6 +31,7 @@ import static com.sorrowmist.useless.content.machines.advanced_alloy_furnace.lay
 import static com.sorrowmist.useless.content.machines.advanced_alloy_furnace.layout.AdvancedAlloyFurnaceLayout.OUTPUT_SLOTS_COUNT;
 import static com.sorrowmist.useless.content.machines.advanced_alloy_furnace.layout.AdvancedAlloyFurnaceLayout.OUTPUT_SLOTS_START;
 
+
 /**
  * 高级合金炉配方匹配与并行数计算器。
  * <p>

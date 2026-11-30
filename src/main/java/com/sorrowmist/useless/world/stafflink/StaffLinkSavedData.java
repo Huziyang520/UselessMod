@@ -1,11 +1,16 @@
 package com.sorrowmist.useless.world.stafflink;
 
+import com.sorrowmist.useless.utils.NbtValueIo;
+
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.Identifier;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
+import com.sorrowmist.useless.utils.NbtSavedData;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -78,37 +83,40 @@ public final class StaffLinkSavedData extends SavedData {
         }
     }
 
+    private static final SavedDataType<StaffLinkSavedData> TYPE = new SavedDataType<>(
+            Identifier.parse(DATA_NAME),
+            level -> new StaffLinkSavedData(),
+            level -> NbtSavedData.codec(level.registryAccess(),
+                    StaffLinkSavedData::load, StaffLinkSavedData::save));
+
     public static StaffLinkSavedData get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(
-                new Factory<>(StaffLinkSavedData::new,
-                        (tag, registries) -> load(tag, registries)),
-                DATA_NAME);
+        return server.overworld().getDataStorage().computeIfAbsent(TYPE);
     }
 
     private static StaffLinkSavedData load(CompoundTag tag, HolderLookup.Provider registries) {
         StaffLinkSavedData data = new StaffLinkSavedData();
-        ListTag list = tag.getList(TAG_NETWORKS, Tag.TAG_COMPOUND);
+        ListTag list = tag.getListOrEmpty(TAG_NETWORKS);
         for (int i = 0; i < list.size(); i++) {
-            StaffLinkNetwork network = StaffLinkNetwork.load(list.getCompound(i), registries);
+            StaffLinkNetwork network = StaffLinkNetwork.load(list.getCompoundOrEmpty(i), registries);
             data.networks.put(network.id(), network);
         }
 
-        ListTag ownerList = tag.getList(TAG_OWNERS, Tag.TAG_COMPOUND);
+        ListTag ownerList = tag.getListOrEmpty(TAG_OWNERS);
         for (int i = 0; i < ownerList.size(); i++) {
-            CompoundTag entry = ownerList.getCompound(i);
-            UUID ownerId = readUuid(entry.getString(TAG_OWNER_ID));
+            CompoundTag entry = ownerList.getCompoundOrEmpty(i);
+            UUID ownerId = readUuid(entry.getStringOr(TAG_OWNER_ID, ""));
             if (ownerId == null) {
                 continue;
             }
             OwnerRegistration registration = new OwnerRegistration();
-            ListTag registered = entry.getList(TAG_OWNER_REGISTERED, Tag.TAG_COMPOUND);
+            ListTag registered = entry.getListOrEmpty(TAG_OWNER_REGISTERED);
             for (int n = 0; n < registered.size(); n++) {
-                UUID networkId = readUuid(registered.getCompound(n).getString(TAG_OWNER_ENTRY_ID));
+                UUID networkId = readUuid(registered.getCompoundOrEmpty(n).getStringOr(TAG_OWNER_ENTRY_ID, ""));
                 if (networkId != null && !registration.networks.contains(networkId)) {
                     registration.networks.add(networkId);
                 }
             }
-            registration.activeIndex = Math.max(0, entry.getInt(TAG_OWNER_ACTIVE));
+            registration.activeIndex = Math.max(0, entry.getIntOr(TAG_OWNER_ACTIVE, 0));
             data.owners.put(ownerId, registration);
         }
         return data;
@@ -221,8 +229,11 @@ public final class StaffLinkSavedData extends SavedData {
 
     // ------------------------------------------------------------------ 持久化
 
-    @Override
-    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+    private static CompoundTag save(StaffLinkSavedData data, HolderLookup.Provider registries) {
+        return data.save(new CompoundTag(), registries);
+    }
+
+    private CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         tag.putInt(TAG_VERSION, CURRENT_VERSION);
 
         ListTag list = new ListTag();

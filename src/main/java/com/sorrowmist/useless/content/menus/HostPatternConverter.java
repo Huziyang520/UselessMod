@@ -18,6 +18,7 @@ import com.sorrowmist.useless.content.recipe.MoldMatcher;
 import com.sorrowmist.useless.core.component.PatternConverterData;
 import com.sorrowmist.useless.core.component.UComponents;
 import net.minecraft.core.GlobalPos;
+import com.sorrowmist.useless.utils.NbtValueIo;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -44,7 +45,7 @@ public final class HostPatternConverter extends ItemMenuHost<OmniversalPatternCo
         super(item, player, locator);
         PatternConverterData data = getItemStack().get(UComponents.PATTERN_CONVERTER_DATA.get());
         if (data != null) {
-            patternInventory.readFromNBT(data.data(), "Patterns", player.registryAccess());
+            patternInventory.readFromNBT(NbtValueIo.input(player.registryAccess(), data.data()), "Patterns");
         }
     }
 
@@ -63,8 +64,8 @@ public final class HostPatternConverter extends ItemMenuHost<OmniversalPatternCo
     }
 
     private void saveInventory() {
-        CompoundTag data = new CompoundTag();
-        patternInventory.writeToNBT(data, "Patterns", getPlayer().registryAccess());
+        CompoundTag data = NbtValueIo.write(getPlayer().registryAccess(),
+                out -> patternInventory.writeToNBT(out, "Patterns"));
         if (data.isEmpty()) {
             getItemStack().remove(UComponents.PATTERN_CONVERTER_DATA.get());
         } else {
@@ -150,7 +151,7 @@ public final class HostPatternConverter extends ItemMenuHost<OmniversalPatternCo
     private ConversionTarget findTarget(ServerPlayer player) {
         GlobalPos link = getItemStack().get(UComponents.PATTERN_CONVERTER_LINK_TARGET.get());
         if (link == null) return null;
-        ServerLevel level = player.getServer() == null ? null : player.getServer().getLevel(link.dimension());
+        ServerLevel level = player.level().getServer() == null ? null : player.level().getServer().getLevel(link.dimension());
         if (level == null || !level.isLoaded(link.pos())) return null;
         BlockEntity blockEntity = level.getBlockEntity(link.pos());
         if (blockEntity instanceof OmniversalMoldHubBlockEntity hub) {

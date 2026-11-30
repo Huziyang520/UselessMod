@@ -2,8 +2,6 @@ package com.sorrowmist.useless.compat.constructionwand;
 
 import com.sorrowmist.useless.api.enums.tool.ConstructionWandCoreMode;
 import com.sorrowmist.useless.compat.AE2Compat;
-import com.sorrowmist.useless.compat.ftbchunks.BlockEditGuard;
-import com.sorrowmist.useless.compat.ftbchunks.FtbChunksProtectionLoader;
 import com.sorrowmist.useless.core.component.UComponents;
 import com.sorrowmist.useless.core.config.ConfigManager;
 import com.sorrowmist.useless.content.items.EndlessBeafItem;
@@ -58,8 +56,8 @@ public final class ConstructionWandLogic {
      * 权限设置并不相同，只对起点判定一次会漏掉其余区块的保护。</p>
      */
     private static boolean isProtected(ServerPlayer player, BlockPos pos) {
-        BlockEditGuard guard = FtbChunksProtectionLoader.guard();
-        return guard != null && !guard.isEditAllowed(player, pos);
+        // FTB Chunks 无 26.1.2 构建，区块保护判定暂不可用
+        return false;
     }
 
     public static boolean isEnabled(ItemStack stack) {
@@ -79,11 +77,11 @@ public final class ConstructionWandLogic {
         ConstructionWandCoreMode core = tool.getOrDefault(
                 UComponents.ConstructionWandCoreComponent.get(), ConstructionWandCoreMode.DEFAULT);
         return switch (core) {
-            case DEFAULT -> air ? List.of() : previewBuild(player.serverLevel(), player, hit, tool);
+            case DEFAULT -> air ? List.of() : previewBuild(player.level(), player, hit, tool);
             case ANGEL -> air
-                    ? previewAngelAir(player.serverLevel(), player, tool)
-                    : previewAngel(player.serverLevel(), player, hit, tool);
-            case DESTRUCTION -> air ? List.of() : previewDestroy(player.serverLevel(), player, hit);
+                    ? previewAngelAir(player.level(), player, tool)
+                    : previewAngel(player.level(), player, hit, tool);
+            case DESTRUCTION -> air ? List.of() : previewDestroy(player.level(), player, hit);
         };
     }
 
@@ -91,7 +89,7 @@ public final class ConstructionWandLogic {
         if (!isEnabled(event.getItemStack())) return false;
 
         event.setCanceled(true);
-        event.setCancellationResult(InteractionResult.sidedSuccess(event.getLevel().isClientSide()));
+        event.setCancellationResult((event.getLevel().isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER));
         if (!(event.getLevel() instanceof ServerLevel level)
                 || !(event.getEntity() instanceof ServerPlayer player)) {
             return true;
@@ -448,7 +446,7 @@ public final class ConstructionWandLogic {
         }
 
         // Prefer non-offhand items: consume the main inventory before falling back to the offhand.
-        for (ItemStack stack : player.getInventory().items) {
+        for (ItemStack stack : player.getInventory().getNonEquipmentItems()) {
             if (stack.getItem() == targetItem && !stack.isEmpty()) {
                 return new Supply(stack, false, InteractionHand.MAIN_HAND);
             }
@@ -499,7 +497,7 @@ public final class ConstructionWandLogic {
         long count = 0;
         ItemStack offhand = player.getOffhandItem();
         if (offhand.getItem() == targetItem) count += offhand.getCount();
-        for (ItemStack stack : player.getInventory().items) {
+        for (ItemStack stack : player.getInventory().getNonEquipmentItems()) {
             if (stack.getItem() == targetItem) count += stack.getCount();
         }
         return count;

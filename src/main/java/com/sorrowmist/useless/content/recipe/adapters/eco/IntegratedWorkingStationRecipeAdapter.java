@@ -10,7 +10,7 @@ import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.FluidIngredientAllocator;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -31,8 +31,8 @@ import java.util.Map;
 public final class IntegratedWorkingStationRecipeAdapter
         implements IRecipeAdapter<IntegratedWorkingStationRecipe> {
     private static final Logger LOGGER = LogUtils.getLogger();
-    private static final ResourceLocation INTEGRATED_WORKING_STATION =
-            ResourceLocation.fromNamespaceAndPath("neoecoae", "integrated_working_station");
+    private static final Identifier INTEGRATED_WORKING_STATION =
+            Identifier.fromNamespaceAndPath("neoecoae", "integrated_working_station");
 
     @Override
     public Class<IntegratedWorkingStationRecipe> getRecipeClass() {
@@ -41,7 +41,7 @@ public final class IntegratedWorkingStationRecipeAdapter
 
     @Override
     public ItemStack getMoldItem() {
-        return new ItemStack(BuiltInRegistries.ITEM.get(INTEGRATED_WORKING_STATION));
+        return new ItemStack(BuiltInRegistries.ITEM.getValue(INTEGRATED_WORKING_STATION));
     }
 
     @Override
@@ -70,9 +70,9 @@ public final class IntegratedWorkingStationRecipeAdapter
             return List.of();
         }
 
-        RecipeManager recipeManager = level.getRecipeManager();
+        RecipeManager recipeManager = (RecipeManager) level.recipeAccess();
         List<RecipeHolder<IntegratedWorkingStationRecipe>> matches = new ArrayList<>();
-        for (RecipeHolder<IntegratedWorkingStationRecipe> holder : recipeManager.getAllRecipesFor(
+        for (RecipeHolder<IntegratedWorkingStationRecipe> holder : recipeManager.recipeMap().byType(
                 NERecipeTypes.INTEGRATED_WORKING_STATION.get())) {
             Converted converted = convertData(holder.value());
             if (converted != null
@@ -85,7 +85,7 @@ public final class IntegratedWorkingStationRecipeAdapter
     }
 
     private AdvancedAlloyFurnaceRecipe createRecipe(
-            ResourceLocation id, Converted converted) {
+            Identifier id, Converted converted) {
         return new AdvancedAlloyFurnaceRecipe(
                 id,
                 converted.itemInputs(),
@@ -96,7 +96,7 @@ public final class IntegratedWorkingStationRecipeAdapter
                 List.of(),
                 converted.energy(),
                 AdapterUtils.DEFAULT_PROCESS_TIME,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 List.of(AdapterUtils.toMoldIngredient(getMoldItem())),
                 AlloyFurnaceMode.NORMAL
@@ -128,12 +128,12 @@ public final class IntegratedWorkingStationRecipeAdapter
             AdapterUtils.mergeIngredient(requirements, input.ingredient(), input.count());
         }
 
-        SizedFluidIngredient inputFluid = source.inputFluid();
+        SizedFluidIngredient inputFluid = source.inputFluid().orElse(null);
         if (inputFluid == null || inputFluid.ingredient() == null) {
             return null;
         }
         List<SizedFluidIngredient> inputFluids = List.of();
-        if (!inputFluid.ingredient().isEmpty()) {
+        if (!inputFluid.ingredient().fluids().isEmpty()) {
             if (inputFluid.amount() <= 0) {
                 return null;
             }

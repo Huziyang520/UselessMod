@@ -22,12 +22,14 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 public final class ModItems {
@@ -226,9 +228,9 @@ public final class ModItems {
             () -> new BlockItem(ModBlocks.TEMPERATURE_REGULATOR.get(), new Item.Properties()) {
                 @Override
                 public void appendHoverText(ItemStack stack, Item.TooltipContext context,
-                                            List<Component> tooltip, TooltipFlag flag) {
-                    super.appendHoverText(stack, context, tooltip, flag);
-                    tooltip.add(Component.translatable("tooltip.useless_mod.temperature_regulator"));
+                                            TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flag) {
+                    super.appendHoverText(stack, context, display, tooltip, flag);
+                    tooltip.accept(Component.translatable("tooltip.useless_mod.temperature_regulator"));
                 }
             }
     );
@@ -270,8 +272,7 @@ public final class ModItems {
             () -> PatternDetailsHelper.<OmniversalPatternDetails>encodedPatternItemBuilder(
                             OmniversalPatternDetails::decode)
                     .invalidPatternTooltip(AEProcessingPattern::getInvalidPatternTooltip)
-                    .itemProperties(new Item.Properties().stacksTo(1))
-                    .build());
+                    .build(new Item.Properties().stacksTo(1)));
     public static final DeferredItem<OmniversalPatternConverterItem> OMNIVERSAL_PATTERN_CONVERTER = registerAndAdd(
             "omniversal_pattern_converter",
             () -> new OmniversalPatternConverterItem());

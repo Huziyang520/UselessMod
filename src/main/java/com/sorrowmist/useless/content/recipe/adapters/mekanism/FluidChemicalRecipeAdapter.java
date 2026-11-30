@@ -11,7 +11,7 @@ import mekanism.api.recipes.MekanismRecipeTypes;
 import mekanism.api.recipes.ingredients.ChemicalStackIngredient;
 import mekanism.api.recipes.ingredients.FluidStackIngredient;
 import mekanism.common.registries.MekanismBlocks;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -77,9 +77,9 @@ public final class FluidChemicalRecipeAdapter implements IRecipeAdapter<FluidChe
             Level level, Map<Ingredient, Long> mergedInputs, Map<FluidStack, Long> mergedFluids,
             Map<AEKey, Long> mergedKeys, @Nullable ItemStack mold) {
         if (level == null || mergedFluids.isEmpty() || mergedKeys.isEmpty() || !matchesMold(mold)) return List.of();
-        RecipeManager manager = level.getRecipeManager();
+        RecipeManager manager = (RecipeManager) level.recipeAccess();
         List<RecipeHolder<FluidChemicalToChemicalRecipe>> result = new ArrayList<>();
-        for (RecipeHolder<FluidChemicalToChemicalRecipe> holder : manager.getAllRecipesFor(
+        for (RecipeHolder<FluidChemicalToChemicalRecipe> holder : manager.recipeMap().byType(
                 MekanismRecipeTypes.TYPE_WASHING.value())) {
             FluidChemicalToChemicalRecipe recipe = holder.value();
             if (MekanismChemicalRecipeSupport.matchesFluid(mergedFluids, recipe.getFluidInput())
@@ -91,7 +91,7 @@ public final class FluidChemicalRecipeAdapter implements IRecipeAdapter<FluidChe
     }
 
     private static String id(ChemicalStack stack) {
-        ResourceLocation id = stack.getChemicalHolder().getKey().location();
+        Identifier id = stack.getChemicalHolder().getKey().identifier();
         return id.getNamespace() + "_" + id.getPath().replace('/', '_');
     }
 }

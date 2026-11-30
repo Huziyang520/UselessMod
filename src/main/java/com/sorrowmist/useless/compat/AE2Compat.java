@@ -13,6 +13,7 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -49,32 +50,32 @@ public class AE2Compat {
         // 1. 获取绑定坐标组件
         GlobalPos linkedPos = tool.get(UComponents.WIRELESS_LINK_TARGET.get());
         if (linkedPos == null) {
-            player.displayClientMessage(Component.translatable("gui.useless_mod.ae2.not_bound"), true);
+            ((ServerPlayer) player).sendSystemMessage(Component.translatable("gui.useless_mod.ae2.not_bound"), true);
             return 0;
         }
         BlockPos pos = linkedPos.pos();
 
         // 2. 服务器安全检查
-        MinecraftServer server = player.getServer();
+        MinecraftServer server = player.level().getServer();
         if (server == null) return 0;
 
         // 3. 获取目标维度世界并检查区块是否加载
         ServerLevel targetLevel = server.getLevel(linkedPos.dimension());
         if (targetLevel == null || !targetLevel.isLoaded(pos)) {
-            player.displayClientMessage(Component.translatable("gui.useless_mod.ae2.chunk_not_loaded"), true);
+            ((ServerPlayer) player).sendSystemMessage(Component.translatable("gui.useless_mod.ae2.chunk_not_loaded"), true);
             return 0;
         }
 
         // 4. 获取 BlockEntity 并验证类型
         BlockEntity be = targetLevel.getBlockEntity(pos);
         if (!(be instanceof WirelessAccessPointBlockEntity wap)) {
-            player.displayClientMessage(Component.translatable("gui.useless_mod.ae2.invalid_target"), true);
+            ((ServerPlayer) player).sendSystemMessage(Component.translatable("gui.useless_mod.ae2.invalid_target"), true);
             return 0;
         }
 
         // 5. 检查无线访问点是否在线
         if (!wap.getMainNode().isOnline()) {
-            player.displayClientMessage(Component.translatable("gui.useless_mod.ae2.offline"), true);
+            ((ServerPlayer) player).sendSystemMessage(Component.translatable("gui.useless_mod.ae2.offline"), true);
             return 0;
         }
 
@@ -144,7 +145,7 @@ public class AE2Compat {
     @Nullable
     public static LinkedGridAccess resolveLinkedGrid(ItemStack tool, Player player) {
         GlobalPos linkedPos = tool.get(UComponents.WIRELESS_LINK_TARGET.get());
-        MinecraftServer server = player.getServer();
+        MinecraftServer server = player.level().getServer();
         if (linkedPos == null || server == null) return null;
         ServerLevel targetLevel = server.getLevel(linkedPos.dimension());
         if (targetLevel == null || !targetLevel.isLoaded(linkedPos.pos())) return null;

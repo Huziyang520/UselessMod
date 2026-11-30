@@ -2,11 +2,9 @@ package com.sorrowmist.useless.content.recipe;
 
 import com.sorrowmist.useless.content.items.EndlessBeafItem;
 import com.sorrowmist.useless.init.ModRecipeSerializers;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.Unbreakable;
-import net.minecraft.world.item.crafting.CraftingBookCategory;
+import net.minecraft.util.Unit;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CustomRecipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
@@ -19,7 +17,7 @@ import net.minecraft.world.level.Level;
  * <ul>
  *   <li>合成格里恰好有 <b>1 个</b>非造化杖物品，且<b>至少 1 个</b>造化杖变体；</li>
  *   <li>该物品<b>尚未</b>带 {@code DataComponents.UNBREAKABLE}（已不可破坏的不再参与）；</li>
- *   <li>2×2 与 3×3 都可用（{@link #canCraftInDimensions}）。</li>
+ *   <li>2×2 与 3×3 都可用。</li>
  * </ul>
  * 产出 = 该物品本体（保留 NBT / 组件），额外打上 {@code UNBREAKABLE}。
  * <p>
@@ -28,8 +26,8 @@ import net.minecraft.world.level.Level;
  * {@code getRemainingItems} 自动返还（本类刻意<b>不</b>覆写它）。
  */
 public class BeefUnbreakableRecipe extends CustomRecipe {
-    public BeefUnbreakableRecipe(CraftingBookCategory category) {
-        super(category);
+    public BeefUnbreakableRecipe() {
+        super();
     }
 
     @Override
@@ -38,24 +36,18 @@ public class BeefUnbreakableRecipe extends CustomRecipe {
     }
 
     @Override
-    public ItemStack assemble(CraftingInput input, HolderLookup.Provider registries) {
+    public ItemStack assemble(CraftingInput input) {
         ItemStack target = findTarget(input);
         if (target == null) {
             return ItemStack.EMPTY;
         }
         ItemStack result = target.copyWithCount(1);
-        result.set(DataComponents.UNBREAKABLE, new Unbreakable(true));
+        result.set(DataComponents.UNBREAKABLE, Unit.INSTANCE);
         return result;
     }
 
     @Override
-    public boolean canCraftInDimensions(int width, int height) {
-        // 2×2 与 3×3 都支持
-        return width * height >= 2;
-    }
-
-    @Override
-    public RecipeSerializer<?> getSerializer() {
+    public RecipeSerializer<? extends CustomRecipe> getSerializer() {
         return ModRecipeSerializers.BEEF_UNBREAKABLE_SERIALIZER.get();
     }
 

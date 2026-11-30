@@ -7,10 +7,10 @@ import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.LongSizedFluidIngredient;
 import com.sorrowmist.useless.content.recipe.RecipeSourceIds;
-import com.sorrowmist.useless.content.recipe.adapters.delight.DelightRecipeAdapterUtils;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.fluids.FluidStack;
 import org.jetbrains.annotations.Nullable;
@@ -65,7 +65,7 @@ public final class KegPouringRecipeAdapter implements IRecipeAdapter<KegPouringR
                 List.of(),
                 AdapterUtils.DEFAULT_ENERGY,
                 AdapterUtils.DEFAULT_PROCESS_TIME,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 List.of(AdapterUtils.toMoldIngredient(getMoldItem())),
                 AlloyFurnaceMode.NORMAL
@@ -83,8 +83,7 @@ public final class KegPouringRecipeAdapter implements IRecipeAdapter<KegPouringR
         }
 
         List<RecipeHolder<KegPouringRecipe>> matches = new ArrayList<>();
-        for (RecipeHolder<KegPouringRecipe> holder : DelightRecipeAdapterUtils.allOf(
-                level.getRecipeManager(), KegPouringRecipe.class)) {
+                (RecipeManager) level.recipeAccess(), KegPouringRecipe.class)) {
             KegPouringRecipe source = holder.value();
             FluidStack fluid = toFluidStack(source.getRawFluid());
             ItemStack container = source.getContainer();
@@ -96,7 +95,6 @@ public final class KegPouringRecipeAdapter implements IRecipeAdapter<KegPouringR
                     new CountedIngredient(Ingredient.of(container.copyWithCount(1)), 1L));
             List<LongSizedFluidIngredient> fluidRequirements = List.of(
                     LongSizedFluidIngredient.from(fluid));
-            if (DelightRecipeAdapterUtils.matchesItems(itemRequirements, mergedInputs, List.of())
                     && DelightRecipeAdapterUtils.matchesFluids(fluidRequirements, mergedFluids)) {
                 matches.add(holder);
             }

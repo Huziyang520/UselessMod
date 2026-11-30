@@ -8,7 +8,7 @@ import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import de.ellpeck.actuallyadditions.mod.blocks.ActuallyBlocks;
 import de.ellpeck.actuallyadditions.mod.crafting.ActuallyRecipes;
 import de.ellpeck.actuallyadditions.mod.crafting.LaserRecipe;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -46,12 +46,12 @@ public class LaserRecipeAdapter implements IRecipeAdapter<LaserRecipe> {
         if (holder == null) return null;
 
         LaserRecipe originalRecipe = holder.value();
-        ResourceLocation originalId = holder.id();
+        Identifier originalId = holder.id();
 
         // 获取输入材料
         List<CountedIngredient> countedIngredients = new ArrayList<>();
         Ingredient input = originalRecipe.getInput();
-        if (input != null && input.getItems().length > 0) {
+        if (input != null && AdapterUtils.itemStacks(input).length > 0) {
             countedIngredients.add(new CountedIngredient(input, 1L));
         }
 
@@ -79,7 +79,7 @@ public class LaserRecipeAdapter implements IRecipeAdapter<LaserRecipe> {
                 List.of(),           // 无流体输出
                 energy,              // 使用配方的能量消耗
                 AdapterUtils.DEFAULT_PROCESS_TIME,
-                Ingredient.EMPTY,    // 无催化剂
+                Ingredient.of(),    // 无催化剂
                 0,
                 moldIngredient,      // 原子再构机作为模具
                 AlloyFurnaceMode.NORMAL
@@ -91,8 +91,8 @@ public class LaserRecipeAdapter implements IRecipeAdapter<LaserRecipe> {
     public List<RecipeHolder<LaserRecipe>> findMatchingRecipes(Level level, Map<Ingredient, Long> mergedInputs, Map<FluidStack, Long> mergedFluids, @Nullable ItemStack mold) {
         if (mergedInputs.isEmpty() || level == null) return List.of();
 
-        RecipeManager recipeManager = level.getRecipeManager();
-        List<RecipeHolder<LaserRecipe>> recipes = recipeManager.getAllRecipesFor(ActuallyRecipes.Types.LASER.get());
+        RecipeManager recipeManager = (RecipeManager) level.recipeAccess();
+        List<RecipeHolder<LaserRecipe>> recipes = recipeManager.recipeMap().byType(ActuallyRecipes.Types.LASER.get());
 
         return recipes.stream().filter(holder -> {
             Ingredient input = holder.value().getInput();

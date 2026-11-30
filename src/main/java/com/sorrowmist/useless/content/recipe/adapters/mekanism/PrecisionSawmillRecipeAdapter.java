@@ -87,7 +87,7 @@ public class PrecisionSawmillRecipeAdapter implements IRecipeAdapter<SawmillReci
                 List.of(),
                 AdapterUtils.mekanismEnergyCost(AdapterUtils.MEKANISM_ENRICHMENT_CHAMBER_ENERGY_PER_TICK, multiplier),
                 AdapterUtils.mekanismProcessTime(multiplier),
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 AdapterUtils.toMoldIngredient(getMoldItem()),
                 AlloyFurnaceMode.NORMAL
@@ -105,8 +105,8 @@ public class PrecisionSawmillRecipeAdapter implements IRecipeAdapter<SawmillReci
             return List.of();
         }
 
-        RecipeManager recipeManager = level.getRecipeManager();
-        List<RecipeHolder<SawmillRecipe>> recipes = recipeManager.getAllRecipesFor(
+        RecipeManager recipeManager = (RecipeManager) level.recipeAccess();
+        List<RecipeHolder<SawmillRecipe>> recipes = recipeManager.recipeMap().byType(
                 MekanismRecipeTypes.TYPE_SAWING.value()
         );
 

@@ -73,9 +73,9 @@ public final class NucleosynthesizingRecipeAdapter implements IRecipeAdapter<Nuc
             Level level, Map<Ingredient, Long> mergedInputs, Map<FluidStack, Long> mergedFluids,
             Map<AEKey, Long> mergedKeys, @Nullable ItemStack mold) {
         if (level == null || mergedInputs.isEmpty() || mergedKeys.isEmpty() || !matchesMold(mold)) return List.of();
-        RecipeManager manager = level.getRecipeManager();
+        RecipeManager manager = (RecipeManager) level.recipeAccess();
         List<RecipeHolder<NucleosynthesizingRecipe>> result = new ArrayList<>();
-        for (RecipeHolder<NucleosynthesizingRecipe> holder : manager.getAllRecipesFor(
+        for (RecipeHolder<NucleosynthesizingRecipe> holder : manager.recipeMap().byType(
                 MekanismRecipeTypes.TYPE_NUCLEOSYNTHESIZING.value())) {
             NucleosynthesizingRecipe recipe = holder.value();
             if (!MekanismChemicalRecipeSupport.matchesItem(mergedInputs, recipe.getItemInput())) continue;
@@ -95,7 +95,7 @@ public final class NucleosynthesizingRecipeAdapter implements IRecipeAdapter<Nuc
     }
 
     private static String id(ChemicalStack stack) {
-        var id = stack.getChemicalHolder().getKey().location();
+        var id = stack.getChemicalHolder().getKey().identifier();
         return id.getNamespace() + "_" + id.getPath().replace('/', '_');
     }
 }

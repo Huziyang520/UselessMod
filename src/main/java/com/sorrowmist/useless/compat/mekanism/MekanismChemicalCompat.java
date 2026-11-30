@@ -21,7 +21,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -80,7 +80,7 @@ public final class MekanismChemicalCompat {
         }
 
         @Override
-        public @Nullable ResourceLocation chemicalIdOf(Object typeKey) {
+        public @Nullable Identifier chemicalIdOf(Object typeKey) {
             return MekanismChemicalCompat.chemicalIdOf(typeKey);
         }
     }
@@ -97,7 +97,7 @@ public final class MekanismChemicalCompat {
      * 的异类实现）。此时过滤器里的通配符对化学品恒不匹配。</p>
      */
     @Nullable
-    public static ResourceLocation chemicalIdOf(Object typeKey) {
+    public static Identifier chemicalIdOf(Object typeKey) {
         if (typeKey instanceof Holder<?> holder) {
             return holder.unwrapKey().map(ResourceKey::location).orElse(null);
         }

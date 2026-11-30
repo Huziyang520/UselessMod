@@ -20,6 +20,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.world.item.crafting.RecipeManager;
 
 /** 转换充能器配方并保留需要继承的物品组件。 */
 public final class ChargerRecipeAdapter implements IRecipeAdapter<ChargerChargingRecipe> {
@@ -35,7 +36,7 @@ public final class ChargerRecipeAdapter implements IRecipeAdapter<ChargerChargin
 
     @Override
     public ItemStack getMoldItem() {
-        ItemStack[] options = Multiblock4DRecipeAdapter.mold("charger").getItems();
+        ItemStack[] options = AdapterUtils.itemStacks(Multiblock4DRecipeAdapter.mold("charger"));
         return options.length == 0 ? ItemStack.EMPTY : options[0].copy();
     }
 
@@ -47,14 +48,14 @@ public final class ChargerRecipeAdapter implements IRecipeAdapter<ChargerChargin
         if (source.getPower() >= 0 || source.getIngredient().isEmpty() || source.getResult().isEmpty()
                 || mold.isEmpty()) return List.of();
         if (Multiblock4DRecipeAdapter.mold("charged_neutronium_ingot").test(source.getResult())) {
-            return convertCharged(holder, level, List.of(source.getIngredient().getItems()));
+            return convertCharged(holder, level, List.of(AdapterUtils.itemStacks(source.getIngredient())));
         }
         return List.of(new AdvancedAlloyFurnaceRecipe(
                 AdapterUtils.convertedId(holder.id()), List.of(new CountedIngredient(source.getIngredient(), 1)),
                 List.of(), List.of(), List.of(source.getResult().copy()), List.of(), List.of(),
                 AdapterUtils.energyForProcessTime(AdapterUtils.DEFAULT_PROCESS_TIME),
                 AdapterUtils.DEFAULT_PROCESS_TIME,
-                Ingredient.EMPTY, 0, List.of(mold), AlloyFurnaceMode.NORMAL));
+                Ingredient.of(), 0, List.of(mold), AlloyFurnaceMode.NORMAL));
     }
 
     @Override
@@ -84,7 +85,7 @@ public final class ChargerRecipeAdapter implements IRecipeAdapter<ChargerChargin
                     List.of(new CountedIngredient(exact, 1)), List.of(), List.of(), List.of(output), List.of(), List.of(),
                     AdapterUtils.energyForProcessTime(AdapterUtils.DEFAULT_PROCESS_TIME),
                     AdapterUtils.DEFAULT_PROCESS_TIME,
-                    Ingredient.EMPTY, 0, List.of(mold), AlloyFurnaceMode.NORMAL);
+                    Ingredient.of(), 0, List.of(mold), AlloyFurnaceMode.NORMAL);
             var variantId = id.withSuffix("/" + AlloyFurnaceRecipeFingerprint.create(preview, level.registryAccess()));
             recipes.add(new AdvancedAlloyFurnaceRecipe(variantId, preview.inputs(), preview.inputFluids(),
                     preview.keyInputs(), preview.outputs(), preview.outputFluids(), preview.keyOutputs(),
@@ -101,7 +102,7 @@ public final class ChargerRecipeAdapter implements IRecipeAdapter<ChargerChargin
             @Nullable ItemStack mold) {
         if (level == null || mergedInputs == null || !matchesMold(mold)) return List.of();
         List<RecipeHolder<ChargerChargingRecipe>> matches = new ArrayList<>();
-        for (RecipeHolder<?> candidate : level.getRecipeManager().getRecipes()) {
+        for (RecipeHolder<?> candidate : (RecipeManager) level.recipeAccess().getRecipes()) {
             if (!(candidate.value() instanceof ChargerChargingRecipe)) continue;
             RecipeHolder<ChargerChargingRecipe> typed = (RecipeHolder<ChargerChargingRecipe>) candidate;
             if (!convertAll(typed, level).isEmpty()

@@ -7,6 +7,7 @@ import com.sorrowmist.useless.content.recipe.adapters.neovitae.AthanorRecipeAdap
 import com.sorrowmist.useless.content.recipe.adapters.neovitae.HellfireForgeRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.adapters.neovitae.TabulaVitaeRecipeAdapter;
 
+
 /** Optional Neo Vitae entrypoint. This class is only loaded when Neo Vitae is present. */
 public final class NeoVitaeRecipeCompatLoader {
     private NeoVitaeRecipeCompatLoader() {

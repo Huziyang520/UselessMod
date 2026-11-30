@@ -4,6 +4,7 @@ import com.sorrowmist.useless.content.blockentities.multiblock.MultiblockAlloyFu
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
@@ -14,8 +15,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.redstone.Orientation;
 import org.jetbrains.annotations.Nullable;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.MenuProvider;
@@ -30,7 +33,7 @@ import com.sorrowmist.useless.core.component.UComponents;
 import java.util.List;
 
 public final class MultiblockAlloyFurnaceCoreBlock extends Block implements EntityBlock {
-    public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final BooleanProperty FORMED = BooleanProperty.create("formed");
     public static final EnumProperty<MultiblockFurnaceActivity> ACTIVITY =
             EnumProperty.create("activity", MultiblockFurnaceActivity.class);
@@ -44,12 +47,12 @@ public final class MultiblockAlloyFurnaceCoreBlock extends Block implements Enti
     }
 
     @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-        if (!state.is(newState.getBlock()) && !level.isClientSide
+    protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
+        if (!level.isClientSide()
                 && level.getBlockEntity(pos) instanceof MultiblockAlloyFurnaceCoreBlockEntity core) {
             core.cancelAllTasksForRemoval();
         }
-        super.onRemove(state, level, pos, newState, movedByPiston);
+        super.affectNeighborsAfterRemoval(state, level, pos, movedByPiston);
     }
 
     @Override
@@ -72,7 +75,7 @@ public final class MultiblockAlloyFurnaceCoreBlock extends Block implements Enti
     public void setPlacedBy(Level level, BlockPos pos, BlockState state,
                             @Nullable LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
-        if (!level.isClientSide && level.getBlockEntity(pos) instanceof MultiblockAlloyFurnaceCoreBlockEntity core) {
+        if (!level.isClientSide() && level.getBlockEntity(pos) instanceof MultiblockAlloyFurnaceCoreBlockEntity core) {
             MultiblockRecoveryData recovery = stack.get(UComponents.MULTIBLOCK_RECOVERY_DATA.get());
             if (recovery != null) core.restoreRecoveryData(recovery);
         }
@@ -90,8 +93,8 @@ public final class MultiblockAlloyFurnaceCoreBlock extends Block implements Enti
 
     @Override
     protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock,
-                                   BlockPos neighborPos, boolean movedByPiston) {
-        super.neighborChanged(state, level, pos, neighborBlock, neighborPos, movedByPiston);
+                                   @Nullable Orientation orientation, boolean movedByPiston) {
+        super.neighborChanged(state, level, pos, neighborBlock, orientation, movedByPiston);
         if (level.getBlockEntity(pos) instanceof MultiblockAlloyFurnaceCoreBlockEntity core) {
             core.requestStructureValidation();
         }
@@ -100,10 +103,10 @@ public final class MultiblockAlloyFurnaceCoreBlock extends Block implements Enti
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
                                                Player player, BlockHitResult hitResult) {
-        if (!level.isClientSide && level.getBlockEntity(pos) instanceof MenuProvider provider) {
+        if (!level.isClientSide() && level.getBlockEntity(pos) instanceof MenuProvider provider) {
             player.openMenu(provider, buffer -> buffer.writeBlockPos(pos));
         }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return (level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER);
     }
 
     @Override
@@ -115,7 +118,7 @@ public final class MultiblockAlloyFurnaceCoreBlock extends Block implements Enti
     @SuppressWarnings("unchecked")
     public @Nullable <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type) {
-        return level.isClientSide ? null : (lvl, pos, blockState, blockEntity) -> {
+        return level.isClientSide() ? null : (lvl, pos, blockState, blockEntity) -> {
             if (blockEntity instanceof MultiblockAlloyFurnaceCoreBlockEntity core) {
                 core.serverTick();
             }

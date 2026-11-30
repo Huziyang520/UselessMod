@@ -11,7 +11,7 @@ import com.sorrowmist.useless.content.machines.advanced_alloy_furnace.catalyst.R
 import com.sorrowmist.useless.content.recipe.AdvancedAlloyFurnaceRecipe;
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -161,7 +161,7 @@ public final class AlloyFurnaceBigIntegerCrafting {
         if (level == null) {
             return fallback;
         }
-        ResourceLocation dimension = level.dimension().location();
+        Identifier dimension = level.dimension().identifier();
         return dimension + "@" + pos.getX() + "," + pos.getY() + "," + pos.getZ();
     }
 

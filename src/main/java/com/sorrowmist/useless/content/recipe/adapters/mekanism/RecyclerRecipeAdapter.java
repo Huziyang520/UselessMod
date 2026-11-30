@@ -10,7 +10,7 @@ import com.sorrowmist.useless.content.recipe.AdvancedAlloyFurnaceRecipe;
 import com.sorrowmist.useless.content.recipe.AlloyFurnaceRecipeFingerprint;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -21,6 +21,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.world.item.crafting.RecipeManager;
 
 /** Exposes every possible MoreMachine Recycler output as a water-only recipe. */
 public final class RecyclerRecipeAdapter extends MekanismSyntheticRecipeAdapter {
@@ -39,7 +40,7 @@ public final class RecyclerRecipeAdapter extends MekanismSyntheticRecipeAdapter 
         }
 
         List<ItemStack> outputs = new ArrayList<>();
-        for (RecipeHolder<RecyclerRecipe> holder : level.getRecipeManager().getAllRecipesFor(
+        for (RecipeHolder<RecyclerRecipe> holder : ((RecipeManager) level.recipeAccess()).recipeMap().byType(
                 MoreMachineRecipeTypes.TYPE_RECYCLER.value())) {
             RecyclerRecipe source = holder.value();
             if (source == null || source.isIncomplete() || source.getOutputChance() <= 0) {
@@ -60,7 +61,7 @@ public final class RecyclerRecipeAdapter extends MekanismSyntheticRecipeAdapter 
 
         List<RecipeHolder<MekanismSyntheticRecipe>> result = new ArrayList<>(outputs.size());
         for (ItemStack output : outputs) {
-            ResourceLocation id = recipeId(output, level.registryAccess());
+            Identifier id = recipeId(output, level.registryAccess());
             AdvancedAlloyFurnaceRecipe converted = MekanismChemicalRecipeSupport.recipe(
                     id,
                     List.of(),
@@ -102,12 +103,12 @@ public final class RecyclerRecipeAdapter extends MekanismSyntheticRecipeAdapter 
      * 只含物品注册名与数量是不够的：同物品同数量而组件不同的产物会同时存在并产生相同 id。
      * 此处复用指纹模块的物品栈编码，它递归规范化组件映射，只由数据内容决定结果。</p>
      */
-    private static ResourceLocation recipeId(ItemStack output, HolderLookup.Provider registries) {
-        ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(output.getItem());
+    private static Identifier recipeId(ItemStack output, HolderLookup.Provider registries) {
+        Identifier itemId = BuiltInRegistries.ITEM.getKey(output.getItem());
         String prefix = itemId == null
                 ? "unregistered"
                 : itemId.getNamespace() + "_" + itemId.getPath().replace('/', '_');
-        return ResourceLocation.fromNamespaceAndPath(
+        return Identifier.fromNamespaceAndPath(
                 "mekmm", "recycler_water_" + prefix + "_" + output.getCount() + "_"
                         + AdapterUtils.stableHash(
                                 AlloyFurnaceRecipeFingerprint.safeItemStack(output, registries)));

@@ -44,3 +44,5 @@ references/
 .workbuddy
 .workbuddy-ai
 .planning
+# 构建日志与临时脚本
+.scratch/

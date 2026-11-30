@@ -70,7 +70,7 @@ public final class DimensionalMatterAssemblerRecipeAdapter
                 AdapterUtils.convertedId(holder.id()), items, fluids, List.of(),
                 List.of(), List.of(), keyOutputs,
                 UfoRecipeAdapterSupport.energy(source.getEnergy()), source.getTime(),
-                Ingredient.EMPTY, 0, AdapterUtils.toMoldIngredient(getMoldItem()),
+                Ingredient.of(), 0, AdapterUtils.toMoldIngredient(getMoldItem()),
                 AlloyFurnaceMode.NORMAL));
     }
 }

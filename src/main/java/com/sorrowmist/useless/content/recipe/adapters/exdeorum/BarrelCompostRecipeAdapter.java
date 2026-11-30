@@ -11,6 +11,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.fluids.FluidStack;
 import org.jetbrains.annotations.Nullable;
@@ -65,7 +66,7 @@ public final class BarrelCompostRecipeAdapter implements IRecipeAdapter<BarrelCo
 
         List<RecipeHolder<BarrelCompostRecipe>> matches = new ArrayList<>();
         for (RecipeHolder<BarrelCompostRecipe> holder : ExDeorumRecipeAdapterUtils.allOf(
-                level.getRecipeManager(), BarrelCompostRecipe.class)) {
+                (RecipeManager) level.recipeAccess(), BarrelCompostRecipe.class)) {
             BarrelCompostRecipe recipe = holder.value();
             if (recipe == null || AdapterUtils.isIngredientEmpty(recipe.ingredient)) {
                 continue;
@@ -105,7 +106,7 @@ public final class BarrelCompostRecipeAdapter implements IRecipeAdapter<BarrelCo
                 List.of(),
                 ExDeorumRecipeAdapterUtils.energyFor(processTime),
                 processTime,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 ExDeorumRecipeAdapterUtils.barrelMolds(),
                 AlloyFurnaceMode.NORMAL));

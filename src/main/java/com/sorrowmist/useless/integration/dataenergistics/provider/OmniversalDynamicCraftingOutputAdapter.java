@@ -13,7 +13,7 @@ import com.sorrowmist.useless.content.machines.advanced_alloy_furnace.ae.SmartDo
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
@@ -34,10 +34,10 @@ import java.util.Optional;
  */
 public final class OmniversalDynamicCraftingOutputAdapter implements DynamicCraftingOutputAdapter {
     /** 注册 id，同时也是去重与诊断用的稳定标识。 */
-    public static final ResourceLocation ID = UselessMod.id("omniversal_pattern");
+    public static final Identifier ID = UselessMod.id("omniversal_pattern");
 
     @Override
-    public @NotNull ResourceLocation id() {
+    public @NotNull Identifier id() {
         return ID;
     }
 
@@ -61,7 +61,7 @@ public final class OmniversalDynamicCraftingOutputAdapter implements DynamicCraf
             }
             // ID 模式不携带配方标签，标签参数必须为空（数据能源在构造时会校验）。
             declared.add(new DynamicCraftingOutput(
-                    output, ProcessingMatchMode.ID, ObjectLists.<ResourceLocation>emptyList()));
+                    output, ProcessingMatchMode.ID, ObjectLists.<Identifier>emptyList()));
         }
         return declared.isEmpty()
                 ? Optional.empty()

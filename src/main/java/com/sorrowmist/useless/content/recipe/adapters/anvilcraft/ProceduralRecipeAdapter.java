@@ -17,7 +17,7 @@ import dev.dubhe.anvilcraft.recipe.anvil.wrap.BlockProcessingRecipe;
 import dev.dubhe.anvilcraft.recipe.anvil.wrap.ItemInjectRecipe;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -35,6 +35,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import net.minecraft.world.item.crafting.RecipeManager;
 
 /** 将可静态验证的序列加工步骤合并为完整配方。 */
 public final class ProceduralRecipeAdapter implements IRecipeAdapter<ProceduralProcessRecipe> {
@@ -104,7 +105,7 @@ public final class ProceduralRecipeAdapter implements IRecipeAdapter<ProceduralP
                     int moldCount = -1;
                     Item additionalMold = null;
                     for (Holder<Block> block : processor.getBlocks()) {
-                        ResourceLocation id = BuiltInRegistries.BLOCK.getKey(block.value());
+                        Identifier id = BuiltInRegistries.BLOCK.getKey(block.value());
                         if (id == null || !id.getNamespace().equals("anvilcraft") || !PROCESSORS.contains(id.getPath())) {
                             return List.of();
                         }
@@ -141,9 +142,9 @@ public final class ProceduralRecipeAdapter implements IRecipeAdapter<ProceduralP
                     for (ItemIngredientPredicate predicate : step.getInputItems()) {
                         if (predicate.items().isEmpty() || !predicate.components().alwaysMatches()
                                 || !predicate.subPredicates().isEmpty() || predicate.count() <= 0
-                                || predicate.getItems().length == 0) return List.of();
+                                || AdapterUtils.itemStacks(predicate).length == 0) return List.of();
                         Ingredient material = predicate.items().get().unwrapKey().map(Ingredient::of)
-                                .orElseGet(() -> Ingredient.of(predicate.getItems()));
+                                .orElseGet(() -> Ingredient.of(AdapterUtils.itemStacks(predicate)));
                         AdapterUtils.mergeIngredient(materials, material, predicate.count());
                     }
                 } else {
@@ -154,7 +155,7 @@ public final class ProceduralRecipeAdapter implements IRecipeAdapter<ProceduralP
                 stepCount++;
             }
         }
-        Block wip = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("anvilcraft", "wip_block"));
+        Block wip = BuiltInRegistries.BLOCK.getValue(Identifier.fromNamespaceAndPath("anvilcraft", "wip_block"));
         if (current == wip) {
             ChanceBlockState result = source.getResultBlock();
             if (!certain(result)) return List.of();
@@ -167,7 +168,7 @@ public final class ProceduralRecipeAdapter implements IRecipeAdapter<ProceduralP
             return List.of(new AdvancedAlloyFurnaceRecipe(AdapterUtils.convertedId(holder.id()),
                     materials.entrySet().stream().map(entry -> new CountedIngredient(entry.getKey(), entry.getValue())).toList(),
                     List.of(), List.of(), List.of(new ItemStack(current)), List.of(), List.of(),
-                    energy, processTime, Ingredient.EMPTY, 0,
+                    energy, processTime, Ingredient.of(), 0,
                     molds, AlloyFurnaceMode.NORMAL));
         } catch (ArithmeticException exception) {
             return List.of();
@@ -178,7 +179,7 @@ public final class ProceduralRecipeAdapter implements IRecipeAdapter<ProceduralP
     private static ProcessorMold processorMold(BlockStatePredicate processor, Block block) {
         Item item = block.asItem();
         if (item == Items.AIR) return null;
-        ResourceLocation id = BuiltInRegistries.BLOCK.getKey(block);
+        Identifier id = BuiltInRegistries.BLOCK.getKey(block);
         if (id == null || !id.getPath().equals("neutron_irradiator")) return new ProcessorMold(item, 1, null);
         if (processor.getProperties().isEmpty()) return new ProcessorMold(item, 1, null);
         if (processor.getProperties().size() != 1) return null;
@@ -195,7 +196,7 @@ public final class ProceduralRecipeAdapter implements IRecipeAdapter<ProceduralP
             default -> null;
         };
         if (moldPath == null) return null;
-        Item anvilon = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("anvilcraft", moldPath));
+        Item anvilon = BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("anvilcraft", moldPath));
         return anvilon == Items.AIR ? null
                 : new ProcessorMold(anvilon, ANVILON_NEUTRON_IRRADIATOR_MOLD_COUNT, item);
     }
@@ -215,7 +216,7 @@ public final class ProceduralRecipeAdapter implements IRecipeAdapter<ProceduralP
             @Nullable ItemStack mold) {
         if (level == null || mergedInputs == null || !matchesMold(mold)) return List.of();
         List<RecipeHolder<ProceduralProcessRecipe>> matches = new ArrayList<>();
-        for (RecipeHolder<?> candidate : level.getRecipeManager().getRecipes()) {
+        for (RecipeHolder<?> candidate : (RecipeManager) level.recipeAccess().getRecipes()) {
             if (!(candidate.value() instanceof ProceduralProcessRecipe source)) continue;
             Ingredient initial = Multiblock4DRecipeAdapter.blockIngredient(source.getInitialBlock());
             if (!initial.isEmpty() && AdapterUtils.matchesRequired(mergedInputs, Map.of(initial, 1L))) {

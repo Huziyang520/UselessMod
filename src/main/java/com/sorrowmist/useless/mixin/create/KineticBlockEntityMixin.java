@@ -1,6 +1,5 @@
 package com.sorrowmist.useless.mixin.create;
 
-import com.sorrowmist.useless.compat.create.StaffLinkStressState;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -29,7 +28,7 @@ public abstract class KineticBlockEntityMixin {
     @Inject(method = "getGeneratedSpeed", at = @At("HEAD"), cancellable = true, require = 1)
     private void uselessMod$wirelessGeneratedSpeed(CallbackInfoReturnable<Float> cir) {
         KineticBlockEntity self = (KineticBlockEntity) (Object) this;
-        if (self.getLevel() == null || self.getLevel().isClientSide) {
+        if (self.getLevel() == null || self.getLevel().isClientSide()) {
             return;
         }
         StaffLinkStressState.INSTANCE.wirelessSpeed(self).ifPresent(cir::setReturnValue);
@@ -53,7 +52,7 @@ public abstract class KineticBlockEntityMixin {
     @Inject(method = "initialize", at = @At("TAIL"), require = 1)
     private void uselessMod$reseedWirelessClaim(CallbackInfo ci) {
         KineticBlockEntity self = (KineticBlockEntity) (Object) this;
-        if (self.getLevel() == null || self.getLevel().isClientSide) {
+        if (self.getLevel() == null || self.getLevel().isClientSide()) {
             return;
         }
         // 判据：自己在转、却不是任何东西的下游、自身又产生不了转速 —— 只可能是它。
@@ -94,19 +93,19 @@ public abstract class KineticBlockEntityMixin {
         if (self.network == null) {
             return;
         }
-        CompoundTag networkTag = compound.getCompound("Network");
+        CompoundTag networkTag = compound.getCompoundOrEmpty("Network");
         if (networkTag.isEmpty()) {
             return;
         }
         float extraCapacity = StaffLinkStressState.INSTANCE.additionalCapacity(self.network);
         if (extraCapacity != 0.0F) {
             networkTag.putFloat("Capacity",
-                    Math.max(0.0F, networkTag.getFloat("Capacity") - extraCapacity));
+                    Math.max(0.0F, networkTag.getFloatOr("Capacity", 0.0F) - extraCapacity));
         }
         float extraStress = StaffLinkStressState.INSTANCE.additionalStress(self.network);
         if (extraStress != 0.0F) {
             networkTag.putFloat("Stress",
-                    Math.max(0.0F, networkTag.getFloat("Stress") - extraStress));
+                    Math.max(0.0F, networkTag.getFloatOr("Stress", 0.0F) - extraStress));
         }
     }
 }

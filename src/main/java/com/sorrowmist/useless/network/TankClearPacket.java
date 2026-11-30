@@ -6,7 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
@@ -15,7 +15,7 @@ import org.jetbrains.annotations.NotNull;
 public class TankClearPacket implements CustomPacketPayload {
 
     public static final Type<TankClearPacket> TYPE = new Type<>(
-            ResourceLocation.fromNamespaceAndPath(UselessMod.MODID, "tank_clear"));
+            Identifier.fromNamespaceAndPath(UselessMod.MODID, "tank_clear"));
     public static final StreamCodec<FriendlyByteBuf, TankClearPacket> STREAM_CODEC = StreamCodec.of(
             (buf, pkt) -> {
                 buf.writeBlockPos(pkt.pos);

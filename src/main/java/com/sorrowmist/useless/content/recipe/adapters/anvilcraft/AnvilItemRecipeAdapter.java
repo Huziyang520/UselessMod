@@ -37,6 +37,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.world.item.crafting.RecipeManager;
 
 /** 转换铁砧工艺中可静态表达的物品加工配方。 */
 public final class AnvilItemRecipeAdapter implements IRecipeAdapter<AbstractProcessRecipe<?>> {
@@ -80,7 +81,7 @@ public final class AnvilItemRecipeAdapter implements IRecipeAdapter<AbstractProc
         for (ItemIngredientPredicate predicate : source.getInputItems()) {
             Ingredient ingredient = ingredient(predicate);
             if (ingredient.isEmpty() || predicate.count() <= 0) return List.of();
-            ItemStack[] options = predicate.getItems();
+            ItemStack[] options = AdapterUtils.itemStacks(predicate);
             if (options.length == 0) return List.of();
             // 流体储罐矿车的配方会将输入组件转移至产物，静态输出无法保留该状态。
             if (source instanceof UnpackRecipe && containsFluidTankMinecart(options)) return List.of();
@@ -104,7 +105,7 @@ public final class AnvilItemRecipeAdapter implements IRecipeAdapter<AbstractProc
                 weighted.add(new ExpectedOutputScaler.WeightedItemOutput(new ItemStack(result.state().getBlock()),
                         1, 1, chance.value()));
                 if (chance.value() < 1.0f) {
-                    ItemStack[] alternatives = Multiblock4DRecipeAdapter.blockIngredient(source.getFirstInputBlock()).getItems();
+                    ItemStack[] alternatives = AdapterUtils.itemStacks(Multiblock4DRecipeAdapter.blockIngredient(source.getFirstInputBlock()));
                     if (alternatives.length != 1) return List.of();
                     weighted.add(new ExpectedOutputScaler.WeightedItemOutput(alternatives[0], 1, 1, 1.0 - chance.value()));
                 }
@@ -127,20 +128,20 @@ public final class AnvilItemRecipeAdapter implements IRecipeAdapter<AbstractProc
         }
         return List.of(new AdvancedAlloyFurnaceRecipe(
                 AdapterUtils.convertedId(holder.id()), inputs, List.of(), List.of(), scaled.get().outputs(),
-                List.of(), List.of(), energy, time, Ingredient.EMPTY, 0, molds, AlloyFurnaceMode.NORMAL));
+                List.of(), List.of(), energy, time, Ingredient.of(), 0, molds, AlloyFurnaceMode.NORMAL));
     }
 
     private static List<Ingredient> molds(AbstractProcessRecipe<?> source) {
         Ingredient anvil = Ingredient.of(Items.ANVIL);
         if (source instanceof ItemCompressRecipe || source instanceof ItemCrushRecipe || source instanceof ItemInjectRecipe) return List.of(anvil);
         if (source instanceof MeshRecipe) {
-            ItemStack[] tables = Multiblock4DRecipeAdapter.mold("sifting_table").getItems();
+            ItemStack[] tables = AdapterUtils.itemStacks(Multiblock4DRecipeAdapter.mold("sifting_table"));
             if (tables.length == 0) return List.of();
             return List.of(anvil, Ingredient.of(Items.SCAFFOLDING, tables[0].getItem()));
         }
         if (source instanceof StampingRecipe) return List.of(anvil, Multiblock4DRecipeAdapter.mold("stamping_platform"));
         if (source instanceof UnpackRecipe) {
-            ItemStack[] unpacking = Multiblock4DRecipeAdapter.mold("unpacking_table").getItems();
+            ItemStack[] unpacking = AdapterUtils.itemStacks(Multiblock4DRecipeAdapter.mold("unpacking_table"));
             if (unpacking.length == 0) return List.of();
             return List.of(anvil, Ingredient.of(Items.IRON_TRAPDOOR, unpacking[0].getItem()));
         }
@@ -177,14 +178,14 @@ public final class AnvilItemRecipeAdapter implements IRecipeAdapter<AbstractProc
     }
 
     static Ingredient ingredient(ItemIngredientPredicate predicate) {
-        if (predicate.items().isEmpty() || !predicate.subPredicates().isEmpty() || predicate.getItems().length == 0) {
-            return Ingredient.EMPTY;
+        if (predicate.items().isEmpty() || !predicate.subPredicates().isEmpty() || AdapterUtils.itemStacks(predicate).length == 0) {
+            return Ingredient.of();
         }
         HolderSet<Item> items = predicate.items().get();
         if (!predicate.components().alwaysMatches()) {
             return DataComponentIngredient.of(false, predicate.components(), items);
         }
-        return items.unwrapKey().map(Ingredient::of).orElseGet(() -> Ingredient.of(predicate.getItems()));
+        return items.unwrapKey().map(Ingredient::of).orElseGet(() -> Ingredient.of(AdapterUtils.itemStacks(predicate)));
     }
 
     @Override
@@ -194,7 +195,7 @@ public final class AnvilItemRecipeAdapter implements IRecipeAdapter<AbstractProc
             @Nullable ItemStack mold) {
         if (level == null || mergedInputs == null || mold == null || mold.isEmpty()) return List.of();
         List<RecipeHolder<AbstractProcessRecipe<?>>> matches = new ArrayList<>();
-        for (RecipeHolder<?> candidate : level.getRecipeManager().getRecipes()) {
+        for (RecipeHolder<?> candidate : (RecipeManager) level.recipeAccess().getRecipes()) {
             if (!(candidate.value() instanceof AbstractProcessRecipe<?> source) || molds(source).size() != 1) continue;
             RecipeHolder<AbstractProcessRecipe<?>> typed = (RecipeHolder<AbstractProcessRecipe<?>>) candidate;
             List<AdvancedAlloyFurnaceRecipe> converted = convertAll(typed, level);

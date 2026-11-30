@@ -1,6 +1,7 @@
 package com.sorrowmist.useless.mixin;
 
 import com.sorrowmist.useless.event.EventHandler;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -50,8 +51,9 @@ public class LivingEntityMixin {
         }
     }
 
-    @Inject(method = "hurt", at = @At("HEAD"), cancellable = true)
-    private void useless_mod$protectBeefPlayerFromHurt(DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
+    @Inject(method = "hurtServer", at = @At("HEAD"), cancellable = true)
+    private void useless_mod$protectBeefPlayerFromHurt(
+            ServerLevel level, DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
         LivingEntity entity = (LivingEntity) (Object) this;
         if ((!Float.isFinite(amount) || amount >= entity.getMaxHealth() || entity.getHealth() - amount <= 0.0F)
                 && entity instanceof Player player

@@ -10,7 +10,7 @@ import mekanism.api.recipes.ItemStackChemicalToItemStackRecipe;
 import mekanism.api.recipes.MekanismRecipeTypes;
 import mekanism.api.recipes.ingredients.ChemicalStackIngredient;
 import mekanism.common.registries.MekanismBlocks;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
@@ -71,7 +71,7 @@ public class MetallurgicInfuserRecipeAdapter implements IRecipeAdapter<ItemStack
                             representation.getAmount(), chemicalAmountMultiplier)));
             if (key == null || key.amount() <= 0L) continue;
 
-            ResourceLocation chemicalId = representation.getChemicalHolder().getKey().location();
+            Identifier chemicalId = representation.getChemicalHolder().getKey().identifier();
             recipes.add(MekanismChemicalRecipeSupport.recipe(
                     MekanismChemicalRecipeSupport.variantId(holder.id(), "chemical_"
                             + chemicalId.getNamespace() + "_" + chemicalId.getPath()),
@@ -91,10 +91,10 @@ public class MetallurgicInfuserRecipeAdapter implements IRecipeAdapter<ItemStack
         if (level == null || mergedInputs.isEmpty() || mergedKeys.isEmpty() || !matchesMold(mold)) {
             return List.of();
         }
-        RecipeManager recipeManager = level.getRecipeManager();
+        RecipeManager recipeManager = (RecipeManager) level.recipeAccess();
         List<RecipeHolder<ItemStackChemicalToItemStackRecipe>> matches = new ArrayList<>();
         for (RecipeHolder<ItemStackChemicalToItemStackRecipe> holder
-                : recipeManager.getAllRecipesFor(getMekanismRecipeType())) {
+                : recipeManager.recipeMap().byType(getMekanismRecipeType())) {
             ItemStackChemicalToItemStackRecipe recipe = holder.value();
             var itemInput = recipe.getItemInput();
             ChemicalStackIngredient chemicalInput = recipe.getChemicalInput();

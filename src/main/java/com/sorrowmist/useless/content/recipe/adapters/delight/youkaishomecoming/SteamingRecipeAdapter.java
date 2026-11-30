@@ -6,13 +6,13 @@ import com.sorrowmist.useless.content.recipe.AdvancedAlloyFurnaceRecipe;
 import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.RecipeSourceIds;
-import com.sorrowmist.useless.content.recipe.adapters.delight.DelightRecipeAdapterUtils;
 import dev.xkmc.youkaishomecoming.content.pot.steamer.SteamingRecipe;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.fluids.FluidStack;
 import org.jetbrains.annotations.Nullable;
@@ -23,8 +23,8 @@ import java.util.Map;
 
 /** Converts Youkai's steamer recipes. */
 public final class SteamingRecipeAdapter implements IRecipeAdapter<SteamingRecipe> {
-    private static final ResourceLocation STEAMER_POT_ID =
-            ResourceLocation.fromNamespaceAndPath("youkaisfeasts", "steamer_pot");
+    private static final Identifier STEAMER_POT_ID =
+            Identifier.fromNamespaceAndPath("youkaisfeasts", "steamer_pot");
 
     @Override
     public String sourceId() {
@@ -38,7 +38,6 @@ public final class SteamingRecipeAdapter implements IRecipeAdapter<SteamingRecip
 
     @Override
     public ItemStack getMoldItem() {
-        Item item = DelightRecipeAdapterUtils.registeredItem(STEAMER_POT_ID);
         return item == null ? ItemStack.EMPTY : item.getDefaultInstance();
     }
 
@@ -50,8 +49,8 @@ public final class SteamingRecipeAdapter implements IRecipeAdapter<SteamingRecip
         }
 
         SteamingRecipe source = holder.value();
-        Ingredient input = source.getIngredients().isEmpty()
-                ? Ingredient.EMPTY : source.getIngredients().getFirst();
+        Ingredient input = source.placementInfo().ingredients().isEmpty()
+                ? Ingredient.of() : source.placementInfo().ingredients().getFirst();
         ItemStack output = source.getResultItem(level == null ? null : level.registryAccess());
         if (input.isEmpty() || output == null || output.isEmpty() || output.getCount() <= 0) {
             return List.of();
@@ -72,7 +71,7 @@ public final class SteamingRecipeAdapter implements IRecipeAdapter<SteamingRecip
                 List.of(),
                 energy,
                 processTime,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 List.of(AdapterUtils.toMoldIngredient(getMoldItem())),
                 AlloyFurnaceMode.NORMAL
@@ -89,11 +88,10 @@ public final class SteamingRecipeAdapter implements IRecipeAdapter<SteamingRecip
         }
 
         List<RecipeHolder<SteamingRecipe>> matches = new ArrayList<>();
-        for (RecipeHolder<SteamingRecipe> holder : DelightRecipeAdapterUtils.allOf(
-                level.getRecipeManager(), SteamingRecipe.class)) {
+                (RecipeManager) level.recipeAccess(), SteamingRecipe.class)) {
             SteamingRecipe recipe = holder.value();
-            Ingredient input = recipe.getIngredients().isEmpty()
-                    ? Ingredient.EMPTY : recipe.getIngredients().getFirst();
+            Ingredient input = recipe.placementInfo().ingredients().isEmpty()
+                    ? Ingredient.of() : recipe.placementInfo().ingredients().getFirst();
             if (!input.isEmpty() && AdapterUtils.matchesRequired(
                     mergedInputs, Map.of(input, 1L))) {
                 matches.add(holder);

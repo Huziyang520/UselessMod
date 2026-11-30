@@ -71,7 +71,7 @@ public class EnrichmentChamberRecipeAdapter implements IRecipeAdapter<ItemStackT
                 List.of(),
                 AdapterUtils.mekanismEnrichmentChamberEnergyCost(1),
                 AdapterUtils.mekanismEnrichmentChamberProcessTime(1),
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 AdapterUtils.toMoldIngredient(getMoldItem()),
                 AlloyFurnaceMode.NORMAL
@@ -89,8 +89,8 @@ public class EnrichmentChamberRecipeAdapter implements IRecipeAdapter<ItemStackT
             return List.of();
         }
 
-        RecipeManager recipeManager = level.getRecipeManager();
-        List<RecipeHolder<ItemStackToItemStackRecipe>> recipes = recipeManager.getAllRecipesFor(
+        RecipeManager recipeManager = (RecipeManager) level.recipeAccess();
+        List<RecipeHolder<ItemStackToItemStackRecipe>> recipes = recipeManager.recipeMap().byType(
                 MekanismRecipeTypes.TYPE_ENRICHING.value()
         );
 

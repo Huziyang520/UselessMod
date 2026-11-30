@@ -135,10 +135,8 @@ public final class BeefCropHarvest {
 
     /** 该方块「留在地里」的那颗种子/种苗物品，找不到时返回 null。 */
     private static Item cloneItem(BlockState state, ServerLevel level, BlockPos pos, Player player) {
-        // 作物的克隆物品就是它的种子（CropBlock#getBaseSeedId），命中信息对作物没有意义，
-        // 这里用一个朝上的正面命中占位。
-        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
-        ItemStack clone = state.getCloneItemStack(hit, level, pos, player);
+        // 作物的克隆物品就是它的种子（CropBlock#getBaseSeedId）。
+        ItemStack clone = state.getCloneItemStack(level, pos, player != null && player.isCreative());
         return clone.isEmpty() ? null : clone.getItem();
     }
 

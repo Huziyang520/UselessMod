@@ -2,7 +2,7 @@ package com.sorrowmist.useless.core.config;
 
 import com.sorrowmist.useless.data.BeefToolLayout;
 import com.sorrowmist.useless.data.BeefToolLayoutManager;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Block;
@@ -120,11 +120,11 @@ public final class ChainGroupManager {
             return false;
         }
         if (trimmed.startsWith("#")) {
-            return ResourceLocation.tryParse(trimmed.substring(1)) != null;
+            return Identifier.tryParse(trimmed.substring(1)) != null;
         }
         if (trimmed.indexOf('*') >= 0) {
-            return ResourceLocation.tryParse(trimmed.replace("*", "wildcard")) != null;
+            return Identifier.tryParse(trimmed.replace("*", "wildcard")) != null;
         }
-        return ResourceLocation.tryParse(trimmed) != null;
+        return Identifier.tryParse(trimmed) != null;
     }
 }

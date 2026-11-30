@@ -12,9 +12,10 @@ import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.FluidIngredientAllocator;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -27,6 +28,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import net.minecraft.world.item.crafting.RecipeManager;
 
 /** Converts Athanor recipes, including fixed chance outputs and potion effects. */
 public final class AthanorRecipeAdapter implements IRecipeAdapter<AthanorRecipe> {
@@ -49,8 +51,8 @@ public final class AthanorRecipeAdapter implements IRecipeAdapter<AthanorRecipe>
         AthanorRecipe source = holder.value();
         ItemStack potionInput = source instanceof AthanorPotionRecipe
                 ? NeoVitaeAdapterUtils.representative(source.getInputs().isEmpty()
-                ? Ingredient.EMPTY : source.getInputs().getFirst()) : null;
-        return List.of(convert(holder.id(), source, potionInput));
+                ? Ingredient.of() : source.getInputs().getFirst()) : null;
+        return List.of(convert(holder.id().identifier(), source, potionInput));
     }
 
     @Override
@@ -62,9 +64,9 @@ public final class AthanorRecipeAdapter implements IRecipeAdapter<AthanorRecipe>
 
         List<AdvancedAlloyFurnaceRecipe> result = new ArrayList<>();
         Ingredient potionIngredient = source.getInputs().isEmpty()
-                ? Ingredient.EMPTY : source.getInputs().getFirst();
+                ? Ingredient.of() : source.getInputs().getFirst();
         for (ItemStack input : NeoVitaeAdapterUtils.distinctMatches(actualInputs, potionIngredient)) {
-            result.add(convert(holder.id(), source, input));
+            result.add(convert(holder.id().identifier(), source, input));
         }
         return result;
     }
@@ -85,8 +87,8 @@ public final class AthanorRecipeAdapter implements IRecipeAdapter<AthanorRecipe>
         if (level == null || !matchesMold(mold)) return List.of();
 
         List<RecipeHolder<AthanorRecipe>> matches = new ArrayList<>();
-        for (RecipeHolder<AthanorRecipe> holder : level.getRecipeManager()
-                .getAllRecipesFor(NVRecipes.ATHANOR_TYPE.get())) {
+        for (RecipeHolder<AthanorRecipe> holder : ((RecipeManager) level.recipeAccess()).recipeMap()
+                .byType(NVRecipes.ATHANOR_TYPE.get())) {
             AthanorRecipe source = holder.value();
             if (source == null) continue;
             List<CountedIngredient> requirements = NeoVitaeAdapterUtils.counted(source.getInputs());
@@ -106,13 +108,13 @@ public final class AthanorRecipeAdapter implements IRecipeAdapter<AthanorRecipe>
     }
 
     private static AdvancedAlloyFurnaceRecipe convert(
-            ResourceLocation id, AthanorRecipe source,
+            Identifier id, AthanorRecipe source,
             @Nullable ItemStack potionInput) {
         List<Ingredient> molds = new ArrayList<>();
-        molds.add(Ingredient.of(MOLD));
-        if (source.getTool() != null && !source.getTool().isEmpty()) {
-            molds.add(source.getTool());
-        }
+        molds.add(Ingredient.of(NVBlocks.ATHANOR_BLOCK.asItem()));
+        source.getTool()
+                .filter(tool -> !tool.isEmpty())
+                .ifPresent(molds::add);
 
         return NeoVitaeAdapterUtils.recipe(
                 id,
@@ -130,15 +132,18 @@ public final class AthanorRecipeAdapter implements IRecipeAdapter<AthanorRecipe>
         List<ItemStack> outputs = new ArrayList<>();
         PotionContents potion = potionInput == null
                 ? null : potionInput.get(DataComponents.POTION_CONTENTS);
-        for (ItemStack output : source.getGuaranteedOutput()) {
+        for (ItemStackTemplate template : source.getGuaranteedOutput()) {
+            ItemStack output = template.create();
             outputs.add(source instanceof AthanorPotionRecipe
-                    ? potionOutput(output, potion) : output.copy());
+                    ? potionOutput(output, potion) : output);
         }
-        for (Pair<ItemStack, Double> output : source.getChanceOutput()) {
-            if (output != null && output.getFirst() != null) {
-                outputs.add(source instanceof AthanorPotionRecipe
-                        ? potionOutput(output.getFirst(), potion) : output.getFirst().copy());
+        for (Pair<ItemStackTemplate, Double> output : source.getChanceOutput()) {
+            if (output == null || output.getFirst() == null) {
+                continue;
             }
+            ItemStack stack = output.getFirst().create();
+            outputs.add(source instanceof AthanorPotionRecipe
+                    ? potionOutput(stack, potion) : stack);
         }
         return outputs;
     }
@@ -151,7 +156,7 @@ public final class AthanorRecipeAdapter implements IRecipeAdapter<AthanorRecipe>
             effects.add(new MobEffectInstance(effect));
         }
         result.set(DataComponents.POTION_CONTENTS,
-                new PotionContents(Optional.empty(), Optional.empty(), effects));
+                new PotionContents(Optional.empty(), Optional.empty(), effects, Optional.empty()));
         return result;
     }
 }

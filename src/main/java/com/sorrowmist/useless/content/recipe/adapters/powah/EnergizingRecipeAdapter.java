@@ -58,7 +58,7 @@ public class EnergizingRecipeAdapter implements IRecipeAdapter<EnergizingRecipe>
                 List.of(),
                 converted.energy(),
                 AdapterUtils.DEFAULT_PROCESS_TIME,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 AdapterUtils.toMoldIngredient(getMoldItem()),
                 AlloyFurnaceMode.NORMAL
@@ -75,9 +75,9 @@ public class EnergizingRecipeAdapter implements IRecipeAdapter<EnergizingRecipe>
             return List.of();
         }
 
-        RecipeManager recipeManager = level.getRecipeManager();
+        RecipeManager recipeManager = (RecipeManager) level.recipeAccess();
         List<RecipeHolder<EnergizingRecipe>> matches = new ArrayList<>();
-        for (RecipeHolder<EnergizingRecipe> holder : recipeManager.getAllRecipesFor(Recipes.ENERGIZING.get())) {
+        for (RecipeHolder<EnergizingRecipe> holder : recipeManager.recipeMap().byType(Recipes.ENERGIZING.get())) {
             Converted converted = convertData(holder.value());
             if (converted != null && AdapterUtils.matchesRequired(mergedInputs, converted.requirements())) {
                 matches.add(holder);
@@ -93,7 +93,7 @@ public class EnergizingRecipeAdapter implements IRecipeAdapter<EnergizingRecipe>
         }
 
         Map<Ingredient, Long> requirements = new LinkedHashMap<>();
-        List<Ingredient> sourceIngredients = source.getIngredients();
+        List<Ingredient> sourceIngredients = source.placementInfo().ingredients();
         if (sourceIngredients == null || sourceIngredients.isEmpty()
                 || sourceIngredients.size() > ENERGIZING_ORB_INPUT_CAPACITY) {
             return null;

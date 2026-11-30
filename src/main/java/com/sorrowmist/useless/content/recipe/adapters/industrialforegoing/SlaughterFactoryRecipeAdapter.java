@@ -8,7 +8,7 @@ import com.sorrowmist.useless.content.recipe.AdvancedAlloyFurnaceRecipe;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.LongSizedFluidIngredient;
 import com.sorrowmist.useless.content.recipe.RecipeSourceIds;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -49,7 +49,7 @@ public final class SlaughterFactoryRecipeAdapter
     public List<RecipeHolder<IndustrialForegoingSyntheticRecipe>> getGeneratedRecipes(Level level) {
         if (level == null) return List.of();
 
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(
+        Identifier id = Identifier.fromNamespaceAndPath(
                 RecipeSourceIds.INDUSTRIAL_FOREGOING, "mob_slaughter_factory");
         int processTime = IndustrialForegoingRecipeAdapterUtils.positive(
                 SlaughterFactoryConfig.maxProgress);
@@ -70,7 +70,7 @@ public final class SlaughterFactoryRecipeAdapter
                 List.of(),
                 energy,
                 processTime,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 List.of(Ingredient.of(new ItemStack(
                         ModuleAgricultureHusbandry.SLAUGHTER_FACTORY.getBlock()))),

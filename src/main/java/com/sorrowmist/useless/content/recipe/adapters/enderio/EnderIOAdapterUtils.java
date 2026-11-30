@@ -26,7 +26,7 @@ final class EnderIOAdapterUtils {
     @Nullable
     static CountedIngredient counted(@Nullable SizedIngredient ingredient) {
         if (ingredient == null || ingredient.count() <= 0 || ingredient.ingredient() == null
-                || ingredient.ingredient().isEmpty()) {
+                || ingredient.ingredient().fluids().isEmpty()) {
             return null;
         }
         return new CountedIngredient(ingredient.ingredient(), ingredient.count());
@@ -64,7 +64,7 @@ final class EnderIOAdapterUtils {
 
     @Nullable
     static List<FluidStack> fluidChoices(@Nullable SizedFluidIngredient ingredient) {
-        if (ingredient == null || ingredient.amount() <= 0 || ingredient.ingredient().isEmpty()) {
+        if (ingredient == null || ingredient.amount() <= 0 || ingredient.ingredient().fluids().isEmpty()) {
             return null;
         }
         Map<String, FluidStack> unique = new LinkedHashMap<>();
@@ -102,7 +102,7 @@ final class EnderIOAdapterUtils {
     }
 
     static String fluidKey(FluidStack stack) {
-        return stack.getFluid().builtInRegistryHolder().key().location()
+        return stack.getFluid().builtInRegistryHolder().key().identifier()
                 + "|" + stack.getComponentsPatch();
     }
 

@@ -9,6 +9,7 @@ import org.slf4j.Logger;
 import java.util.Objects;
 import java.util.function.BooleanSupplier;
 
+
 /**
  * Entry point for third-party alloy-furnace compatibility modules.
  *

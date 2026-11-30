@@ -4,7 +4,7 @@ import com.sorrowmist.useless.UselessMod;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
@@ -16,7 +16,7 @@ import org.jetbrains.annotations.NotNull;
  */
 public record AeLinkPreviewRequestPacket() implements CustomPacketPayload {
     public static final Type<AeLinkPreviewRequestPacket> TYPE = new Type<>(
-            ResourceLocation.fromNamespaceAndPath(UselessMod.MODID, "ae_link_preview_request"));
+            Identifier.fromNamespaceAndPath(UselessMod.MODID, "ae_link_preview_request"));
     public static final StreamCodec<FriendlyByteBuf, AeLinkPreviewRequestPacket> STREAM_CODEC =
             StreamCodec.unit(new AeLinkPreviewRequestPacket());
 

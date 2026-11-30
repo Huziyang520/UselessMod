@@ -8,7 +8,6 @@ import appeng.api.stacks.AEItemKey;
 import appeng.api.stacks.GenericStack;
 import appeng.crafting.pattern.AECraftingPattern;
 import appeng.crafting.pattern.AEProcessingPattern;
-import com.mojang.datafixers.util.Pair;
 import com.sorrowmist.useless.content.recipe.AdapterUtils;
 import com.sorrowmist.useless.content.recipe.AdvancedAlloyFurnaceRecipe;
 import com.sorrowmist.useless.content.recipe.AlloyFurnaceRecipeCatalog;
@@ -18,8 +17,9 @@ import com.sorrowmist.useless.core.component.OmniversalPatternData;
 import com.sorrowmist.useless.core.component.UComponents;
 import com.sorrowmist.useless.init.ModItems;
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.tags.TagKey;
@@ -29,7 +29,6 @@ import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.crafting.CompoundFluidIngredient;
 import net.neoforged.neoforge.fluids.crafting.FluidIngredient;
-import net.neoforged.neoforge.fluids.crafting.TagFluidIngredient;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -246,7 +245,7 @@ public final class OmniversalPatternEncoding {
     /** 仅按 {@code recipeId} 在当前目录中定位配方，命中数不为 1 时返回空。 */
     private static Optional<AlloyFurnaceRecipeCatalog.Entry> resolveCurrentEntry(
             Level level, OmniversalPatternData data) {
-        ResourceLocation recipeId = data.recipeId();
+        Identifier recipeId = data.recipeId();
         if (recipeId == null) {
             return Optional.empty();
         }
@@ -376,7 +375,7 @@ public final class OmniversalPatternEncoding {
         List<AEItemKey> displayMolds = new ArrayList<>();
         if (recipe.molds().size() > 1) {
             for (Ingredient mold : recipe.molds()) {
-                ItemStack[] options = mold.getItems();
+                ItemStack[] options = AdapterUtils.itemStacks(mold);
                 if (options.length > 0) {
                     AEItemKey key = AEItemKey.of(options[0]);
                     if (key != null) displayMolds.add(key);
@@ -442,7 +441,7 @@ public final class OmniversalPatternEncoding {
     }
 
     private static Optional<AEItemKey> firstDisplayMold(Ingredient mold) {
-        ItemStack[] options = mold.getItems();
+        ItemStack[] options = AdapterUtils.itemStacks(mold);
         return options.length == 0 ? Optional.empty() : Optional.ofNullable(AEItemKey.of(options[0]));
     }
 
@@ -587,13 +586,9 @@ public final class OmniversalPatternEncoding {
         if (ingredient.isCustom()) {
             return collectKnownCustomTagIngredient(ingredient, tags);
         }
-        boolean found = false;
-        for (Ingredient.Value value : ingredient.getValues()) {
-            if (!(value instanceof Ingredient.TagValue tagValue)) return false;
-            tags.add(tagValue.tag());
-            found = true;
-        }
-        return found;
+        Optional<TagKey<Item>> tag = ingredient.getValues().unwrapKey();
+        tag.ifPresent(tags::add);
+        return tag.isPresent();
     }
 
     /**
@@ -606,7 +601,7 @@ public final class OmniversalPatternEncoding {
             Ingredient ingredient, Set<TagKey<Item>> tags) {
         ItemStack[] candidates;
         try {
-            candidates = ingredient.getItems();
+            candidates = AdapterUtils.itemStacks(ingredient);
         } catch (RuntimeException exception) {
             return false;
         }
@@ -623,13 +618,13 @@ public final class OmniversalPatternEncoding {
 
         List<ItemTagCandidate> categoryTags = new ArrayList<>();
         boolean found = false;
-        for (Pair<TagKey<Item>, ? extends Iterable<Holder<Item>>> tag : BuiltInRegistries.ITEM.getTags().toList()) {
+        for (HolderSet.Named<Item> tag : BuiltInRegistries.ITEM.getTags().toList()) {
             Set<Item> tagItems = Collections.newSetFromMap(new IdentityHashMap<>());
-            for (Holder<Item> holder : tag.getSecond()) {
+            for (Holder<Item> holder : tag) {
                 tagItems.add(holder.value());
             }
             if (tagItems.equals(candidateItems)) {
-                tags.add(tag.getFirst());
+                tags.add(tag.key());
                 found = true;
                 continue;
             }
@@ -658,7 +653,7 @@ public final class OmniversalPatternEncoding {
                     }
                 }
                 if (acceptsAllMembers) {
-                    categoryTags.add(new ItemTagCandidate(tag.getFirst(), tagItems.size()));
+                    categoryTags.add(new ItemTagCandidate(tag.key(), tagItems.size()));
                 }
             }
         }
@@ -675,8 +670,10 @@ public final class OmniversalPatternEncoding {
 
     private static boolean collectTagOnlyFluidIngredients(
             FluidIngredient ingredient, Set<TagKey<Fluid>> tags) {
-        if (ingredient instanceof TagFluidIngredient tag) {
-            tags.add(tag.tag());
+        // 26.1.2 的流体原料不再暴露标签本身，只能按「成员完全等于某个已注册标签」反查。
+        Optional<TagKey<Fluid>> tag = fluidTagOf(ingredient);
+        if (tag.isPresent()) {
+            tags.add(tag.get());
             return true;
         }
         if (ingredient instanceof CompoundFluidIngredient compound) {
@@ -689,13 +686,27 @@ public final class OmniversalPatternEncoding {
         return false;
     }
 
-    private static Optional<TagKey<Item>> directItemTag(Ingredient ingredient) {
-        if (ingredient == null || ingredient.isCustom()) return Optional.empty();
-        Ingredient.Value[] values = ingredient.getValues();
-        if (values.length != 1 || !(values[0] instanceof Ingredient.TagValue tagValue)) {
+    private static Optional<TagKey<Fluid>> fluidTagOf(FluidIngredient ingredient) {
+        Set<Fluid> members = Collections.newSetFromMap(new IdentityHashMap<>());
+        ingredient.fluids().forEach(holder -> members.add(holder.value()));
+        if (members.isEmpty()) {
             return Optional.empty();
         }
-        return Optional.of(tagValue.tag());
+        for (HolderSet.Named<Fluid> tag : BuiltInRegistries.FLUID.getTags().toList()) {
+            Set<Fluid> tagMembers = Collections.newSetFromMap(new IdentityHashMap<>());
+            for (Holder<Fluid> holder : tag) {
+                tagMembers.add(holder.value());
+            }
+            if (tagMembers.equals(members)) {
+                return Optional.of(tag.key());
+            }
+        }
+        return Optional.empty();
+    }
+
+    private static Optional<TagKey<Item>> directItemTag(Ingredient ingredient) {
+        if (ingredient == null || ingredient.isCustom()) return Optional.empty();
+        return ingredient.getValues().unwrapKey();
     }
 
     /**
@@ -768,7 +779,7 @@ public final class OmniversalPatternEncoding {
             inputs.add(new GenericStack(key, input.count()));
         }
         for (LongSizedFluidIngredient input : recipe.inputFluids()) {
-            if (input == null || input.ingredient() == null || input.ingredient().isEmpty()
+            if (input == null || input.ingredient() == null || input.ingredient().fluids().isEmpty()
                     || input.amount() <= 0) return ItemStack.EMPTY;
             FluidStack[] candidates = input.getRepresentatives();
             FluidStack representative = candidates.length == 0

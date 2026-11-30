@@ -21,7 +21,7 @@ import dev.dubhe.anvilcraft.api.recipe.result.modifier.MergeData;
 import dev.dubhe.anvilcraft.api.recipe.result.modifier.ModifyCount;
 import dev.dubhe.anvilcraft.recipe.multiple.BaseMultipleToOneSmithingRecipe;
 import dev.dubhe.anvilcraft.recipe.multiple.MultipleToOneSmithingRecipeInput;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -34,6 +34,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.world.item.crafting.RecipeManager;
 
 /** 转换不依赖输入物品组件的多合一锻造配方。 */
 public final class MultipleSmithingRecipeAdapter implements IRecipeAdapter<BaseMultipleToOneSmithingRecipe> {
@@ -84,16 +85,16 @@ public final class MultipleSmithingRecipeAdapter implements IRecipeAdapter<BaseM
         if (result.isEmpty() || materials.isEmpty()) return List.of();
         List<CountedIngredient> inputs = materials.entrySet().stream()
                 .map(entry -> new CountedIngredient(entry.getKey(), entry.getValue())).toList();
-        ResourceLocation base = AdapterUtils.convertedId(holder.id());
+        Identifier base = AdapterUtils.convertedId(holder.id());
         return List.of(recipe(base.withSuffix("/ember"), inputs, result, List.of(emberTable, template)),
                 recipe(base.withSuffix("/transcendence"), inputs, result, List.of(transcendenceTable)));
     }
 
     private static Ingredient ingredient(ItemIngredientPredicate predicate) {
         if (predicate == null || predicate.items().isEmpty() || !predicate.components().alwaysMatches()
-                || !predicate.subPredicates().isEmpty() || predicate.getItems().length == 0) return Ingredient.EMPTY;
+                || !predicate.subPredicates().isEmpty() || AdapterUtils.itemStacks(predicate).length == 0) return Ingredient.of();
         return predicate.items().get().unwrapKey().map(Ingredient::of)
-                .orElseGet(() -> Ingredient.of(predicate.getItems()));
+                .orElseGet(() -> Ingredient.of(AdapterUtils.itemStacks(predicate)));
     }
 
     private static List<AdvancedAlloyFurnaceRecipe> convertDefaultComponents(
@@ -110,7 +111,7 @@ public final class MultipleSmithingRecipeAdapter implements IRecipeAdapter<BaseM
         for (ItemIngredientPredicate predicate : source.getInputs()) {
             if (ingredient(predicate).isEmpty() || predicate.count() <= 0) return List.of();
             List<ItemStack> options = new ArrayList<>();
-            for (ItemStack candidate : predicate.getItems()) {
+            for (ItemStack candidate : AdapterUtils.itemStacks(predicate)) {
                 ItemStack stack = candidate.copyWithCount(predicate.count());
                 if (stack.isComponentsPatchEmpty() && predicate.test(stack)) options.add(stack);
             }
@@ -155,7 +156,7 @@ public final class MultipleSmithingRecipeAdapter implements IRecipeAdapter<BaseM
         }
         List<CountedIngredient> inputs = materials.entrySet().stream()
                 .map(entry -> new CountedIngredient(entry.getKey(), entry.getValue())).toList();
-        ResourceLocation base = AdapterUtils.convertedId(holder.id());
+        Identifier base = AdapterUtils.convertedId(holder.id());
         AdvancedAlloyFurnaceRecipe preview = recipe(base, inputs, result,
                 List.of(emberTable, DataComponentIngredient.of(true, template.copyWithCount(1))));
         String variant = multiple ? "/" + AlloyFurnaceRecipeFingerprint.create(preview, level.registryAccess()) : "";
@@ -167,10 +168,10 @@ public final class MultipleSmithingRecipeAdapter implements IRecipeAdapter<BaseM
     }
 
     private static ItemStack singleDefault(ItemIngredientPredicate predicate) {
-        if (ingredient(predicate).isEmpty() || predicate.count() <= 0 || predicate.getItems().length != 1) {
+        if (ingredient(predicate).isEmpty() || predicate.count() <= 0 || AdapterUtils.itemStacks(predicate).length != 1) {
             return ItemStack.EMPTY;
         }
-        ItemStack candidate = predicate.getItems()[0].copyWithCount(predicate.count());
+        ItemStack candidate = AdapterUtils.itemStacks(predicate)[0].copyWithCount(predicate.count());
         return candidate.isComponentsPatchEmpty() && predicate.test(candidate) ? candidate : ItemStack.EMPTY;
     }
 
@@ -186,12 +187,12 @@ public final class MultipleSmithingRecipeAdapter implements IRecipeAdapter<BaseM
         return data instanceof NormalDataComponent<?> || data instanceof ItemEnchantmentsData || data instanceof MultiphaseData;
     }
 
-    private static AdvancedAlloyFurnaceRecipe recipe(ResourceLocation id, List<CountedIngredient> inputs,
+    private static AdvancedAlloyFurnaceRecipe recipe(Identifier id, List<CountedIngredient> inputs,
             ItemStack output, List<Ingredient> molds) {
         return new AdvancedAlloyFurnaceRecipe(id, inputs, List.of(), List.of(), List.of(output.copy()),
                 List.of(), List.of(), AdapterUtils.energyForProcessTime(AdapterUtils.DEFAULT_PROCESS_TIME),
                 AdapterUtils.DEFAULT_PROCESS_TIME,
-                Ingredient.EMPTY, 0, molds, AlloyFurnaceMode.NORMAL);
+                Ingredient.of(), 0, molds, AlloyFurnaceMode.NORMAL);
     }
 
     @Override
@@ -202,7 +203,7 @@ public final class MultipleSmithingRecipeAdapter implements IRecipeAdapter<BaseM
         if (level == null || mergedInputs == null || mold == null
                 || !Multiblock4DRecipeAdapter.mold("transcendence_smithing_table").test(mold)) return List.of();
         List<RecipeHolder<BaseMultipleToOneSmithingRecipe>> matches = new ArrayList<>();
-        for (RecipeHolder<?> candidate : level.getRecipeManager().getRecipes()) {
+        for (RecipeHolder<?> candidate : (RecipeManager) level.recipeAccess().getRecipes()) {
             if (!(candidate.value() instanceof BaseMultipleToOneSmithingRecipe)) continue;
             RecipeHolder<BaseMultipleToOneSmithingRecipe> typed = (RecipeHolder<BaseMultipleToOneSmithingRecipe>) candidate;
             List<AdvancedAlloyFurnaceRecipe> converted = convertAll(typed, level);

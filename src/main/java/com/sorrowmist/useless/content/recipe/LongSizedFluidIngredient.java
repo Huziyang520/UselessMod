@@ -10,7 +10,6 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.crafting.FluidIngredient;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 
-import java.util.Arrays;
 import java.util.Objects;
 
 /** A fluid ingredient whose required amount is not limited to FluidStack's int count. */
@@ -48,17 +47,15 @@ public record LongSizedFluidIngredient(FluidIngredient ingredient, long amount) 
     /** Returns fluid candidates using a representable display amount. */
     public FluidStack[] getFluids() {
         int displayAmount = (int) Math.min(amount, Integer.MAX_VALUE);
-        return Arrays.stream(ingredient.getStacks())
-                .filter(stack -> stack != null && !stack.isEmpty())
-                .map(stack -> stack.copyWithAmount(displayAmount))
+        return ingredient.fluids().stream()
+                .map(holder -> new FluidStack(holder.value(), displayAmount))
                 .toArray(FluidStack[]::new);
     }
 
     /** Returns unit representatives for predicates, tags, components, and AE key creation. */
     public FluidStack[] getRepresentatives() {
-        return Arrays.stream(ingredient.getStacks())
-                .filter(stack -> stack != null && !stack.isEmpty())
-                .map(stack -> stack.copyWithAmount(1))
+        return ingredient.fluids().stream()
+                .map(holder -> new FluidStack(holder.value(), 1))
                 .toArray(FluidStack[]::new);
     }
 

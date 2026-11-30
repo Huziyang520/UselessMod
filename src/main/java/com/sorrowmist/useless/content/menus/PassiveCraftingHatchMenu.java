@@ -33,7 +33,7 @@ public final class PassiveCraftingHatchMenu extends PagedRecoverableMenu {
         ContainerData liveData = hatch == null
                 ? new SimpleContainerData(PassiveCraftingHatchBlockEntity.MENU_DATA_COUNT)
                 : hatch.getMenuData();
-        data = createMenuData(inventory.player.level().isClientSide, liveData);
+        data = createMenuData(inventory.player.level().isClientSide(), liveData);
         addDataSlots(data);
         for (int slot = 0; slot < slotStatuses.length; slot++) {
             slotStatuses[slot] = emptyStatus(slot);

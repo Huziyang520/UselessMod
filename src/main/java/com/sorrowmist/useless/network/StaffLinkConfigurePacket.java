@@ -16,7 +16,7 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -36,7 +36,7 @@ public record StaffLinkConfigurePacket(GlobalPos anchor, int route, StaffLinkRou
         implements CustomPacketPayload {
 
     public static final Type<StaffLinkConfigurePacket> TYPE = new Type<>(
-            ResourceLocation.fromNamespaceAndPath(UselessMod.MODID, "staff_link_configure"));
+            Identifier.fromNamespaceAndPath(UselessMod.MODID, "staff_link_configure"));
     public static final StreamCodec<RegistryFriendlyByteBuf, StaffLinkConfigurePacket> STREAM_CODEC =
             StreamCodec.of(
                     (buffer, packet) -> {
@@ -60,10 +60,10 @@ public record StaffLinkConfigurePacket(GlobalPos anchor, int route, StaffLinkRou
                 return;
             }
             // 越权校验：界面所属的网络必须挂在他（或他队伍）名下。
-            if (!StaffLinkManager.canAccess(player.server, player, menu.getNetworkId())) {
+            if (!StaffLinkManager.canAccess(player.level().getServer(), player, menu.getNetworkId())) {
                 return;
             }
-            StaffLinkNetwork network = StaffLinkManager.networkById(player.server, menu.getNetworkId());
+            StaffLinkNetwork network = StaffLinkManager.networkById(player.level().getServer(), menu.getNetworkId());
             if (network == null || !network.isBound(packet.anchor())) {
                 return;
             }
@@ -88,11 +88,11 @@ public record StaffLinkConfigurePacket(GlobalPos anchor, int route, StaffLinkRou
                     sanitizeFilter(packet.config().filter(), packet.config().medium()));
 
             network.putRoute(sanitized);
-            StaffLinkSavedData.get(player.server).markDirty();
+            StaffLinkSavedData.get(player.level().getServer()).markDirty();
             // 改完立刻重跑：新开的配对不该等上一次排定的退避。
             StaffLinkEngine.wake(network.id());
             PacketDistributor.sendToPlayer(player, StaffLinkSyncPacket.of(
-                    player.server, StaffLinkManager.ownerIdOf(player), network));
+                    player.level().getServer(), StaffLinkManager.ownerIdOf(player), network));
         });
     }
 

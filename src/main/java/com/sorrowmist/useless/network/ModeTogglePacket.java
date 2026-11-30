@@ -11,7 +11,7 @@ import com.sorrowmist.useless.utils.mining.MiningDispatcher;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
@@ -22,7 +22,7 @@ import org.jetbrains.annotations.NotNull;
 public class ModeTogglePacket implements CustomPacketPayload {
 
     public static final Type<ModeTogglePacket> TYPE = new Type<>(
-            ResourceLocation.fromNamespaceAndPath(UselessMod.MODID, "mode_toggle"));
+            Identifier.fromNamespaceAndPath(UselessMod.MODID, "mode_toggle"));
     public static final StreamCodec<FriendlyByteBuf, ModeTogglePacket> STREAM_CODEC = StreamCodec.of(
             (buf, pkt) -> {
                 buf.writeEnum(pkt.modeType);
@@ -49,9 +49,9 @@ public class ModeTogglePacket implements CustomPacketPayload {
                     EndlessBeafItem.setKillAuraEnabled(staff, msg.enabled);
                     // 光环不占右键，无需接入 disable* 互斥。
                     // 音效只发给操作者本人：这是个人 UI 反馈，不该打扰周围玩家。
-                    player.playNotifySound(
+                    player.playSound(
                             (msg.enabled ? ModSounds.KILL_AURA_ON : ModSounds.KILL_AURA_OFF).get(),
-                            SoundSource.MASTER, 1.0F, 1.0F);
+                            1.0F, 1.0F);
                     player.containerMenu.broadcastChanges();
                 }
                 return;

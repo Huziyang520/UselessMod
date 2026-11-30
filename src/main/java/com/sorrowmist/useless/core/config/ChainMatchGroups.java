@@ -1,7 +1,7 @@
 package com.sorrowmist.useless.core.config;
 
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Block;
 
 import java.util.ArrayList;
@@ -57,7 +57,7 @@ final class ChainMatchGroups {
             return new ChainEquivalence(origin, List.of());
         }
 
-        ResourceLocation originId = BuiltInRegistries.BLOCK.getKey(origin);
+        Identifier originId = BuiltInRegistries.BLOCK.getKey(origin);
         List<BlockBlacklistMatcher> hit = new ArrayList<>();
         for (BlockBlacklistMatcher group : this.groups) {
             if (group.matches(originId)) {

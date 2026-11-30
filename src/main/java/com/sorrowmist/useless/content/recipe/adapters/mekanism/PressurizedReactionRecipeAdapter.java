@@ -84,9 +84,9 @@ public final class PressurizedReactionRecipeAdapter implements IRecipeAdapter<Pr
             Map<AEKey, Long> mergedKeys, @Nullable ItemStack mold) {
         if (level == null || mergedInputs.isEmpty() || mergedFluids.isEmpty() || mergedKeys.isEmpty()
                 || !matchesMold(mold)) return List.of();
-        RecipeManager manager = level.getRecipeManager();
+        RecipeManager manager = (RecipeManager) level.recipeAccess();
         List<RecipeHolder<PressurizedReactionRecipe>> result = new ArrayList<>();
-        for (RecipeHolder<PressurizedReactionRecipe> holder : manager.getAllRecipesFor(
+        for (RecipeHolder<PressurizedReactionRecipe> holder : manager.recipeMap().byType(
                 MekanismRecipeTypes.TYPE_REACTION.value())) {
             PressurizedReactionRecipe recipe = holder.value();
             if (MekanismChemicalRecipeSupport.matchesItem(mergedInputs, recipe.getInputSolid())
@@ -105,7 +105,7 @@ public final class PressurizedReactionRecipeAdapter implements IRecipeAdapter<Pr
     }
 
     private static String id(ChemicalStack stack) {
-        var id = stack.getChemicalHolder().getKey().location();
+        var id = stack.getChemicalHolder().getKey().identifier();
         return id.getNamespace() + "_" + id.getPath().replace('/', '_');
     }
 

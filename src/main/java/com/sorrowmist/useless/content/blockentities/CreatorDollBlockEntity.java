@@ -25,7 +25,7 @@ public final class CreatorDollBlockEntity extends BlockEntity {
 
     public void startBounce() {
         Level level = getLevel();
-        if (level == null || level.isClientSide) return;
+        if (level == null || level.isClientSide()) return;
 
         BlockState state = getBlockState();
         if (state.getValue(CreatorDollBlock.BOUNCING)) return;

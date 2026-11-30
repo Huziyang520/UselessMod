@@ -4,7 +4,7 @@ import com.sorrowmist.useless.UselessMod;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
@@ -17,7 +17,7 @@ import org.jetbrains.annotations.NotNull;
  */
 public record StaffLinkHighlightRequestPacket() implements CustomPacketPayload {
     public static final Type<StaffLinkHighlightRequestPacket> TYPE = new Type<>(
-            ResourceLocation.fromNamespaceAndPath(UselessMod.MODID, "staff_link_highlight_request"));
+            Identifier.fromNamespaceAndPath(UselessMod.MODID, "staff_link_highlight_request"));
     public static final StreamCodec<FriendlyByteBuf, StaffLinkHighlightRequestPacket> STREAM_CODEC =
             StreamCodec.unit(new StaffLinkHighlightRequestPacket());
 

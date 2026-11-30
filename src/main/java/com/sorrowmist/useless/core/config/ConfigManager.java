@@ -1,6 +1,6 @@
 package com.sorrowmist.useless.core.config;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
@@ -930,7 +930,7 @@ public class ConfigManager {
         }
 
         String[] parts = value.split(",", -1);
-        if (parts.length != 2 || ResourceLocation.tryParse(parts[0].trim()) == null) {
+        if (parts.length != 2 || Identifier.tryParse(parts[0].trim()) == null) {
             return false;
         }
 
@@ -982,7 +982,7 @@ public class ConfigManager {
         }
 
         String[] parts = value.split(",", -1);
-        if (parts.length != 2 || ResourceLocation.tryParse(parts[0].trim()) == null) {
+        if (parts.length != 2 || Identifier.tryParse(parts[0].trim()) == null) {
             return false;
         }
 
@@ -1430,7 +1430,7 @@ public class ConfigManager {
         return false;
     }
 
-    public static boolean isBeefToolForceMiningBlockBlacklisted(ResourceLocation blockId) {
+    public static boolean isBeefToolForceMiningBlockBlacklisted(Identifier blockId) {
         return beefToolForceMiningBlacklistMatcher().matches(blockId);
     }
 
@@ -1442,18 +1442,18 @@ public class ConfigManager {
         return readConfigList(USELESS_DIMENSION_FLOOR_BLOCK_WHITELIST);
     }
 
-    public static boolean isUselessDimensionFloorBlockBlacklisted(ResourceLocation blockId) {
+    public static boolean isUselessDimensionFloorBlockBlacklisted(Identifier blockId) {
         return uselessDimensionFloorBlockBlacklistMatcher().matches(blockId);
     }
 
-    public static boolean isUselessDimensionFloorBlockAllowed(ResourceLocation blockId) {
+    public static boolean isUselessDimensionFloorBlockAllowed(Identifier blockId) {
         return isUselessDimensionFloorBlockAllowed(blockId,
                 uselessDimensionFloorBlockBlacklistMatcher(),
                 uselessDimensionFloorBlockWhitelistMatcher());
     }
 
     static boolean isUselessDimensionFloorBlockAllowed(
-            ResourceLocation blockId,
+            Identifier blockId,
             BlockBlacklistMatcher blacklist,
             BlockBlacklistMatcher whitelist) {
         if (blockId == null || blacklist.matches(blockId)) return false;

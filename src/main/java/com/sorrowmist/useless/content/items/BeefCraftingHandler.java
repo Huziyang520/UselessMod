@@ -3,7 +3,7 @@ package com.sorrowmist.useless.content.items;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.Unbreakable;
+import net.minecraft.util.Unit;
 
 /**
  * 造化杖作为材料参与合成时，让本次产出物品变为不可破坏（无限耐久）。
@@ -42,7 +42,7 @@ public final class BeefCraftingHandler {
             return false;
         }
         // 只加 Unbreakable，附魔 / rarity / 名称一概不动
-        result.set(DataComponents.UNBREAKABLE, new Unbreakable(true));
+        result.set(DataComponents.UNBREAKABLE, Unit.INSTANCE);
         return true;
     }
 

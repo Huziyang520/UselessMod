@@ -1,7 +1,7 @@
 package com.sorrowmist.useless.content.blockentities;
 
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -38,31 +38,30 @@ public final class PagedMenuPageMemory {
         markChanged.run();
     }
 
-    public void load(CompoundTag tag) {
+    public void load(ValueInput input) {
         pages.clear();
-        if (!tag.contains(TAG, Tag.TAG_COMPOUND)) return;
+        if (!input.keySet().contains(TAG)) return;
 
-        CompoundTag savedPages = tag.getCompound(TAG);
-        for (String key : savedPages.getAllKeys()) {
+        ValueInput savedPages = input.childOrEmpty(TAG);
+        for (String key : savedPages.keySet()) {
             try {
-                int page = savedPages.getInt(key);
+                int page = savedPages.getIntOr(key, 0);
                 if (page > 0) {
                     pages.put(UUID.fromString(key), page);
                 }
             } catch (IllegalArgumentException ignored) {
-                // Ignore malformed player keys from edited or damaged NBT.
+                // 手工改过或损坏的存档里可能有不合法玩家键，忽略。
             }
         }
     }
 
-    public void save(CompoundTag tag) {
+    public void save(ValueOutput output) {
         if (pages.isEmpty()) {
-            tag.remove(TAG);
+            output.discard(TAG);
             return;
         }
 
-        CompoundTag savedPages = new CompoundTag();
+        ValueOutput savedPages = output.child(TAG);
         pages.forEach((playerId, page) -> savedPages.putInt(playerId.toString(), page));
-        tag.put(TAG, savedPages);
     }
 }

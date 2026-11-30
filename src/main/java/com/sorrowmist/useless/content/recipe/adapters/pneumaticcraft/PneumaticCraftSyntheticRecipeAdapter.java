@@ -10,7 +10,7 @@ import me.desht.pneumaticcraft.common.block.entity.processing.UVLightBoxBlockEnt
 import me.desht.pneumaticcraft.common.item.EmptyPCBItem;
 import me.desht.pneumaticcraft.common.registry.ModBlocks;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -117,7 +117,7 @@ public final class PneumaticCraftSyntheticRecipeAdapter
         SizedFluidIngredient fluid = AdapterUtils.toSizedFluidIngredient(acid);
         if (fluid == null) return null;
 
-        ResourceLocation id = itemId(item, "etching");
+        Identifier id = itemId(item, "etching");
         return recipe(id, input, List.of(fluid), pcb.getSuccessItem().copy());
     }
 
@@ -128,7 +128,7 @@ public final class PneumaticCraftSyntheticRecipeAdapter
     }
 
     private AdvancedAlloyFurnaceRecipe recipe(
-            ResourceLocation id,
+            Identifier id,
             ItemStack input,
             List<SizedFluidIngredient> fluids,
             ItemStack output) {
@@ -142,16 +142,16 @@ public final class PneumaticCraftSyntheticRecipeAdapter
                 List.of(),
                 AdapterUtils.DEFAULT_ENERGY,
                 AdapterUtils.DEFAULT_PROCESS_TIME,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 List.of(Ingredient.of(getMoldItem())),
                 AlloyFurnaceMode.NORMAL);
     }
 
-    private static ResourceLocation itemId(Item item, String prefix) {
-        ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(item);
+    private static Identifier itemId(Item item, String prefix) {
+        Identifier itemId = BuiltInRegistries.ITEM.getKey(item);
         String path = itemId == null ? "unknown" : itemId.getNamespace() + "_" + itemId.getPath();
-        return ResourceLocation.fromNamespaceAndPath(
+        return Identifier.fromNamespaceAndPath(
                 RecipeSourceIds.PNEUMATICCRAFT, prefix + "_" + path.replace('/', '_'));
     }
 }

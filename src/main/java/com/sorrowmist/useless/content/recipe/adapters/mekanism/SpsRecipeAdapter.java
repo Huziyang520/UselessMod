@@ -10,7 +10,7 @@ import mekanism.common.Mekanism;
 import mekanism.common.config.MekanismConfig;
 import mekanism.common.registries.MekanismChemicals;
 import mekanism.common.registries.MekanismBlocks;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.Level;
@@ -41,7 +41,7 @@ public final class SpsRecipeAdapter extends MekanismSyntheticRecipeAdapter {
         for (var concreteInput : input.getRepresentations()) {
             GenericStack inputKey = MekanismChemicalRecipeSupport.key(concreteInput);
             if (inputKey == null) continue;
-            ResourceLocation id = MekanismChemicalRecipeSupport.variantId(
+            Identifier id = MekanismChemicalRecipeSupport.variantId(
                     Mekanism.rl("antimatter"), "sps_" + id(concreteInput));
             AdvancedAlloyFurnaceRecipe converted = MekanismChemicalRecipeSupport.recipe(
                     id, List.of(), List.of(), List.of(inputKey), List.of(), List.of(), List.of(outputKey),
@@ -54,7 +54,7 @@ public final class SpsRecipeAdapter extends MekanismSyntheticRecipeAdapter {
     }
 
     private static String id(ChemicalStack stack) {
-        var id = stack.getChemicalHolder().getKey().location();
+        var id = stack.getChemicalHolder().getKey().identifier();
         return id.getNamespace() + "_" + id.getPath().replace('/', '_');
     }
 }

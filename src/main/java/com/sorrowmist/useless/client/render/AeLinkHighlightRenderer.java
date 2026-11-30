@@ -6,13 +6,14 @@ import com.sorrowmist.useless.UselessMod;
 import com.sorrowmist.useless.content.items.BeefToolVariants;
 import com.sorrowmist.useless.core.component.UComponents;
 import com.sorrowmist.useless.network.AeLinkPreviewRequestPacket;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.ShapeRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
@@ -21,11 +22,14 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.joml.Quaternionf;
 
 import java.util.List;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 
 /**
  * 手持造化杖且开了 AE 连接模式时，把「工具绑定的访问点」和「它已经连上的机器」画上边框。
@@ -42,14 +46,14 @@ public final class AeLinkHighlightRenderer {
     private static final int REFRESH_INTERVAL = 10;
     private static final double MAX_RENDER_DISTANCE = 128.0;
 
-    private static ResourceLocation dimension;
+    private static Identifier dimension;
     private static BlockPos accessPoint;
     private static List<BlockPos> machines = List.of();
     private static int tickCounter = REFRESH_INTERVAL;
 
     private AeLinkHighlightRenderer() {}
 
-    public static void setLinks(ResourceLocation machineDimension, BlockPos accessPoint,
+    public static void setLinks(Identifier machineDimension, BlockPos accessPoint,
                                 List<BlockPos> machines) {
         AeLinkHighlightRenderer.dimension = machineDimension;
         AeLinkHighlightRenderer.accessPoint = accessPoint.immutable();
@@ -67,30 +71,27 @@ public final class AeLinkHighlightRenderer {
             return;
         }
         tickCounter = 0;
-        PacketDistributor.sendToServer(new AeLinkPreviewRequestPacket());
+        ClientPacketDistributor.sendToServer(new AeLinkPreviewRequestPacket());
     }
 
     @SubscribeEvent
-    public static void onRenderStage(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL) {
-            return;
-        }
+    public static void onRenderStage(RenderLevelStageEvent.AfterLevel event) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.level == null
                 || dimension == null
-                || !dimension.equals(minecraft.level.dimension().location())
+                || !dimension.equals(minecraft.level.dimension().identifier())
                 || (accessPoint == null && machines.isEmpty())) {
             return;
         }
 
-        Camera camera = event.getCamera();
-        Vec3 cameraPos = camera.getPosition();
+        CameraRenderState camera = event.getLevelRenderState().cameraRenderState;
+        Vec3 cameraPos = camera.pos;
         PoseStack pose = event.getPoseStack();
         MultiBufferSource.BufferSource buffer = minecraft.renderBuffers().bufferSource();
 
         pose.pushPose();
-        pose.mulPose(new Quaternionf(camera.rotation()).invert());
-        VertexConsumer lines = buffer.getBuffer(RenderType.lines());
+        pose.mulPose(new Quaternionf(camera.orientation).invert());
+        VertexConsumer lines = buffer.getBuffer(RenderTypes.LINES);
 
         if (accessPoint != null) {
             // 绑定的访问点用暖色，和「已连接的机器」区分开。
@@ -104,13 +105,13 @@ public final class AeLinkHighlightRenderer {
         }
 
         pose.popPose();
-        buffer.endBatch(RenderType.lines());
+        buffer.endBatch(RenderTypes.LINES);
     }
 
     private static void drawBox(PoseStack pose, VertexConsumer lines, BlockPos pos, Vec3 cameraPos,
                                 float red, float green, float blue, float alpha) {
         AABB box = new AABB(pos).inflate(0.0025).move(-cameraPos.x, -cameraPos.y, -cameraPos.z);
-        LevelRenderer.renderLineBox(pose, lines, box, red, green, blue, alpha);
+        ShapeRenderer.renderShape(pose, lines, Shapes.create(box), 0.0, 0.0, 0.0, (0xFF << 24) | ((int)(red * 255) << 16) | ((int)(green * 255) << 8) | (int)(blue * 255), alpha);
     }
 
     /** 只在手上真的拿着「开着 AE 连接模式、且已经绑定访问点」的造化杖时才要提示数据。 */

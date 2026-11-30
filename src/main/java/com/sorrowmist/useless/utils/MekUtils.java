@@ -23,7 +23,7 @@ public class MekUtils {
 
         Config mekanism = config.get("mekanism_upgrade");
         if (mekanism != null) {
-            int max = mekanism.getInt("max_upgrade");
+            int max = mekanism.getIntOr("max_upgrade", 0);
             if (max < 1 || max > 64) {
                 max = 16;
             }

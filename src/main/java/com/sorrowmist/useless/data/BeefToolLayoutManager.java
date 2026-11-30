@@ -63,7 +63,7 @@ public final class BeefToolLayoutManager {
      */
     private static void migrateVanillaModulesOnce(ServerPlayer player, BeefToolLayout layout) {
         CompoundTag playerData = playerData(player);
-        if (playerData != null && playerData.getBoolean(VANILLA_GROUP_MIGRATION_TAG)) {
+        if (playerData != null && playerData.getBooleanOr(VANILLA_GROUP_MIGRATION_TAG, false)) {
             return;
         }
         BeefToolModuleRegistry.migrateVanillaModules(layout);
@@ -78,7 +78,7 @@ public final class BeefToolLayoutManager {
      */
     private static void migrateExDeorumModulesOnce(ServerPlayer player, BeefToolLayout layout) {
         CompoundTag playerData = playerData(player);
-        if (playerData != null && playerData.getBoolean(EXDEORUM_GROUP_MIGRATION_TAG)) {
+        if (playerData != null && playerData.getBooleanOr(EXDEORUM_GROUP_MIGRATION_TAG, false)) {
             return;
         }
         BeefToolModuleRegistry.migrateExDeorumModules(layout);
@@ -126,33 +126,33 @@ public final class BeefToolLayoutManager {
         }
 
         CompoundTag persistentData = player.getPersistentData();
-        if (!persistentData.contains(Player.PERSISTED_NBT_TAG, Tag.TAG_COMPOUND)) {
+        if (!persistentData.contains(Player.PERSISTED_NBT_TAG)) {
             persistentData.put(Player.PERSISTED_NBT_TAG, new CompoundTag());
         }
-        persistentData.getCompound(Player.PERSISTED_NBT_TAG).put(ROOT_TAG, layout.toNbt());
+        persistentData.getCompoundOrEmpty(Player.PERSISTED_NBT_TAG).put(ROOT_TAG, layout.toNbt());
     }
 
     private static CompoundTag playerData(ServerPlayer player) {
         CompoundTag persistentData = player.getPersistentData();
-        if (!persistentData.contains(Player.PERSISTED_NBT_TAG, Tag.TAG_COMPOUND)) {
+        if (!persistentData.contains(Player.PERSISTED_NBT_TAG)) {
             return null;
         }
-        return persistentData.getCompound(Player.PERSISTED_NBT_TAG);
+        return persistentData.getCompoundOrEmpty(Player.PERSISTED_NBT_TAG);
     }
 
     private static CompoundTag get(ServerPlayer player) {
         CompoundTag playerData = playerData(player);
-        return playerData != null && playerData.contains(ROOT_TAG, Tag.TAG_COMPOUND)
-                ? playerData.getCompound(ROOT_TAG)
+        return playerData != null && playerData.contains(ROOT_TAG)
+                ? playerData.getCompoundOrEmpty(ROOT_TAG)
                 : null;
     }
 
     private static void setFlag(ServerPlayer player, String key) {
         CompoundTag persistentData = player.getPersistentData();
-        if (!persistentData.contains(Player.PERSISTED_NBT_TAG, Tag.TAG_COMPOUND)) {
+        if (!persistentData.contains(Player.PERSISTED_NBT_TAG)) {
             persistentData.put(Player.PERSISTED_NBT_TAG, new CompoundTag());
         }
-        persistentData.getCompound(Player.PERSISTED_NBT_TAG).putBoolean(key, true);
+        persistentData.getCompoundOrEmpty(Player.PERSISTED_NBT_TAG).putBoolean(key, true);
     }
 
     private static void validateKnownModules(BeefToolLayout layout) throws BeefToolLayout.LayoutException {

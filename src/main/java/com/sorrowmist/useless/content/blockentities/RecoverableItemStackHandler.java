@@ -1,8 +1,9 @@
 package com.sorrowmist.useless.content.blockentities;
 
-import net.minecraft.core.HolderLookup;
+import com.sorrowmist.useless.utils.NbtValueIo;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.storage.ValueInput;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
 import java.util.Objects;
@@ -75,11 +76,12 @@ public class RecoverableItemStackHandler extends ItemStackHandler {
     }
 
     @Override
-    public void deserializeNBT(HolderLookup.Provider provider, CompoundTag nbt) {
-        CompoundTag copy = nbt.copy();
-        copy.remove("Size");
+    public void deserialize(ValueInput in) {
+        // 槽位数由配置决定，存档里的 Size 会把处理器改小，丢掉它再读
+        CompoundTag tag = NbtValueIo.toTag(in).copy();
+        tag.remove("Size");
         Collections.fill(this.stacks, ItemStack.EMPTY);
-        super.deserializeNBT(provider, copy);
+        super.deserialize(NbtValueIo.input(in.lookup(), tag));
     }
 
     private static int validateCapacity(int capacity) {

@@ -12,7 +12,7 @@ import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.ExpectedOutputScaler;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -68,7 +68,7 @@ public final class SagMillingRecipeAdapter implements IRecipeAdapter<SagMillingR
         for (Map.Entry<Item, GrindingBallData> entry : grindingBallData().entrySet()) {
             Item ball = entry.getKey();
             GrindingBallData data = entry.getValue();
-            ResourceLocation ballId = BuiltInRegistries.ITEM.getKey(ball);
+            Identifier ballId = BuiltInRegistries.ITEM.getKey(ball);
             if (ballId == null || data == null) {
                 continue;
             }
@@ -110,9 +110,9 @@ public final class SagMillingRecipeAdapter implements IRecipeAdapter<SagMillingR
             return List.of();
         }
 
-        RecipeManager recipeManager = level.getRecipeManager();
+        RecipeManager recipeManager = (RecipeManager) level.recipeAccess();
         List<RecipeHolder<SagMillingRecipe>> matches = new ArrayList<>();
-        for (RecipeHolder<SagMillingRecipe> holder : recipeManager.getAllRecipesFor(
+        for (RecipeHolder<SagMillingRecipe> holder : recipeManager.recipeMap().byType(
                 EIORecipes.SAG_MILLING.type().get())) {
             SagMillingRecipe source = holder.value();
             AdvancedAlloyFurnaceRecipe converted = convertRecipe(
@@ -133,7 +133,7 @@ public final class SagMillingRecipeAdapter implements IRecipeAdapter<SagMillingR
 
     @Nullable
     private static AdvancedAlloyFurnaceRecipe convertRecipe(
-            ResourceLocation convertedId,
+            Identifier convertedId,
             SagMillingRecipe source,
             @Nullable GrindingBallMultipliers grindingBallMultipliers,
             double powerUse,
@@ -172,7 +172,7 @@ public final class SagMillingRecipeAdapter implements IRecipeAdapter<SagMillingR
                 List.of(),
                 energy.getAsInt(),
                 processTime.getAsInt(),
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 molds,
                 AlloyFurnaceMode.NORMAL
@@ -268,10 +268,10 @@ public final class SagMillingRecipeAdapter implements IRecipeAdapter<SagMillingR
         return ExpectedOutputScaler.multiplyToInt(perOperation, operations);
     }
 
-    private static ResourceLocation grindingBallVariantId(
-            ResourceLocation sourceId, ResourceLocation ballId) {
+    private static Identifier grindingBallVariantId(
+            Identifier sourceId, Identifier ballId) {
         String suffix = ballId.getNamespace() + "_" + ballId.getPath().replace('/', '_');
-        return ResourceLocation.fromNamespaceAndPath(
+        return Identifier.fromNamespaceAndPath(
                 sourceId.getNamespace(),
                 AdapterUtils.convertedId(sourceId).getPath() + "_with_grinding_ball_" + suffix);
     }

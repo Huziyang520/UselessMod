@@ -83,7 +83,7 @@ public final class SqueezingRecipeAdapter implements IRecipeAdapter<SqueezingRec
             long energy = AdapterUtils.energyForProcessTime(processTime);
             return List.of(new AdvancedAlloyFurnaceRecipe(AdapterUtils.convertedId(holder.id()),
                     List.of(new CountedIngredient(input, operations)), List.of(), List.of(), itemOutputs,
-                    fluidOutputs, List.of(), energy, processTime, Ingredient.EMPTY, 0,
+                    fluidOutputs, List.of(), energy, processTime, Ingredient.of(), 0,
                     List.of(anvil, Ingredient.of(Items.CAULDRON)), AlloyFurnaceMode.NORMAL));
         } catch (ArithmeticException exception) {
             return List.of();
@@ -93,11 +93,11 @@ public final class SqueezingRecipeAdapter implements IRecipeAdapter<SqueezingRec
     private static Ingredient anvilMold(HasAnvil condition) {
         if (condition == null) return Ingredient.of(Items.ANVIL);
         var predicate = condition.anvil();
-        if (predicate.requiresBlockEntity() || !predicate.getProperties().isEmpty()) return Ingredient.EMPTY;
+        if (predicate.requiresBlockEntity() || !predicate.getProperties().isEmpty()) return Ingredient.of();
         List<ItemStack> matches = new ArrayList<>();
         List<ItemStack> options = new ArrayList<>(List.of(new ItemStack(Items.ANVIL)));
         for (String id : List.of("frost_anvil", "ember_anvil", "royal_anvil", "transcendence_anvil")) {
-            options.addAll(List.of(Multiblock4DRecipeAdapter.mold(id).getItems()));
+            options.addAll(List.of(AdapterUtils.itemStacks(Multiblock4DRecipeAdapter.mold(id))));
         }
         for (ItemStack option : options) {
             Block block = Block.byItem(option.getItem());
@@ -105,6 +105,6 @@ public final class SqueezingRecipeAdapter implements IRecipeAdapter<SqueezingRec
                     || predicate.getBlocks().contains(block.builtInRegistryHolder());
             if (matchesPredicate != condition.inverted()) matches.add(option);
         }
-        return matches.isEmpty() ? Ingredient.EMPTY : Ingredient.of(matches.toArray(ItemStack[]::new));
+        return matches.isEmpty() ? Ingredient.of() : Ingredient.of(matches.toArray(ItemStack[]::new));
     }
 }

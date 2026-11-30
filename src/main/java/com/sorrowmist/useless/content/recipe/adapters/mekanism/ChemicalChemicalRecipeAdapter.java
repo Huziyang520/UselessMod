@@ -15,7 +15,7 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.item.crafting.RecipeType;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.fluids.FluidStack;
 import org.jetbrains.annotations.Nullable;
@@ -100,9 +100,9 @@ public final class ChemicalChemicalRecipeAdapter implements IRecipeAdapter<Chemi
             Level level, Map<Ingredient, Long> mergedInputs, Map<FluidStack, Long> mergedFluids,
             Map<AEKey, Long> mergedKeys, @Nullable ItemStack mold) {
         if (level == null || mergedKeys.isEmpty() || !matchesMold(mold)) return List.of();
-        RecipeManager manager = level.getRecipeManager();
+        RecipeManager manager = (RecipeManager) level.recipeAccess();
         List<RecipeHolder<ChemicalChemicalToChemicalRecipe>> result = new ArrayList<>();
-        for (RecipeHolder<ChemicalChemicalToChemicalRecipe> holder : manager.getAllRecipesFor(recipeType)) {
+        for (RecipeHolder<ChemicalChemicalToChemicalRecipe> holder : manager.recipeMap().byType(recipeType)) {
             ChemicalChemicalToChemicalRecipe recipe = holder.value();
             if (matchesPair(mergedKeys, recipe.getLeftInput(), recipe.getRightInput())) result.add(holder);
         }
@@ -132,7 +132,7 @@ public final class ChemicalChemicalRecipeAdapter implements IRecipeAdapter<Chemi
     }
 
     private static String id(ChemicalStack stack) {
-        ResourceLocation id = stack.getChemicalHolder().getKey().location();
+        Identifier id = stack.getChemicalHolder().getKey().identifier();
         return id.getNamespace() + "_" + id.getPath().replace('/', '_');
     }
 }

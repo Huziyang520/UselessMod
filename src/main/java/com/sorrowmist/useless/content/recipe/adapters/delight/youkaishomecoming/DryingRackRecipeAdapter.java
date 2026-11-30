@@ -7,11 +7,11 @@ import com.sorrowmist.useless.content.recipe.AdvancedAlloyFurnaceRecipe;
 import com.sorrowmist.useless.content.recipe.CountedIngredient;
 import com.sorrowmist.useless.content.recipe.IRecipeAdapter;
 import com.sorrowmist.useless.content.recipe.RecipeSourceIds;
-import com.sorrowmist.useless.content.recipe.adapters.delight.DelightRecipeAdapterUtils;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.fluids.FluidStack;
 import org.jetbrains.annotations.Nullable;
@@ -22,8 +22,8 @@ import java.util.Map;
 
 /** Converts Youkai's Homecoming drying-rack recipes. */
 public final class DryingRackRecipeAdapter implements IRecipeAdapter<DryingRackRecipe> {
-    private static final ResourceLocation RACK_ID =
-            ResourceLocation.fromNamespaceAndPath("youkaisfeasts", "drying_rack");
+    private static final Identifier RACK_ID =
+            Identifier.fromNamespaceAndPath("youkaisfeasts", "drying_rack");
 
     @Override
     public String sourceId() {
@@ -37,7 +37,6 @@ public final class DryingRackRecipeAdapter implements IRecipeAdapter<DryingRackR
 
     @Override
     public ItemStack getMoldItem() {
-        var item = DelightRecipeAdapterUtils.registeredItem(RACK_ID);
         return item == null ? ItemStack.EMPTY : item.getDefaultInstance();
     }
 
@@ -49,8 +48,8 @@ public final class DryingRackRecipeAdapter implements IRecipeAdapter<DryingRackR
         }
 
         DryingRackRecipe source = holder.value();
-        Ingredient ingredient = source.getIngredients().isEmpty()
-                ? Ingredient.EMPTY : source.getIngredients().getFirst();
+        Ingredient ingredient = source.placementInfo().ingredients().isEmpty()
+                ? Ingredient.of() : source.placementInfo().ingredients().getFirst();
         if (ingredient.isEmpty()) {
             return List.of();
         }
@@ -72,7 +71,7 @@ public final class DryingRackRecipeAdapter implements IRecipeAdapter<DryingRackR
                 List.of(),
                 Math.max(1, energy),
                 processTime,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 List.of(AdapterUtils.toMoldIngredient(getMoldItem())),
                 AlloyFurnaceMode.NORMAL
@@ -89,11 +88,10 @@ public final class DryingRackRecipeAdapter implements IRecipeAdapter<DryingRackR
         }
 
         List<RecipeHolder<DryingRackRecipe>> matches = new ArrayList<>();
-        for (RecipeHolder<DryingRackRecipe> holder : DelightRecipeAdapterUtils.allOf(
-                level.getRecipeManager(), DryingRackRecipe.class)) {
+                (RecipeManager) level.recipeAccess(), DryingRackRecipe.class)) {
             DryingRackRecipe source = holder.value();
-            Ingredient ingredient = source.getIngredients().isEmpty()
-                    ? Ingredient.EMPTY : source.getIngredients().getFirst();
+            Ingredient ingredient = source.placementInfo().ingredients().isEmpty()
+                    ? Ingredient.of() : source.placementInfo().ingredients().getFirst();
             if (!ingredient.isEmpty()
                     && AdapterUtils.matchesRequired(mergedInputs,
                     Map.of(ingredient, 1L))) {

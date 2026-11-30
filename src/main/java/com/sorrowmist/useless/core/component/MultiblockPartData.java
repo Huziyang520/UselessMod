@@ -2,6 +2,7 @@ package com.sorrowmist.useless.core.component;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.sorrowmist.useless.utils.NbtValueIo;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
@@ -36,14 +37,14 @@ public record MultiblockPartData(int version, CompoundTag inventory, int interva
     public static MultiblockPartData inventory(
             ItemStackHandler inventory, HolderLookup.Provider registries) {
         return new MultiblockPartData(
-                CURRENT_VERSION, inventory.serializeNBT(registries), 0, 0L);
+                CURRENT_VERSION, NbtValueIo.write(registries, inventory::serialize), 0, 0L);
     }
 
     public static MultiblockPartData passiveHatch(
             ItemStackHandler inventory, HolderLookup.Provider registries,
             int intervalTicks, long multiplier) {
         return new MultiblockPartData(
-                CURRENT_VERSION, inventory.serializeNBT(registries), intervalTicks, multiplier);
+                CURRENT_VERSION, NbtValueIo.write(registries, inventory::serialize), intervalTicks, multiplier);
     }
 
     @Override
@@ -52,11 +53,11 @@ public record MultiblockPartData(int version, CompoundTag inventory, int interva
     }
 
     public void restoreInventory(ItemStackHandler target, HolderLookup.Provider registries) {
-        target.deserializeNBT(registries, inventory.copy());
+        target.deserialize(NbtValueIo.input(registries, inventory.copy()));
     }
 
     public boolean hasInventoryContents() {
-        return !inventory.getList("Items", Tag.TAG_COMPOUND).isEmpty();
+        return !inventory.getListOrEmpty("Items").isEmpty();
     }
 
     public boolean isEmpty() {

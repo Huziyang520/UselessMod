@@ -5,7 +5,7 @@ import appeng.api.networking.IGridNode;
 import appeng.core.definitions.AEItems;
 import com.sorrowmist.useless.init.ModItems;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -99,19 +99,19 @@ public final class AlloyFurnaceBigIntegerApi {
      * <p>供调用方在昂贵的解码之前先做一次廉价过滤；真正的判定仍以
      * {@link AlloyFurnaceBigIntegerTarget#capacity} 的返回值为准。</p>
      */
-    public static @NotNull Set<ResourceLocation> acceptedPatternKinds() {
-        Set<ResourceLocation> kinds = new LinkedHashSet<>(2);
+    public static @NotNull Set<Identifier> acceptedPatternKinds() {
+        Set<Identifier> kinds = new LinkedHashSet<>(2);
         addKey(kinds, AEItems.CRAFTING_PATTERN.get());
         addKey(kinds, ModItems.OMNIVERSAL_PATTERN.get());
         return Collections.unmodifiableSet(kinds);
     }
 
     /** 注册表未就绪时 {@code getKey} 可能返回 null，这里静默跳过而不是把 null 放进集合。 */
-    private static void addKey(Set<ResourceLocation> kinds, @Nullable Item item) {
+    private static void addKey(Set<Identifier> kinds, @Nullable Item item) {
         if (item == null) {
             return;
         }
-        ResourceLocation key = BuiltInRegistries.ITEM.getKey(item);
+        Identifier key = BuiltInRegistries.ITEM.getKey(item);
         if (key != null) {
             kinds.add(key);
         }

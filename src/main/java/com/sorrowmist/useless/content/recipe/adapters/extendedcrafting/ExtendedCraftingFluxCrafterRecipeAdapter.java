@@ -60,7 +60,7 @@ public class ExtendedCraftingFluxCrafterRecipeAdapter implements IRecipeAdapter<
                 List.of(),
                 converted.energy(),
                 converted.processTime(),
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 AdapterUtils.toMoldIngredient(getMoldItem()),
                 AlloyFurnaceMode.NORMAL
@@ -77,8 +77,8 @@ public class ExtendedCraftingFluxCrafterRecipeAdapter implements IRecipeAdapter<
             return List.of();
         }
         List<RecipeHolder<IFluxCrafterRecipe>> matches = new ArrayList<>();
-        RecipeManager recipeManager = level.getRecipeManager();
-        for (RecipeHolder<IFluxCrafterRecipe> holder : recipeManager.getAllRecipesFor(ModRecipeTypes.FLUX_CRAFTER.get())) {
+        RecipeManager recipeManager = (RecipeManager) level.recipeAccess();
+        for (RecipeHolder<IFluxCrafterRecipe> holder : recipeManager.recipeMap().byType(ModRecipeTypes.FLUX_CRAFTER.get())) {
             Converted converted = convertData(holder.value());
             if (converted != null && AdapterUtils.matchesRequired(mergedInputs, converted.requirements())) {
                 matches.add(holder);
@@ -92,7 +92,7 @@ public class ExtendedCraftingFluxCrafterRecipeAdapter implements IRecipeAdapter<
         if (source == null) {
             return null;
         }
-        List<Ingredient> ingredients = source.getIngredients();
+        List<Ingredient> ingredients = source.placementInfo().ingredients();
         if (ingredients == null || ingredients.isEmpty()) {
             return null;
         }

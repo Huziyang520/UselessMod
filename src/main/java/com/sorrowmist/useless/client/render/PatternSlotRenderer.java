@@ -7,7 +7,7 @@ import appeng.api.stacks.GenericStack;
 import appeng.crafting.pattern.AEProcessingPattern;
 import com.sorrowmist.useless.content.recipe.AlloyFurnaceRecipeCatalog;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
@@ -22,17 +22,17 @@ public final class PatternSlotRenderer {
     private PatternSlotRenderer() {
     }
 
-    public static boolean renderPattern(GuiGraphics graphics, Font font, ItemStack pattern,
+    public static boolean renderPattern(GuiGraphicsExtractor graphics, Font font, ItemStack pattern,
                                         int x, int y, int seed, @Nullable Level level) {
         return renderPattern(graphics, font, getPrimaryOutput(pattern, level), x, y, seed);
     }
 
     /** Renders a display output which was already decoded by the caller. */
-    public static boolean renderPattern(GuiGraphics graphics, Font font, @Nullable GenericStack output,
+    public static boolean renderPattern(GuiGraphicsExtractor graphics, Font font, @Nullable GenericStack output,
                                         int x, int y, int seed) {
         if (output == null) return false;
         ItemStack display = output.what().wrapForDisplayOrFilter();
-        graphics.renderItem(display, x, y, seed);
+        graphics.item(display, x, y, seed);
         renderAmount(graphics, font, x, y, output);
         return true;
     }
@@ -70,7 +70,7 @@ public final class PatternSlotRenderer {
         }
     }
 
-    private static void renderAmount(GuiGraphics graphics, Font font, int x, int y, GenericStack output) {
+    private static void renderAmount(GuiGraphicsExtractor graphics, Font font, int x, int y, GenericStack output) {
         String label = formatAmount(output);
         if (label.isEmpty()) return;
 
@@ -78,12 +78,11 @@ public final class PatternSlotRenderer {
         int textX = x + 16 - scaledWidth;
         int textY = y + 11;
         var pose = graphics.pose();
-        pose.pushPose();
-        pose.translate(0.0F, 0.0F, 300.0F);
-        pose.scale(AMOUNT_SCALE, AMOUNT_SCALE, 1.0F);
-        graphics.drawString(font, label,
-                (int) (textX / AMOUNT_SCALE), (int) (textY / AMOUNT_SCALE), 0xFFFFFFFF, true);
-        pose.popPose();
+        pose.pushMatrix();
+        pose.translate(textX, textY);
+        pose.scale(AMOUNT_SCALE, AMOUNT_SCALE);
+        graphics.text(font, label, 0, 0, 0xFFFFFFFF, true);
+        pose.popMatrix();
     }
 
     static String formatAmount(GenericStack output) {

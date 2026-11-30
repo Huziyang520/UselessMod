@@ -1,7 +1,7 @@
 package com.sorrowmist.useless.utils.mining.shape;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.List;
 
@@ -21,7 +21,7 @@ public interface ChainMiningShape {
     /**
      * {@return 该形状的稳定标识}
      */
-    ResourceLocation getId();
+    Identifier getId();
 
     /**
      * 计算本次连锁的候选方块序列。

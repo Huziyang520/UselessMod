@@ -48,6 +48,6 @@ public final class FluidMixingRecipeAdapter implements IRecipeAdapter<FluidMixin
                 source.getFluidResults().stream().map(fluid -> fluid.copy()).toList(), List.of(),
                 AdapterUtils.energyForProcessTime(AdapterUtils.DEFAULT_PROCESS_TIME),
                 AdapterUtils.DEFAULT_PROCESS_TIME,
-                Ingredient.EMPTY, 0, molds, AlloyFurnaceMode.NORMAL));
+                Ingredient.of(), 0, molds, AlloyFurnaceMode.NORMAL));
     }
 }

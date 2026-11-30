@@ -3,7 +3,7 @@ package com.sorrowmist.useless.compat.mekanism;
 import com.sorrowmist.useless.content.machines.advanced_alloy_furnace.chemical.ChemicalStackView;
 import mekanism.api.chemical.ChemicalStack;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.Nullable;
 
 /** Mekanism-backed implementation of the core chemical view. */
@@ -46,7 +46,7 @@ public final class MekanismChemicalStackView implements ChemicalStackView {
     }
 
     @Override
-    public @Nullable ResourceLocation icon() {
+    public @Nullable Identifier icon() {
         return this.stack.isEmpty() ? null : this.stack.getChemical().getIcon();
     }
 

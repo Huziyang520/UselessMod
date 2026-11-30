@@ -8,7 +8,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
@@ -20,7 +20,7 @@ import org.jetbrains.annotations.NotNull;
 public class FaceModeChangePacket implements CustomPacketPayload {
 
     public static final Type<FaceModeChangePacket> TYPE = new Type<>(
-            ResourceLocation.fromNamespaceAndPath(UselessMod.MODID, "face_mode_change"));
+            Identifier.fromNamespaceAndPath(UselessMod.MODID, "face_mode_change"));
     public static final StreamCodec<FriendlyByteBuf, FaceModeChangePacket> STREAM_CODEC = StreamCodec.of(
             (buf, pkt) -> {
                 buf.writeBlockPos(pkt.pos);

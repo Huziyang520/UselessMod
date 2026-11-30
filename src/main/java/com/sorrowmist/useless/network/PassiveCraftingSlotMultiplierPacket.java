@@ -7,7 +7,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
@@ -24,7 +24,7 @@ public record PassiveCraftingSlotMultiplierPacket(
         int containerId, BlockPos pos, int slot, long multiplier)
         implements CustomPacketPayload {
     public static final Type<PassiveCraftingSlotMultiplierPacket> TYPE = new Type<>(
-            ResourceLocation.fromNamespaceAndPath(UselessMod.MODID, "passive_crafting_slot_multiplier"));
+            Identifier.fromNamespaceAndPath(UselessMod.MODID, "passive_crafting_slot_multiplier"));
     public static final StreamCodec<FriendlyByteBuf, PassiveCraftingSlotMultiplierPacket> STREAM_CODEC =
             StreamCodec.of((buf, packet) -> {
                 buf.writeVarInt(packet.containerId);

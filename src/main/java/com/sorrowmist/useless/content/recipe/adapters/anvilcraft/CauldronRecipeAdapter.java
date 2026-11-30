@@ -20,7 +20,7 @@ import dev.dubhe.anvilcraft.recipe.component.HasCauldronSimple;
 import dev.dubhe.anvilcraft.util.FluidStackPredicate;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -122,7 +122,7 @@ public final class CauldronRecipeAdapter implements IRecipeAdapter<AbstractProce
             FluidStack input = new FluidStack(fluid, amount);
             fluidPredicate.component().ifPresent(predicate -> input.applyComponents(predicate.patch()));
             if (input.isEmpty() || !fluidPredicate.test(input)) continue;
-            ResourceLocation fluidId = BuiltInRegistries.FLUID.getKey(fluid.value());
+            Identifier fluidId = BuiltInRegistries.FLUID.getKey(fluid.value());
             if (fluidId == null) continue;
             List<FluidStack> variantOutputs = new ArrayList<>(outputs);
             int remainder = amount - cauldron.consume();
@@ -136,8 +136,8 @@ public final class CauldronRecipeAdapter implements IRecipeAdapter<AbstractProce
                 continue;
             }
             if (scaled.get().outputs().isEmpty() && variantOutputs.isEmpty()) continue;
-            ResourceLocation base = AdapterUtils.convertedId(holder.id());
-            ResourceLocation id = ResourceLocation.fromNamespaceAndPath(base.getNamespace(),
+            Identifier base = AdapterUtils.convertedId(holder.id());
+            Identifier id = Identifier.fromNamespaceAndPath(base.getNamespace(),
                     base.getPath() + "/fluid/" + fluidId.getNamespace() + "/" + fluidId.getPath());
             LongSizedFluidIngredient fluidInput = fluidInput(input, fluidPredicate.component().isPresent() || remainder > 0);
             recipes.add(recipe(id, inputs, List.of(fluidInput),
@@ -169,10 +169,10 @@ public final class CauldronRecipeAdapter implements IRecipeAdapter<AbstractProce
         return List.of();
     }
 
-    private static AdvancedAlloyFurnaceRecipe recipe(ResourceLocation id, List<CountedIngredient> inputs,
+    private static AdvancedAlloyFurnaceRecipe recipe(Identifier id, List<CountedIngredient> inputs,
             List<LongSizedFluidIngredient> fluids, List<ItemStack> outputs, List<FluidStack> fluidOutputs,
             long energy, int time, List<Ingredient> molds) {
         return new AdvancedAlloyFurnaceRecipe(id, inputs, fluids, List.of(), outputs, fluidOutputs, List.of(),
-                energy, time, Ingredient.EMPTY, 0, molds, AlloyFurnaceMode.NORMAL);
+                energy, time, Ingredient.of(), 0, molds, AlloyFurnaceMode.NORMAL);
     }
 }

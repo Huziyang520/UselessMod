@@ -14,7 +14,7 @@ import com.sorrowmist.useless.content.recipe.ItemIngredientAllocator;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -168,7 +168,7 @@ public final class BrewingRecipeAdapter implements IRecipeAdapter<BrewingSynthet
             return List.of();
         }
 
-        Map<ResourceLocation, RecipeHolder<BrewingSyntheticRecipe>> recipes = new LinkedHashMap<>();
+        Map<Identifier, RecipeHolder<BrewingSyntheticRecipe>> recipes = new LinkedHashMap<>();
         RecordingBuilder recording = new RecordingBuilder(enabledFeatures);
         PotionBrewing.addVanillaMixes(recording);
 
@@ -212,14 +212,14 @@ public final class BrewingRecipeAdapter implements IRecipeAdapter<BrewingSynthet
             AdvancedAlloyFurnaceRecipe converted = convertStaticRecipe(simple, registryAccess);
             if (converted != null) {
                 addRecipe(recipes, new RecipeHolder<>(
-                        converted.id(), new BrewingSyntheticRecipe(converted)));
+                        AdapterUtils.recipeKey(converted.id()), new BrewingSyntheticRecipe(converted)));
             }
         }
         return List.copyOf(recipes.values());
     }
 
     private static void addRegisteredPotionMixes(
-            Map<ResourceLocation, RecipeHolder<BrewingSyntheticRecipe>> recipes,
+            Map<Identifier, RecipeHolder<BrewingSyntheticRecipe>> recipes,
             PotionBrewing brewing, RegistryAccess registryAccess, ItemStack input,
             List<Item> registeredItems) {
         for (Item reagent : registeredItems) {
@@ -240,7 +240,7 @@ public final class BrewingRecipeAdapter implements IRecipeAdapter<BrewingSynthet
     }
 
     private static void addRegisteredContainerMixes(
-            Map<ResourceLocation, RecipeHolder<BrewingSyntheticRecipe>> recipes,
+            Map<Identifier, RecipeHolder<BrewingSyntheticRecipe>> recipes,
             PotionBrewing brewing, RegistryAccess registryAccess, ItemStack input,
             List<Item> registeredItems) {
         for (Item reagent : registeredItems) {
@@ -261,7 +261,7 @@ public final class BrewingRecipeAdapter implements IRecipeAdapter<BrewingSynthet
     }
 
     private static List<Holder<Potion>> potionHolders() {
-        return BuiltInRegistries.POTION.holders().map(holder -> (Holder<Potion>) holder).toList();
+        return BuiltInRegistries.POTION.listElements().map(holder -> (Holder<Potion>) holder).toList();
     }
 
     private static @Nullable AdvancedAlloyFurnaceRecipe convertStaticRecipe(
@@ -284,7 +284,7 @@ public final class BrewingRecipeAdapter implements IRecipeAdapter<BrewingSynthet
 
     static List<RecipeHolder<BrewingSyntheticRecipe>> findRuntimeRecipes(
             PotionBrewing brewing, List<ItemStack> actualInputs, RegistryAccess registryAccess) {
-        Map<ResourceLocation, RecipeHolder<BrewingSyntheticRecipe>> matches = new LinkedHashMap<>();
+        Map<Identifier, RecipeHolder<BrewingSyntheticRecipe>> matches = new LinkedHashMap<>();
         for (ItemStack input : actualInputs) {
             if (input == null || input.isEmpty()) {
                 continue;
@@ -320,7 +320,7 @@ public final class BrewingRecipeAdapter implements IRecipeAdapter<BrewingSynthet
                         inputIngredient, materialIngredient, scaledOutput);
                 if (ItemIngredientAllocator.matches(converted.inputs(), actualInputs, 1L)) {
                     matches.putIfAbsent(converted.id(), new RecipeHolder<>(
-                            converted.id(), new BrewingSyntheticRecipe(converted)));
+                            AdapterUtils.recipeKey(converted.id()), new BrewingSyntheticRecipe(converted)));
                 }
             }
         }
@@ -362,7 +362,7 @@ public final class BrewingRecipeAdapter implements IRecipeAdapter<BrewingSynthet
     }
 
     private static AdvancedAlloyFurnaceRecipe converted(
-            ResourceLocation id, Ingredient input, Ingredient ingredient, ItemStack output) {
+            Identifier id, Ingredient input, Ingredient ingredient, ItemStack output) {
         return new AdvancedAlloyFurnaceRecipe(
                 id,
                 List.of(new CountedIngredient(input, INPUT_BOTTLES),
@@ -372,23 +372,23 @@ public final class BrewingRecipeAdapter implements IRecipeAdapter<BrewingSynthet
                 List.of(),
                 AdapterUtils.DEFAULT_ENERGY,
                 BREWING_TIME_TICKS,
-                Ingredient.EMPTY,
+                Ingredient.of(),
                 0,
                 AdapterUtils.toMoldIngredient(new ItemStack(Items.BREWING_STAND)),
                 AlloyFurnaceMode.NORMAL);
     }
 
     private static void addRecipe(
-            Map<ResourceLocation, RecipeHolder<BrewingSyntheticRecipe>> recipes,
+            Map<Identifier, RecipeHolder<BrewingSyntheticRecipe>> recipes,
             @Nullable RecipeHolder<BrewingSyntheticRecipe> holder) {
         if (holder != null) {
-            recipes.putIfAbsent(holder.id(), holder);
+            recipes.putIfAbsent(holder.id().identifier(), holder);
         }
     }
 
     private static RecipeHolder<BrewingSyntheticRecipe> holder(
             AdvancedAlloyFurnaceRecipe converted) {
-        return new RecipeHolder<>(converted.id(), new BrewingSyntheticRecipe(converted));
+        return new RecipeHolder<>(AdapterUtils.recipeKey(converted.id()), new BrewingSyntheticRecipe(converted));
     }
 
     private static ItemStack scaleOutput(ItemStack output) {
@@ -399,14 +399,14 @@ public final class BrewingRecipeAdapter implements IRecipeAdapter<BrewingSynthet
         return count > Integer.MAX_VALUE ? ItemStack.EMPTY : output.copyWithCount((int) count);
     }
 
-    private static ResourceLocation recipeId(
+    private static Identifier recipeId(
             String kind, RegistryAccess registryAccess, Ingredient input,
             Ingredient ingredient, ItemStack output) {
         String signature = kind + "\n"
                 + encodeIngredient(registryAccess, input) + "\n"
                 + encodeIngredient(registryAccess, ingredient) + "\n"
                 + encodeStack(registryAccess, output);
-        return ResourceLocation.fromNamespaceAndPath(
+        return Identifier.fromNamespaceAndPath(
                 "useless_mod", "brewing/" + kind + "_" + hash(signature));
     }
 
@@ -428,7 +428,7 @@ public final class BrewingRecipeAdapter implements IRecipeAdapter<BrewingSynthet
                     .getOrThrow();
             return canonicalize(encoded).toString();
         } catch (RuntimeException exception) {
-            ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(stack.getItem());
+            Identifier itemId = BuiltInRegistries.ITEM.getKey(stack.getItem());
             return (itemId == null ? "unknown" : itemId.toString()) + "|" + stack.getComponents();
         }
     }

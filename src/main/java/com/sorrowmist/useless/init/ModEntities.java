@@ -21,7 +21,7 @@ public final class ModEntities {
                             .sized(0.1F, 0.1F)
                             .clientTrackingRange(64)
                             .updateInterval(1)
-                            .build(UselessMod.id("beef_time_acceleration").toString())
+                            .build(net.minecraft.resources.ResourceKey.create(Registries.ENTITY_TYPE, UselessMod.id("beef_time_acceleration")))
             );
 
     private ModEntities() {
