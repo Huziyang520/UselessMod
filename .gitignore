@@ -46,3 +46,6 @@ references/
 .planning
 # 构建日志与临时脚本
 .scratch/
+
+# 内部计划与执行记录，含本机路径，不入公开仓库
+文档/
